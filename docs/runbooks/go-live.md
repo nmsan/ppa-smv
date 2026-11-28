@@ -242,14 +242,25 @@ schedule.
 ### C.5 Give yourself admin access
 
 The only super admin on the build computer was the development login, which was
-left out. Sign in on the live site with your own account; it was copied, with the
-same password. If you don't have one yet, sign up first. Then run:
+left out. Choose one of these:
 
-```bash
-php artisan user:grant-role <your-email> super-admin
-```
+- **Create a new admin account.** The command asks for the password twice and
+  hides it as you type:
 
-Sign out and back in. You can now give the other committee roles to people with
+  ```bash
+  php artisan user:create-admin <email> --name="<full name>"
+  ```
+
+  Add `--generate` to create a random password instead. It is shown once.
+
+- **Make an existing account an admin.** Your own account was copied with the same
+  password. Then run:
+
+  ```bash
+  php artisan user:grant-role <your-email> super-admin
+  ```
+
+Sign in (or sign out and back in). You can now give the other committee roles to people with
 the same command, using one of these roles: `membership-secretary`, `treasurer`,
 `content-editor`, `batch-representative`, `committee-member`.
 

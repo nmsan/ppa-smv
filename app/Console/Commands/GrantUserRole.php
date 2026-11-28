@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Access\Role;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Spatie\Permission\Models\Role as RoleModel;
 
 /**
  * Gives an account a role from the server's command line, for example the
@@ -38,6 +39,9 @@ class GrantUserRole extends Command
             return self::FAILURE;
         }
 
+        if (! $this->option('revoke')) {
+            RoleModel::findOrCreate($role->value, 'web'); // a brand-new database has no roles until RoleSeeder runs
+        }
         $this->option('revoke') ? $user->removeRole($role->value) : $user->assignRole($role->value);
 
         activity('security')

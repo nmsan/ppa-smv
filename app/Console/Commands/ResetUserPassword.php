@@ -2,13 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\AsksForPassword;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * Resets an account's password from the server's command line.
@@ -22,6 +21,8 @@ use Illuminate\Validation\Rules\Password;
  */
 class ResetUserPassword extends Command
 {
+    use AsksForPassword;
+
     protected $signature = 'user:reset-password
         {email : Email address of the account}
         {--generate : Create a random password and show it once}';
@@ -72,30 +73,5 @@ class ResetUserPassword extends Command
         }
 
         return self::SUCCESS;
-    }
-
-    private function askForPassword(): ?string
-    {
-        for ($attempt = 1; $attempt <= 3; $attempt++) {
-            $password = (string) $this->secret('New password (at least 8 characters)');
-            $confirmation = (string) $this->secret('Type it again');
-
-            $validator = Validator::make(
-                ['password' => $password, 'password_confirmation' => $confirmation],
-                ['password' => ['required', 'confirmed', Password::min(8)]],
-            );
-
-            if ($validator->passes()) {
-                return $password;
-            }
-
-            foreach ($validator->errors()->all() as $message) {
-                $this->error($message);
-            }
-        }
-
-        $this->error('Password not changed.');
-
-        return null;
     }
 }
