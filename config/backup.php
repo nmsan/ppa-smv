@@ -227,7 +227,7 @@ return [
             BackupHasFailedNotification::class => ['mail'],
             UnhealthyBackupWasFoundNotification::class => ['mail'],
             CleanupHasFailedNotification::class => ['mail'],
-            // Only problems are emailed, so a quiet inbox means backups are fine.
+            // Only a failed backup or cleanup is emailed (to BACKUP_NOTIFY_EMAIL).
             BackupWasSuccessfulNotification::class => [],
             HealthyBackupWasFoundNotification::class => [],
             CleanupWasSuccessfulNotification::class => [],

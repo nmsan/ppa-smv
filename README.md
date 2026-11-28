@@ -28,7 +28,7 @@ vendor/bin/pint                # code style
 
 - [Going live](docs/runbooks/go-live.md): set up an Ubuntu server with MySQL and move the
   current data and uploaded images onto it.
-- [Backups: setup and restore](docs/runbooks/backups.md): nightly encrypted backup of the
+- [Backups: setup and restore](docs/runbooks/backups.md): encrypted backup, made by hand, of the
   database, uploaded images and `.env` on the server, and how to restore it.
 
 ## Architecture

@@ -1,11 +1,12 @@
 # Backups: setup and restore (Ubuntu VPS, MySQL)
 
-Every night the server makes one encrypted zip with everything git does not have.
-This guide sets that up on a new server, shows how to check it works, how to copy
-backups off the server, and how to restore.
+One command, `php artisan backup:run`, makes an encrypted zip on the server with
+everything git does not have. Backups are made **by hand**; nothing runs on a
+schedule. This guide sets that up on a new server, says when to make a backup,
+how to copy backups off the server, and how to restore.
 
 Backups use [spatie/laravel-backup](https://spatie.be/docs/laravel-backup). The
-settings are in `config/backup.php`; the schedule is in `routes/console.php`.
+settings are in `config/backup.php`.
 
 ## What is in a backup
 
@@ -26,17 +27,18 @@ original `APP_KEY` loses every NIC. Sessions and password reset links also depen
 The zip is encrypted with AES-256 using `BACKUP_ARCHIVE_PASSWORD`. It holds
 personal data (names, phones, NICs), so treat it like the database itself.
 
-## When it runs
+## When to make a backup
 
-All times are Sri Lanka time:
+| When | Command |
+|---|---|
+| Before every deploy (in the deploy script, see 1.5) | `php artisan backup:run --only-db` |
+| Before a big change: a bulk import, changing membership plans, a server upgrade | `php artisan backup:run` |
+| Before downloading a copy off the server (section 2) | `php artisan backup:run` |
+| After a backup, to delete old ones (see [How long backups are kept](#how-long-backups-are-kept)) | `php artisan backup:clean` |
 
-| Time | Command | What it does |
-|---|---|---|
-| 01:00 | `backup:clean` | Deletes old backups (see [How long backups are kept](#how-long-backups-are-kept)). |
-| 01:30 | `backup:run` | Makes tonight's backup and checks that the zip opens. |
-| 09:00 | `backup:monitor` | Emails a warning if the newest backup is more than a day old, or if backups use more than 5 GB. |
-
-Only problems are emailed. A quiet inbox means the backups are working.
+There are no automatic backups. Anything entered on the site after the last
+backup (new members, payments, content edits) cannot be restored, so make one
+regularly, for example after each committee meeting where data was entered.
 
 ---
 
@@ -79,15 +81,16 @@ sudo chmod 700 /var/backups/ppa
 BACKUP_NAME=ppa-platform
 BACKUP_PATH=/var/backups/ppa
 BACKUP_ARCHIVE_PASSWORD=<a long random password>
-BACKUP_NOTIFY_EMAIL=<the address that should get warnings>
+BACKUP_NOTIFY_EMAIL=<optional: the address to email if a backup fails>
 ```
 
 - Generate the password with `openssl rand -base64 32`.
 - **Save `BACKUP_ARCHIVE_PASSWORD` and `APP_KEY` in the association's password
   manager right away.** Without the password, no backup can be opened. Without
   `APP_KEY`, the NICs are lost. Never keep them only on the server.
-- Warning emails go through the normal `MAIL_*` settings, so mail must be set up
-  as well (with `MAIL_MAILER=log`, warnings only reach `storage/logs`).
+- Failure emails go through the normal `MAIL_*` settings. A failed `backup:run`
+  also shows the error on screen, so the email matters only for backups run from
+  the deploy script.
 
 Then reload the config:
 
@@ -95,23 +98,7 @@ Then reload the config:
 cd /var/www/ppa-platform && php artisan config:cache
 ```
 
-### 1.4 Turn on the Laravel scheduler
-
-Edit the crontab as the app user (`crontab -u deploy -e`) and add this line:
-
-```cron
-* * * * * cd /var/www/ppa-platform && php artisan schedule:run >> /dev/null 2>&1
-```
-
-On Laravel Forge, turn on **Scheduler** for the site instead.
-
-Check that the backup jobs are listed:
-
-```bash
-php artisan schedule:list
-```
-
-### 1.5 Make the first backup by hand
+### 1.4 Make the first backup by hand
 
 ```bash
 cd /var/www/ppa-platform
@@ -122,7 +109,7 @@ php artisan backup:list
 `backup:run` should end with "Backup completed!", and `backup:list` should show one
 healthy backup. The zip is in `/var/backups/ppa/ppa-platform/`.
 
-### 1.6 Back up before each deploy
+### 1.5 Back up before each deploy
 
 Add this line to the deploy script, before `php artisan migrate --force`, so a
 failed migration can be undone:
@@ -151,6 +138,8 @@ You can add off-site copies later without changing the code: add an `s3` disk
 in `config/backup.php`.
 
 ## How long backups are kept
+
+Old backups are deleted only when `php artisan backup:clean` runs. It keeps:
 
 | Age | Kept |
 |---|---|
@@ -250,9 +239,8 @@ A backup only counts once it has been restored. Every quarter, do these steps:
 |---|---|
 | `mysqldump: command not found` | `sudo apt install mysql-client` (or `mariadb-client`). |
 | `Class "ZipArchive" not found` | `sudo apt install php8.x-zip`, then restart PHP-FPM. |
-| Permission denied writing to `/var/backups/ppa` | The folder must belong to the user that runs the cron (`chown deploy:deploy`). |
-| No backups appear overnight | Check `php artisan schedule:list` and the crontab (`crontab -u deploy -l`). Run `php artisan backup:run` by hand to see the error. |
-| No warning emails | Check the `MAIL_*` settings and `BACKUP_NOTIFY_EMAIL`, then run `php artisan backup:monitor`. |
+| Permission denied writing to `/var/backups/ppa` | The folder must belong to the user that runs the command (`chown deploy:deploy`). |
+| Not sure when the last backup was made | `php artisan backup:list` shows every backup with its date. |
 | `7z` says "Wrong password" | Use the `BACKUP_ARCHIVE_PASSWORD` that was in `.env` when that backup was made. |
 | NIC errors after a restore | `APP_KEY` differs from the backup's. Put the backup's `APP_KEY` back, then run `php artisan config:cache`. |
 

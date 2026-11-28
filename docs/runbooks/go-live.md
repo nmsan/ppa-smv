@@ -233,10 +233,11 @@ sudo chmod -R ug+rwX storage
 php artisan storage:link
 ```
 
-### C.4 Set up backups and the scheduler
+### C.4 Set up backups
 
-Follow sections 1.1–1.6 of [backups.md](backups.md). Those steps add the
-`BACKUP_*` settings, the cron line for the scheduler, and a first backup.
+Follow sections 1.1–1.5 of [backups.md](backups.md). Those steps add the
+`BACKUP_*` settings and make the first backup. Backups are made by hand, not on a
+schedule.
 
 ### C.5 Give yourself admin access
 
@@ -281,7 +282,7 @@ Run this again after every deploy or `.env` change.
       activity log writes to MySQL.
 - [ ] `admin@ppa.test` cannot sign in.
 - [ ] Mail arrives. For example, use "Forgot password" for your own account.
-- [ ] `php artisan schedule:list` shows the backup jobs, and `php artisan backup:list` shows a backup.
+- [ ] `php artisan backup:list` shows the first backup.
 
 ### D.2 If something is wrong
 
