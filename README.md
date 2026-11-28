@@ -24,6 +24,11 @@ vendor/bin/deptrac analyse     # architecture rules
 vendor/bin/pint                # code style
 ```
 
+## Deployment
+
+- [Backups: setup and restore](docs/runbooks/backups.md): nightly encrypted backup of the
+  database, uploaded images and `.env` on the server, and how to restore it.
+
 ## Architecture
 
 Use-case-driven Clean Architecture. See [docs/adr/0001-clean-architecture.md](docs/adr/0001-clean-architecture.md).

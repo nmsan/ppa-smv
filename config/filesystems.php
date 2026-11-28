@@ -45,6 +45,14 @@ return [
             'throw' => false,
         ],
 
+        // Backup zips (see config/backup.php). Outside storage/app so a backup never
+        // includes older backups. Set BACKUP_PATH to keep them elsewhere on the server.
+        'backups' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_PATH') ?: storage_path('backups'),
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
