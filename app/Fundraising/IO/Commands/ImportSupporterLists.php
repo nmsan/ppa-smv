@@ -11,7 +11,7 @@ use App\Fundraising\Entities\Models\FundraisingEvent;
 use App\Fundraising\Entities\Models\Supporter;
 use App\Fundraising\Entities\SupporterKind;
 use App\Membership\Entities\Models\Member;
-use App\Models\ContentEntry;
+use App\Website\Entities\Models\ContentEntry;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;

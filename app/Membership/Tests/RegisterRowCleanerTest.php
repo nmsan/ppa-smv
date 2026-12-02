@@ -32,7 +32,7 @@ final class RegisterRowCleanerTest extends TestCase
     }
 
     #[Test]
-    public function cleans_a_typical_row(): void
+    public function when_a_typical_row_is_read_then_it_is_cleaned(): void
     {
         $c = $this->cleaner->clean($this->row());
 
@@ -48,20 +48,20 @@ final class RegisterRowCleanerTest extends TestCase
     }
 
     /** @return array<string, list<mixed>> */
-    public static function understands_the_ways_sri_lanka_was_typed_cases(): array
+    public static function when_sri_lanka_is_typed_any_way_then_it_is_understood_cases(): array
     {
         return ['Sri Lanka' => ['Sri Lanka'], 'Srilanka' => ['Srilanka'], 'Sri lankan' => ['Sri lankan'], 'lower case' => ['sri lanka'], 'Sinhala' => ['ශ්‍රී ලංකාව']];
     }
 
     #[Test]
-    #[DataProvider('understands_the_ways_sri_lanka_was_typed_cases')]
-    public function understands_the_ways_sri_lanka_was_typed(string $typed): void
+    #[DataProvider('when_sri_lanka_is_typed_any_way_then_it_is_understood_cases')]
+    public function when_sri_lanka_is_typed_any_way_then_it_is_understood(string $typed): void
     {
         $this->assertSame('Sri Lanka', $this->cleaner->clean($this->row(['country' => $typed]))->profile['country']);
     }
 
     /** @return array<string, list<mixed>> */
-    public static function reads_the_batch_years_the_way_people_typed_them_cases(): array
+    public static function when_batch_years_are_typed_loosely_then_they_are_read_cases(): array
     {
         return [
             'normal' => ['2014', '2017', 2017, null],
@@ -75,17 +75,17 @@ final class RegisterRowCleanerTest extends TestCase
     }
 
     #[Test]
-    #[DataProvider('reads_the_batch_years_the_way_people_typed_them_cases')]
-    public function reads_the_batch_years_the_way_people_typed_them(?string $ol, ?string $al, ?int $key, ?string $issue): void
+    #[DataProvider('when_batch_years_are_typed_loosely_then_they_are_read_cases')]
+    public function when_batch_years_are_typed_loosely_then_they_are_read(?string $ol, ?string $al, ?int $key, ?string $issue): void
     {
         $c = $this->cleaner->clean($this->row(['olYear' => $ol, 'alYear' => $al]));
 
         $this->assertSame($key, $c->batch?->key());
-        $issue === null ? expect($c->issues)->toBe([]) : expect(implode(' ', $c->issues))->toContain($issue);
+        $issue === null ? $this->assertSame([], $c->issues) : $this->assertStringContainsString($issue, implode(' ', $c->issues));
     }
 
     #[Test]
-    public function leaves_bad_contact_details_empty_and_says_so(): void
+    public function when_contact_details_are_bad_then_they_are_left_empty_and_reported(): void
     {
         $c = $this->cleaner->clean($this->row(['phone' => '12345', 'email' => 'not-an-email', 'nic' => '123']));
 
@@ -96,13 +96,13 @@ final class RegisterRowCleanerTest extends TestCase
     }
 
     #[Test]
-    public function keeps_old_style_nics_and_normalises_them(): void
+    public function when_the_nic_is_old_style_then_it_is_kept_and_normalised(): void
     {
         $this->assertSame('981234567V', $this->cleaner->clean($this->row(['nic' => '981234567v']))->nic);
     }
 
     #[Test]
-    public function drops_a_v_or_x_typed_after_a_new_12_digit_nic(): void
+    public function when_a_v_or_x_follows_a_12_digit_nic_then_it_is_dropped(): void
     {
         $c = $this->cleaner->clean($this->row(['nic' => '199812345678V']));
 
@@ -111,21 +111,21 @@ final class RegisterRowCleanerTest extends TestCase
     }
 
     #[Test]
-    public function does_not_guess_at_nics_with_a_digit_missing(): void
+    public function when_a_nic_has_a_digit_missing_then_it_is_not_guessed(): void
     {
         $this->assertNull($this->cleaner->clean($this->row(['nic' => '98123456V']))->nic);
         $this->assertNull($this->cleaner->clean($this->row(['nic' => '981234567']))->nic);
     }
 
     #[Test]
-    public function reads_categories(): void
+    public function when_categories_are_typed_then_they_are_read(): void
     {
         $this->assertSame(MembershipCategory::Honorary, $this->cleaner->clean($this->row(['category' => 'Honorary']))->category);
         $this->assertSame(MembershipCategory::Annual, $this->cleaner->clean($this->row(['category' => '']))->category);
     }
 
     #[Test]
-    public function skips_empty_rows(): void
+    public function when_a_row_is_empty_then_it_is_skipped(): void
     {
         $this->assertNull($this->cleaner->clean($this->row(['fullName' => '', 'membershipNumber' => ''])));
     }

@@ -13,7 +13,7 @@ use App\IAM\Entities\Models\User;
 use App\Membership\Entities\Models\Member;
 use App\Membership\IO\Notifications\LogNotifier;
 use App\Membership\UseCases\Contracts\Notifier;
-use App\Models\ContentEntry;
+use App\Website\Entities\Models\ContentEntry;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 

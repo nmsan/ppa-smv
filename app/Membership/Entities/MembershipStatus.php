@@ -17,6 +17,12 @@ enum MembershipStatus: string
     case Expiring = 'expiring';
     case Lapsed = 'lapsed';
 
+    /** @return list<self> the statuses that make someone a member (counted on the dashboard and home page) */
+    public static function members(): array
+    {
+        return [self::Approved, self::Active, self::Expiring];
+    }
+
     public function canTransitionTo(self $next): bool
     {
         return in_array($next, match ($this) {

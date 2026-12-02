@@ -42,13 +42,13 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function starts_with_the_annual_and_life_fees_the_membership_page_already_showed(): void
+    public function when_the_plans_are_first_set_up_then_they_have_the_published_fees(): void
     {
         $this->assertSame(['annual' => 100000, 'life' => 1500000], MembershipPlan::query()->orderBy('position')->pluck('fee_cents', 'category')->all());
     }
 
     #[Test]
-    public function shows_the_treasurer_s_plans_on_the_public_membership_page(): void
+    public function when_the_membership_page_opens_then_it_shows_the_treasurers_plans(): void
     {
         $this->get('/membership')->assertInertia(fn (Assert $page) => $page
             ->has('plans', 2)
@@ -58,7 +58,7 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function keeps_the_fee_agreed_when_someone_asks_for_life_membership(): void
+    public function when_someone_asks_for_life_membership_then_the_fee_of_that_day_is_kept(): void
     {
         $id = $this->requestMembership('life');
 
@@ -69,7 +69,7 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function needs_a_plan_to_be_chosen(): void
+    public function when_no_plan_is_chosen_then_the_application_is_refused(): void
     {
         $this->actingAs(User::factory()->create())->post('/my-membership/apply', [
             'full_name' => 'Kasun Perera', 'email' => 'kasun@example.test', 'phone' => '0771234567', 'nic' => '199812345678', 'al_year' => 2017,
@@ -77,7 +77,7 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function lets_the_treasurer_change_a_fee_without_changing_requests_already_made(): void
+    public function when_the_treasurer_changes_a_fee_then_requests_already_made_keep_theirs(): void
     {
         $before = $this->requestMembership('annual');
 
@@ -92,7 +92,7 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function stops_requests_for_a_plan_the_treasurer_has_switched_off_and_hides_it_from_the_public(): void
+    public function when_a_plan_is_switched_off_then_it_takes_no_requests_and_is_hidden(): void
     {
         $this->actingAs($this->treasurer)->put('/admin/membership/plans/life', [
             'name' => 'Life member', 'fee' => '15000', 'active' => false,
@@ -107,7 +107,7 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function lets_the_committee_approve_a_life_request_as_annual_with_the_annual_fee(): void
+    public function when_a_life_request_is_approved_as_annual_then_the_annual_fee_applies(): void
     {
         $id = $this->requestMembership('life');
 
@@ -120,7 +120,7 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function lists_approved_members_waiting_for_an_office_bearer_to_collect_the_fee(): void
+    public function when_fees_open_then_approved_members_awaiting_collection_are_listed(): void
     {
         $id = $this->requestMembership('annual');
         $this->actingAs($this->secretary)->post("/admin/applicants/{$id}/approve");
@@ -133,7 +133,7 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function makes_the_membership_active_when_the_treasurer_records_the_collected_fee(): void
+    public function when_the_treasurer_records_the_fee_then_the_membership_is_active(): void
     {
         $id = $this->requestMembership('annual');
         $this->actingAs($this->secretary)->post("/admin/applicants/{$id}/approve");
@@ -152,7 +152,7 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function refuses_a_payment_before_the_request_is_approved(): void
+    public function when_the_request_is_not_approved_then_the_payment_is_refused(): void
     {
         $id = $this->requestMembership('annual');
 
@@ -164,7 +164,7 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function refuses_a_payment_dated_in_the_future(): void
+    public function when_the_payment_is_dated_in_the_future_then_it_is_refused(): void
     {
         $id = $this->requestMembership('annual');
         $this->actingAs($this->secretary)->post("/admin/applicants/{$id}/approve");
@@ -175,7 +175,7 @@ final class MembershipFeesTest extends TestCase
     }
 
     #[Test]
-    public function keeps_fees_and_payments_to_the_treasurer(): void
+    public function when_someone_else_changes_fees_or_payments_then_it_is_refused(): void
     {
         $this->actingAs($this->secretary)->get('/admin/membership/plans')->assertForbidden();
         $this->actingAs($this->secretary)->get('/admin/membership/payments')->assertForbidden();

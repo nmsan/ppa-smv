@@ -347,7 +347,13 @@ class Member extends Model
 
     public function isMember(): bool
     {
-        return in_array($this->status, [MembershipStatus::Approved, MembershipStatus::Active, MembershipStatus::Expiring], true);
+        return in_array($this->status, MembershipStatus::members(), true);
+    }
+
+    /** Members in good standing: approved, active or expiring. */
+    public function scopeCurrent(Builder $query): void
+    {
+        $query->whereIn('status', MembershipStatus::members());
     }
 
     /** @return BelongsTo<User, $this> */

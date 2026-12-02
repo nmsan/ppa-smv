@@ -38,7 +38,7 @@ final class AddMemberTest extends TestCase
     }
 
     #[Test]
-    public function lets_the_secretary_add_a_member_with_the_next_membership_number(): void
+    public function when_the_secretary_adds_a_member_with_a_number_then_it_is_the_next_one(): void
     {
         Member::query()->create([
             'membership_number' => 'M-150', 'full_name' => 'Someone', 'category' => 'annual', 'status' => 'active',
@@ -65,7 +65,7 @@ final class AddMemberTest extends TestCase
     }
 
     #[Test]
-    public function shows_a_member_the_secretary_added_in_the_treasurer_s_awaiting_payment_list(): void
+    public function when_the_secretary_adds_a_member_then_the_treasurer_sees_the_fee_awaiting(): void
     {
         $this->actingAs($this->userWithRole(Role::SuperAdmin))->post('/admin/members', $this->newMember())->assertSessionHasNoErrors();
 
@@ -74,7 +74,7 @@ final class AddMemberTest extends TestCase
     }
 
     #[Test]
-    public function sends_the_member_to_applicants_when_no_number_is_given_now(): void
+    public function when_no_number_is_given_then_the_member_waits_under_applicants(): void
     {
         $this->actingAs($this->userWithRole(Role::MembershipSecretary))
             ->post('/admin/members', [...$this->newMember(), 'give_number' => false, 'nic' => '', 'category' => 'honorary'])
@@ -88,7 +88,7 @@ final class AddMemberTest extends TestCase
     }
 
     #[Test]
-    public function lets_the_person_claim_the_record_later_with_their_own_account(): void
+    public function when_the_person_signs_up_later_then_they_can_claim_the_record(): void
     {
         $this->actingAs($this->userWithRole(Role::MembershipSecretary))->post('/admin/members', $this->newMember())->assertSessionHasNoErrors();
         $person = User::factory()->create();
@@ -100,7 +100,7 @@ final class AddMemberTest extends TestCase
     }
 
     #[Test]
-    public function needs_a_name_and_a_batch_year_and_refuses_a_nic_already_on_file(): void
+    public function when_the_name_batch_or_nic_is_wrong_then_the_member_is_not_added(): void
     {
         Member::query()->create([
             'membership_number' => 'M-150', 'full_name' => 'Someone', 'nic' => '851234567V', 'nic_hash' => Member::nicHash('851234567V'),
@@ -116,7 +116,7 @@ final class AddMemberTest extends TestCase
     }
 
     #[Test]
-    public function keeps_batch_representatives_and_treasurers_from_adding_members(): void
+    public function when_a_batch_representative_or_treasurer_adds_a_member_then_it_is_refused(): void
     {
         $this->actingAs($this->userWithRole(Role::BatchRepresentative))->post('/admin/members', $this->newMember())->assertForbidden();
         $this->actingAs($this->userWithRole(Role::Treasurer))->post('/admin/members', $this->newMember())->assertForbidden();

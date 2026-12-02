@@ -19,7 +19,7 @@ final class ImportRegisterTest extends TestCase
     }
 
     #[Test]
-    public function imports_the_register_cleaning_what_it_can_and_reporting_the_rest(): void
+    public function when_the_register_is_imported_then_it_is_cleaned_and_problems_are_reported(): void
     {
         $this->artisan('members:import-register', ['file' => $this->file()])
             ->expectsOutputToContain('Import finished.')
@@ -48,7 +48,7 @@ final class ImportRegisterTest extends TestCase
     }
 
     #[Test]
-    public function never_reads_the_columns_the_platform_does_not_keep(): void
+    public function when_the_register_is_imported_then_columns_we_do_not_keep_are_never_read(): void
     {
         $this->artisan('members:import-register', ['file' => $this->file()]);
 
@@ -57,7 +57,7 @@ final class ImportRegisterTest extends TestCase
     }
 
     #[Test]
-    public function can_be_run_again_without_creating_duplicates(): void
+    public function when_the_import_runs_again_then_no_duplicates_are_made(): void
     {
         $this->artisan('members:import-register', ['file' => $this->file()]);
         $this->artisan('members:import-register', ['file' => $this->file()])->assertSuccessful();
@@ -66,7 +66,7 @@ final class ImportRegisterTest extends TestCase
     }
 
     #[Test]
-    public function saves_nothing_in_a_dry_run(): void
+    public function when_it_is_a_dry_run_then_nothing_is_saved(): void
     {
         $this->artisan('members:import-register', ['file' => $this->file(), '--dry-run' => true])
             ->expectsOutputToContain('Dry run: nothing was saved.')
@@ -76,7 +76,7 @@ final class ImportRegisterTest extends TestCase
     }
 
     #[Test]
-    public function continues_membership_numbers_after_the_imported_ones(): void
+    public function when_members_are_approved_after_the_import_then_numbers_continue(): void
     {
         $this->artisan('members:import-register', ['file' => $this->file()]);
 

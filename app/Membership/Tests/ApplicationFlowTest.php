@@ -35,7 +35,7 @@ final class ApplicationFlowTest extends TestCase
     }
 
     #[Test]
-    public function lets_a_signed_in_past_pupil_apply_storing_the_nic_encrypted(): void
+    public function when_a_past_pupil_applies_then_the_nic_is_stored_encrypted(): void
     {
         $user = User::factory()->create();
 
@@ -49,7 +49,7 @@ final class ApplicationFlowTest extends TestCase
     }
 
     #[Test]
-    public function rejects_an_invalid_nic_and_phone(): void
+    public function when_the_nic_and_phone_are_invalid_then_the_application_is_refused(): void
     {
         $this->actingAs(User::factory()->create())
             ->post('/my-membership/apply', [...$this->application(), 'nic' => '123', 'phone' => '12345'])
@@ -57,7 +57,7 @@ final class ApplicationFlowTest extends TestCase
     }
 
     #[Test]
-    public function lets_the_batch_representative_approve_and_continues_legacy_numbering(): void
+    public function when_the_batch_representative_approves_then_numbering_continues_from_the_register(): void
     {
         Member::query()->create([
             'membership_number' => 'M-270', 'full_name' => 'Legacy Member', 'email' => 'legacy@example.test',
@@ -84,13 +84,13 @@ final class ApplicationFlowTest extends TestCase
     }
 
     #[Test]
-    public function blocks_people_without_a_reviewing_role_from_the_admin_area(): void
+    public function when_someone_without_a_reviewing_role_opens_applicants_then_they_are_refused(): void
     {
         $this->actingAs(User::factory()->create())->get('/admin/applicants')->assertForbidden();
     }
 
     #[Test]
-    public function shows_the_membership_number_the_next_approval_will_get(): void
+    public function when_applicants_open_then_the_next_membership_number_shows(): void
     {
         $secretary = User::factory()->create();
         $secretary->assignRole(Role::MembershipSecretary->value);

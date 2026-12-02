@@ -1,11 +1,11 @@
 <?php
 
 use App\Fundraising\IO\Http\Controllers\SupporterController;
-use App\Http\Controllers\Admin\ContentController;
 use App\Membership\IO\Http\Controllers\ApplicantController;
 use App\Membership\IO\Http\Controllers\MemberController;
 use App\Membership\IO\Http\Controllers\MembershipPaymentController;
 use App\Membership\IO\Http\Controllers\MembershipPlanController;
+use App\Website\IO\Http\Controllers\ContentController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'role:super-admin|membership-secretary|batch-representative'])

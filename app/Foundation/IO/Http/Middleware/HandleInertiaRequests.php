@@ -2,7 +2,7 @@
 
 namespace App\Foundation\IO\Http\Middleware;
 
-use App\Support\SiteContent;
+use App\Website\UseCases\SiteContent;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;

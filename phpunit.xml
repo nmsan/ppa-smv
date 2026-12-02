@@ -17,8 +17,11 @@
         <testsuite name="Fundraising">
             <directory>app/Fundraising/Tests</directory>
         </testsuite>
-        <testsuite name="Feature">
-            <directory>tests/Feature</directory>
+        <testsuite name="Website">
+            <directory>app/Website/Tests</directory>
+        </testsuite>
+        <testsuite name="Reporting">
+            <directory>app/Reporting/Tests</directory>
         </testsuite>
     </testsuites>
     <source>

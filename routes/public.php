@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Public\PageController;
+use App\Website\IO\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Route;
 
 Route::controller(PageController::class)->group(function () {

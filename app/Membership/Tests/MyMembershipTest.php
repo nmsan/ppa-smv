@@ -26,7 +26,7 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function offers_to_join_or_find_an_existing_record_to_people_who_are_not_members(): void
+    public function when_someone_is_not_a_member_then_they_can_join_or_find_their_record(): void
     {
         $this->actingAs($this->user)->get('/my-membership')
             ->assertOk()
@@ -34,13 +34,13 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function sends_the_old_apply_address_to_my_membership(): void
+    public function when_the_old_apply_address_is_opened_then_it_goes_to_my_membership(): void
     {
         $this->actingAs($this->user)->get('/apply')->assertRedirect('/my-membership');
     }
 
     #[Test]
-    public function links_an_existing_register_record_when_the_phone_number_matches(): void
+    public function when_the_phone_number_matches_then_the_register_record_is_linked(): void
     {
         $this->actingAs($this->user)
             ->post('/my-membership/claim', ['membership_number' => 'm-2', 'phone' => '077 123 4567'])
@@ -58,7 +58,7 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function fills_in_a_missing_email_from_the_account_when_linking(): void
+    public function when_a_linked_record_has_no_email_then_the_accounts_is_used(): void
     {
         Member::query()->where('membership_number', 'M-003')->update(['phone' => '0712345678', 'email' => null]);
 
@@ -68,7 +68,7 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function gives_the_same_answer_for_a_wrong_number_wrong_details_or_an_already_linked_record(): void
+    public function when_a_claim_fails_for_any_reason_then_the_answer_is_the_same(): void
     {
         $message = 'We could not match those details to a membership record. Check your membership number, or contact the secretary.';
 
@@ -85,7 +85,7 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function limits_claim_attempts_to_stop_guessing(): void
+    public function when_claims_are_tried_too_often_then_they_are_limited(): void
     {
         $this->actingAs($this->user);
         foreach (range(1, 5) as $i) {
@@ -96,7 +96,7 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function lets_members_update_contact_details_but_keeps_name_nic_and_batch_locked(): void
+    public function when_a_member_updates_their_details_then_name_nic_and_batch_stay_locked(): void
     {
         $this->actingAs($this->user)->post('/my-membership/claim', ['membership_number' => 'M-002', 'phone' => '0771234567']);
 
@@ -116,7 +116,7 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function lets_applicants_correct_everything_including_their_batch(): void
+    public function when_an_applicant_updates_their_details_then_everything_can_change(): void
     {
         $this->actingAs($this->user)->post('/my-membership/apply', [
             'full_name' => 'New Person', 'email' => 'np@example.test', 'phone' => '0771112222', 'nic' => '200112345678', 'ol_year' => 2016, 'al_year' => 2019, 'category' => 'annual',
@@ -132,7 +132,7 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function stops_a_linked_member_from_applying_again(): void
+    public function when_a_linked_member_applies_again_then_it_is_refused(): void
     {
         $this->actingAs($this->user)->post('/my-membership/claim', ['membership_number' => 'M-002', 'phone' => '0771234567']);
 
@@ -142,7 +142,7 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function refuses_an_application_with_a_nic_that_already_belongs_to_a_member(): void
+    public function when_the_nic_belongs_to_a_member_then_the_application_is_refused(): void
     {
         $this->actingAs($this->user)->post('/my-membership/apply', [
             'full_name' => 'X', 'email' => 'x@example.test', 'phone' => '0771112222', 'nic' => '199812345678', 'al_year' => 2019, 'category' => 'annual',
@@ -150,7 +150,7 @@ final class MyMembershipTest extends TestCase
     }
 
     /** @return array<string, list<mixed>> */
-    public static function accepts_phone_numbers_and_nics_typed_with_spaces_dashes_or_94_cases(): array
+    public static function when_phone_and_nic_are_typed_with_spaces_dashes_or_94_then_they_are_accepted_cases(): array
     {
         return [
             'spaces' => ['077 555 0101', '2000 5550 1010', '0775550101', '200055501010'],
@@ -161,8 +161,8 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    #[DataProvider('accepts_phone_numbers_and_nics_typed_with_spaces_dashes_or_94_cases')]
-    public function accepts_phone_numbers_and_nics_typed_with_spaces_dashes_or_94(string $phone, string $nic, string $storedPhone, string $storedNic): void
+    #[DataProvider('when_phone_and_nic_are_typed_with_spaces_dashes_or_94_then_they_are_accepted_cases')]
+    public function when_phone_and_nic_are_typed_with_spaces_dashes_or_94_then_they_are_accepted(string $phone, string $nic, string $storedPhone, string $storedNic): void
     {
         $this->actingAs($this->user)->post('/my-membership/apply', [
             'full_name' => 'New Person', 'email' => 'np@example.test', 'phone' => $phone, 'nic' => $nic, 'al_year' => 2018, 'category' => 'annual',
@@ -175,7 +175,7 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function still_refuses_a_phone_number_that_is_clearly_wrong(): void
+    public function when_the_phone_number_is_clearly_wrong_then_it_is_refused(): void
     {
         $this->actingAs($this->user)->post('/my-membership/apply', [
             'full_name' => 'New Person', 'email' => 'np@example.test', 'phone' => '12345', 'nic' => '200055501010', 'al_year' => 2018, 'category' => 'annual',
@@ -183,7 +183,7 @@ final class MyMembershipTest extends TestCase
     }
 
     #[Test]
-    public function asks_to_send_again_instead_of_a_419_error_page_when_the_page_was_open_too_long(): void
+    public function when_the_page_was_open_too_long_then_it_asks_to_send_again(): void
     {
         // CSRF checks are switched off in tests, so raise the same error the expired token would.
         Route::middleware('web')->post('/_expired', fn () => throw new TokenMismatchException);

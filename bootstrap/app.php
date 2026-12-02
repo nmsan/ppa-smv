@@ -1,9 +1,5 @@
 <?php
 
-use App\Application\Shared\ConflictException;
-use App\Application\Shared\ForbiddenException;
-use App\Application\Shared\NotFoundException;
-use App\Domain\Shared\DomainRuleViolation;
 use App\Foundation\IO\Http\Middleware\HandleInertiaRequests;
 use App\Foundation\UseCases\Exceptions\ClientAwareException;
 use App\IAM\IO\Http\Middleware\EnsureAdminPortalAccess;
@@ -13,9 +9,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Middleware\RoleMiddleware;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,11 +17,13 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    // Artisan commands live in each module's IO/Commands (app/Console/Commands is still discovered too).
+    // Artisan commands live in each module's IO/Commands.
     ->withCommands([
+        __DIR__.'/../app/Foundation/IO/Commands',
         __DIR__.'/../app/IAM/IO/Commands',
         __DIR__.'/../app/Membership/IO/Commands',
         __DIR__.'/../app/Fundraising/IO/Commands',
+        __DIR__.'/../app/Website/IO/Commands',
     ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
@@ -48,13 +44,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->map(ClientAwareException::class, fn (ClientAwareException $e) => $e->status() === 422
             ? ValidationException::withMessages($e->errors())
             : new HttpException($e->status(), $e->getMessage(), $e));
-
-        // Until every module throws ClientAwareException, the old use-case errors map the same way.
-        // Use-case and domain errors become proper HTTP responses.
-        $exceptions->map(NotFoundException::class, fn ($e) => new NotFoundHttpException($e->getMessage(), $e));
-        $exceptions->map(ForbiddenException::class, fn ($e) => new AccessDeniedHttpException($e->getMessage(), $e));
-        $exceptions->map(ConflictException::class, fn ($e) => ValidationException::withMessages(['form' => $e->getMessage()]));
-        $exceptions->map(DomainRuleViolation::class, fn ($e) => ValidationException::withMessages(['form' => $e->getMessage()]));
 
         // A form left open past the session lifetime: keep what was typed and ask to send it again.
         $exceptions->respond(function ($response, $e, $request) {

@@ -40,7 +40,7 @@ final class MemberListTest extends TestCase
     }
 
     #[Test]
-    public function pages_through_members_on_the_server_in_membership_number_order(): void
+    public function when_the_member_list_opens_then_it_pages_in_number_order(): void
     {
         foreach (range(1, 30) as $i) {
             $this->listMember(['membership_number' => "M-{$i}"]);
@@ -57,7 +57,7 @@ final class MemberListTest extends TestCase
     }
 
     #[Test]
-    public function filters_by_status_category_batch_and_country_and_searches_by_name_or_number(): void
+    public function when_filtered_or_searched_then_only_matching_members_show(): void
     {
         $this->listMember(['full_name' => 'Kasun Perera', 'membership_number' => 'M-120', 'country' => 'Japan']);
         $this->listMember(['full_name' => 'Nimal Silva', 'membership_number' => 'M-121', 'status' => 'approved', 'category' => 'life', 'batch_key' => 2010]);
@@ -74,7 +74,7 @@ final class MemberListTest extends TestCase
     }
 
     #[Test]
-    public function shows_a_batch_representative_only_their_own_batch_whatever_batch_they_ask_for(): void
+    public function when_a_batch_representative_asks_for_another_batch_then_they_see_their_own(): void
     {
         $rep = User::factory()->create();
         $rep->assignRole(Role::BatchRepresentative->value);
@@ -88,7 +88,7 @@ final class MemberListTest extends TestCase
     }
 
     #[Test]
-    public function never_sends_the_nic_rejects_bad_filters_and_blocks_people_without_a_reviewing_role(): void
+    public function when_the_list_is_sent_then_no_nic_is_in_it_and_bad_filters_or_roles_are_refused(): void
     {
         $this->listMember(['nic' => '199812345678', 'membership_number' => 'M-1']);
 

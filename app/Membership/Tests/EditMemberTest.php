@@ -48,7 +48,7 @@ final class EditMemberTest extends TestCase
     }
 
     #[Test]
-    public function lets_the_secretary_correct_a_locked_record_keeping_the_nic_when_none_is_typed(): void
+    public function when_the_secretary_corrects_a_locked_record_without_a_nic_then_the_nic_is_kept(): void
     {
         $m = $this->editableMember();
 
@@ -72,7 +72,7 @@ final class EditMemberTest extends TestCase
     }
 
     #[Test]
-    public function replaces_or_removes_the_nic_and_refuses_one_that_belongs_to_someone_else(): void
+    public function when_the_nic_is_replaced_or_removed_then_someone_elses_is_refused(): void
     {
         $m = $this->editableMember();
         $this->editableMember(['membership_number' => 'M-151', 'nic' => '200012345678', 'nic_hash' => Member::nicHash('200012345678')]);
@@ -89,7 +89,7 @@ final class EditMemberTest extends TestCase
     }
 
     #[Test]
-    public function moves_the_fee_to_the_new_plan_s_when_the_plan_changes(): void
+    public function when_the_plan_changes_then_the_fee_follows_the_new_plan(): void
     {
         $m = $this->editableMember(['fee_cents' => 100000]);
 
@@ -103,7 +103,7 @@ final class EditMemberTest extends TestCase
     }
 
     #[Test]
-    public function sends_the_edit_form_everything_but_the_nic(): void
+    public function when_the_edit_form_opens_then_it_has_everything_but_the_nic(): void
     {
         $m = $this->editableMember();
 
@@ -114,7 +114,7 @@ final class EditMemberTest extends TestCase
     }
 
     #[Test]
-    public function validates_input_and_keeps_batch_representatives_and_others_out(): void
+    public function when_input_is_invalid_or_the_editor_is_not_the_secretary_then_it_is_refused(): void
     {
         $m = $this->editableMember();
 

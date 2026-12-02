@@ -9,7 +9,6 @@ use Behat\Gherkin\Node\PyStringNode;
 use Behat\Gherkin\Node\TableNode;
 use Carbon\Carbon;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -121,18 +120,6 @@ final class PageContext implements Context
         Carbon::setTestNow(Carbon::parse($moment)->setTimezone(config('app.timezone')));
     }
 
-    // ── Site ─────────────────────────────────────────────────────────────
-
-    /**
-     * The public pages need the site's own content (contact details, bank account...).
-     *
-     * @Given the website content is in place
-     */
-    public function theWebsiteContentIsInPlace(): void
-    {
-        $this->app()->make(ConsoleKernel::class)->call('content:import');
-    }
-
     // ── Visits and forms ─────────────────────────────────────────────────
 
     /**
@@ -155,8 +142,8 @@ final class PageContext implements Context
     }
 
     /**
-     * Form fields, one per row. "@image:name.jpg" attaches a fake image, "field[]"
-     * rows build a list and "a.b" rows build nested fields.
+     * Form fields, one per row. "@image:name.jpg" attaches a fake image, "[]" sends
+     * an empty list, "field[]" rows build a list and "a.b" rows build nested fields.
      *
      * @When I send the form to :method :uri with:
      */
@@ -165,7 +152,11 @@ final class PageContext implements Context
         $data = [];
         foreach ($fields->getRowsHash() as $field => $value) {
             $value = $this->fill((string) $value);
-            $value = str_starts_with($value, '@image:') ? UploadedFile::fake()->image(substr($value, 7)) : $value;
+            $value = match (true) {
+                str_starts_with($value, '@image:') => UploadedFile::fake()->image(substr($value, 7)),
+                $value === '[]' => [],
+                default => $value,
+            };
 
             if (str_ends_with($field, '[]')) {
                 $list = Arr::get($data, substr($field, 0, -2), []);
