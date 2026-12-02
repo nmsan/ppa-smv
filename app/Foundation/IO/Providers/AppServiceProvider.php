@@ -6,10 +6,10 @@ namespace App\Foundation\IO\Providers;
 
 use App\Foundation\IO\Storage\PublicDiskImageStore;
 use App\Foundation\UseCases\Contracts\ImageStore;
+use App\Fundraising\Entities\Models\Contribution;
+use App\Fundraising\Entities\Models\FundraisingEvent;
+use App\Fundraising\Entities\Models\Supporter;
 use App\IAM\Entities\Models\User;
-use App\Infrastructure\Persistence\Eloquent\Models\ContributionModel;
-use App\Infrastructure\Persistence\Eloquent\Models\FundraisingEventModel;
-use App\Infrastructure\Persistence\Eloquent\Models\SupporterModel;
 use App\Membership\Entities\Models\Member;
 use App\Membership\IO\Notifications\LogNotifier;
 use App\Membership\UseCases\Contracts\Notifier;
@@ -28,9 +28,9 @@ class AppServiceProvider extends ServiceProvider
     public const MORPH_MAP = [
         'user' => User::class,
         'member' => Member::class,
-        'supporter' => SupporterModel::class,
-        'contribution' => ContributionModel::class,
-        'fundraising_event' => FundraisingEventModel::class,
+        'supporter' => Supporter::class,
+        'contribution' => Contribution::class,
+        'fundraising_event' => FundraisingEvent::class,
         'content_entry' => ContentEntry::class,
     ];
 

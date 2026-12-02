@@ -24,7 +24,7 @@ final readonly class ClaimRegisterRecordInteractor
         }
 
         try {
-            $number = MembershipNumber::fromSequence((int) preg_replace('/\D/', '', $request->membershipNumber));
+            $number = MembershipNumber::fromTyped($request->membershipNumber);
         } catch (MembershipException) {
             throw MembershipException::noMatchingRecord();
         }

@@ -20,6 +20,12 @@ final readonly class MembershipNumber
         return new self($value);
     }
 
+    /** As people type it: "m-12", "M12" and "12" are all M-012. */
+    public static function fromTyped(string $typed): self
+    {
+        return self::fromSequence((int) preg_replace('/\D/', '', $typed));
+    }
+
     public static function fromSequence(int $sequence): self
     {
         if ($sequence < 1) {

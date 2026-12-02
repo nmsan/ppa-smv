@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\IAM\Tests;
 
 use App\Foundation\Testing\TestCase;
+use App\Fundraising\Entities\Models\Supporter;
 use App\IAM\Entities\Models\User;
 use App\IAM\Entities\Role;
-use App\Infrastructure\Persistence\Eloquent\Models\SupporterModel;
 use App\Membership\Entities\Models\Member;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
@@ -111,8 +111,8 @@ final class ProfilePhotoTest extends TestCase
 
         $account = User::factory()->create(['avatar_path' => 'avatars/kasun.jpg']);
         $member = Member::query()->create(['full_name' => 'Kasun Perera', 'membership_number' => 'M-1', 'category' => 'annual', 'status' => 'active', 'source' => 'register', 'applied_at' => now(), 'user_id' => $account->id]);
-        $linked = SupporterModel::query()->create(['name' => 'Kasun Perera', 'kind' => 'individual', 'member_id' => $member->id, 'show_publicly' => true]);
-        SupporterModel::query()->create(['name' => 'Lanka Hardware', 'kind' => 'business', 'show_publicly' => true]);
+        $linked = Supporter::query()->create(['name' => 'Kasun Perera', 'kind' => 'individual', 'member_id' => $member->id, 'show_publicly' => true]);
+        Supporter::query()->create(['name' => 'Lanka Hardware', 'kind' => 'business', 'show_publicly' => true]);
         $url = Storage::disk('public')->url('avatars/kasun.jpg');
 
         $this->actingAs($treasurer)->get('/admin/supporters')
@@ -131,8 +131,8 @@ final class ProfilePhotoTest extends TestCase
 
         $account = User::factory()->create(['avatar_path' => 'avatars/kasun.jpg']);
         $member = Member::query()->create(['full_name' => 'Kasun Perera', 'membership_number' => 'M-1', 'category' => 'annual', 'status' => 'active', 'source' => 'register', 'applied_at' => now(), 'user_id' => $account->id]);
-        $person = SupporterModel::query()->create(['name' => 'Kasun Perera', 'kind' => 'individual', 'member_id' => $member->id, 'show_publicly' => true]);
-        $business = SupporterModel::query()->create(['name' => 'Lanka Hardware', 'kind' => 'business', 'show_publicly' => true]);
+        $person = Supporter::query()->create(['name' => 'Kasun Perera', 'kind' => 'individual', 'member_id' => $member->id, 'show_publicly' => true]);
+        $business = Supporter::query()->create(['name' => 'Lanka Hardware', 'kind' => 'business', 'show_publicly' => true]);
         foreach ([[$person, 'donation', 500000], [$person, 'sponsorship', 100000], [$business, 'sponsorship', 900000]] as [$s, $type, $cents]) {
             $s->contributions()->create(['type' => $type, 'amount_cents' => $cents, 'received_on' => '2026-03-01']);
         }

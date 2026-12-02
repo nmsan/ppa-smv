@@ -13,6 +13,10 @@ default:
         - App\Foundation\Testing\Behat\PageContext
         - App\IAM\Testing\Behat\IamContext
         - App\Membership\Testing\Behat\MembershipContext
+        - App\Fundraising\Testing\Behat\FundraisingContext
     membership:
       paths: ['%paths.base%/app/Membership/Tests/Features']
+      contexts: *contexts
+    fundraising:
+      paths: ['%paths.base%/app/Fundraising/Tests/Features']
       contexts: *contexts

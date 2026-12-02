@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Membership\IO\Http\Controllers;
 
-use App\Application\Ports\SupporterReadModel;
 use App\Foundation\IO\Http\Controllers\Controller;
+use App\Fundraising\UseCases\GetMemberGivingInteractor;
 use App\Membership\UseCases\ClaimRegisterRecordInteractor;
 use App\Membership\UseCases\GetMyMembershipInteractor;
 use App\Membership\UseCases\ListMembershipPlansInteractor;
@@ -22,14 +22,14 @@ use Inertia\Response;
 /** "My membership": join, check approval, or keep your details up to date. One page for every stage. */
 class MyMembershipController extends Controller
 {
-    public function show(Request $request, GetMyMembershipInteractor $getMyMembership, SupporterReadModel $supporters, ListMembershipPlansInteractor $plans): Response
+    public function show(Request $request, GetMyMembershipInteractor $getMyMembership, GetMemberGivingInteractor $giving, ListMembershipPlansInteractor $plans): Response
     {
         $membership = $getMyMembership->execute($request->user());
 
         return Inertia::render('member/my-membership', [
             'membership' => $membership,
             // What they have given, once the treasurer links their supporter account to their membership.
-            'giving' => $membership ? $supporters->givingOfMember($membership->id) : null,
+            'giving' => $membership ? $giving->execute($membership->id) : null,
             // The plans someone can ask for, with today's fee.
             'plans' => $plans->execute(),
         ]);

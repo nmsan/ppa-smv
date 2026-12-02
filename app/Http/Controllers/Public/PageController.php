@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Public;
 
 use App\Application\Ports\DashboardQueries;
-use App\Application\Ports\SupporterReadModel;
 use App\Foundation\IO\Http\Controllers\Controller;
+use App\Fundraising\Entities\ContributionType;
+use App\Fundraising\UseCases\GetPublicBoardInteractor;
+use App\Fundraising\UseCases\GetPublicGivingTotalsInteractor;
 use App\Membership\UseCases\ListMembershipPlansInteractor;
 use App\Support\ShareMeta;
 use App\Support\SiteContent;
@@ -18,7 +20,7 @@ use Inertia\Response;
  */
 class PageController extends Controller
 {
-    public function home(SupporterReadModel $giving, DashboardQueries $stats): Response
+    public function home(GetPublicGivingTotalsInteractor $giving, DashboardQueries $stats): Response
     {
         $news = SiteContent::get('news')['items'];
         $batches = array_keys($stats->membersByBatch());
@@ -38,7 +40,7 @@ class PageController extends Controller
             'news' => array_slice($posts, 0, 3),
             'projects' => SiteContent::get('projects')['items'],
             // Live figures from the treasurer's ledger and the member register, never typed in by hand.
-            'giving' => $giving->publicTotals(),
+            'giving' => $giving->execute(),
             'batches' => $batches ? ['from' => (int) min($batches), 'to' => (int) max($batches)] : null,
         ]);
     }
@@ -96,22 +98,22 @@ class PageController extends Controller
         ])->withViewData(['meta' => $meta]);
     }
 
-    public function sponsors(SupporterReadModel $board): Response
+    public function sponsors(GetPublicBoardInteractor $board): Response
     {
         return Inertia::render('public/projects/sponsors', [
             // Sponsors are managed as accounts by the treasurer, not as page content.
             'editLink' => ['href' => '/admin/supporters', 'roles' => ['super-admin', 'treasurer'], 'label' => 'Manage supporters'],
-            'sponsors' => $board->publicBoard('sponsorship'),
+            'sponsors' => $board->execute(ContributionType::Sponsorship),
             'bank' => SiteContent::get('site')['bank'],
         ]);
     }
 
-    public function donors(SupporterReadModel $board): Response
+    public function donors(GetPublicBoardInteractor $board): Response
     {
         return Inertia::render('public/projects/donors', [
             // Donors are supporter accounts managed by the treasurer, like sponsors.
             'editLink' => ['href' => '/admin/supporters', 'roles' => ['super-admin', 'treasurer'], 'label' => 'Manage supporters'],
-            'donors' => $board->publicBoard('donation'),
+            'donors' => $board->execute(ContributionType::Donation),
             'bank' => SiteContent::get('site')['bank'],
         ]);
     }

@@ -9,6 +9,7 @@ use Behat\Gherkin\Node\PyStringNode;
 use Behat\Gherkin\Node\TableNode;
 use Carbon\Carbon;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -118,6 +119,18 @@ final class PageContext implements Context
     public function todayIs(string $moment): void
     {
         Carbon::setTestNow(Carbon::parse($moment)->setTimezone(config('app.timezone')));
+    }
+
+    // ── Site ─────────────────────────────────────────────────────────────
+
+    /**
+     * The public pages need the site's own content (contact details, bank account...).
+     *
+     * @Given the website content is in place
+     */
+    public function theWebsiteContentIsInPlace(): void
+    {
+        $this->app()->make(ConsoleKernel::class)->call('content:import');
     }
 
     // ── Visits and forms ─────────────────────────────────────────────────
