@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\IAM\Entities\Role;
 use App\IAM\Entities\Models\User;
+use App\IAM\Entities\Role;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder

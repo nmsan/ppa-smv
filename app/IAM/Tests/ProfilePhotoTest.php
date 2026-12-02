@@ -7,8 +7,8 @@ namespace App\IAM\Tests;
 use App\Foundation\Testing\TestCase;
 use App\IAM\Entities\Models\User;
 use App\IAM\Entities\Role;
-use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
 use App\Infrastructure\Persistence\Eloquent\Models\SupporterModel;
+use App\Membership\Entities\Models\Member;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -92,8 +92,8 @@ final class ProfilePhotoTest extends TestCase
         $admin->assignRole(Role::MembershipSecretary->value);
 
         $withPhoto = User::factory()->create(['avatar_path' => 'avatars/kasun.jpg']);
-        MemberModel::query()->create(['full_name' => 'Kasun Perera', 'membership_number' => 'M-1', 'category' => 'annual', 'status' => 'active', 'source' => 'register', 'applied_at' => now(), 'user_id' => $withPhoto->id]);
-        MemberModel::query()->create(['full_name' => 'Nimal Silva', 'membership_number' => 'M-2', 'category' => 'annual', 'status' => 'active', 'source' => 'register', 'applied_at' => now()]);
+        Member::query()->create(['full_name' => 'Kasun Perera', 'membership_number' => 'M-1', 'category' => 'annual', 'status' => 'active', 'source' => 'register', 'applied_at' => now(), 'user_id' => $withPhoto->id]);
+        Member::query()->create(['full_name' => 'Nimal Silva', 'membership_number' => 'M-2', 'category' => 'annual', 'status' => 'active', 'source' => 'register', 'applied_at' => now()]);
 
         $this->actingAs($admin)->get('/admin/members')
             ->assertInertia(fn (AssertableInertia $p) => $p
@@ -110,7 +110,7 @@ final class ProfilePhotoTest extends TestCase
         $treasurer->assignRole(Role::Treasurer->value);
 
         $account = User::factory()->create(['avatar_path' => 'avatars/kasun.jpg']);
-        $member = MemberModel::query()->create(['full_name' => 'Kasun Perera', 'membership_number' => 'M-1', 'category' => 'annual', 'status' => 'active', 'source' => 'register', 'applied_at' => now(), 'user_id' => $account->id]);
+        $member = Member::query()->create(['full_name' => 'Kasun Perera', 'membership_number' => 'M-1', 'category' => 'annual', 'status' => 'active', 'source' => 'register', 'applied_at' => now(), 'user_id' => $account->id]);
         $linked = SupporterModel::query()->create(['name' => 'Kasun Perera', 'kind' => 'individual', 'member_id' => $member->id, 'show_publicly' => true]);
         SupporterModel::query()->create(['name' => 'Lanka Hardware', 'kind' => 'business', 'show_publicly' => true]);
         $url = Storage::disk('public')->url('avatars/kasun.jpg');
@@ -130,7 +130,7 @@ final class ProfilePhotoTest extends TestCase
         $this->artisan('content:import');
 
         $account = User::factory()->create(['avatar_path' => 'avatars/kasun.jpg']);
-        $member = MemberModel::query()->create(['full_name' => 'Kasun Perera', 'membership_number' => 'M-1', 'category' => 'annual', 'status' => 'active', 'source' => 'register', 'applied_at' => now(), 'user_id' => $account->id]);
+        $member = Member::query()->create(['full_name' => 'Kasun Perera', 'membership_number' => 'M-1', 'category' => 'annual', 'status' => 'active', 'source' => 'register', 'applied_at' => now(), 'user_id' => $account->id]);
         $person = SupporterModel::query()->create(['name' => 'Kasun Perera', 'kind' => 'individual', 'member_id' => $member->id, 'show_publicly' => true]);
         $business = SupporterModel::query()->create(['name' => 'Lanka Hardware', 'kind' => 'business', 'show_publicly' => true]);
         foreach ([[$person, 'donation', 500000], [$person, 'sponsorship', 100000], [$business, 'sponsorship', 900000]] as [$s, $type, $cents]) {

@@ -1,8 +1,8 @@
 <?php
 
+use App\IAM\Entities\Models\User;
 use App\IAM\Entities\Role;
 use App\Models\ContentEntry;
-use App\IAM\Entities\Models\User;
 use App\Support\SiteContent;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;

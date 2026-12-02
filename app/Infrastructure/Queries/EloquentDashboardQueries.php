@@ -4,11 +4,11 @@ namespace App\Infrastructure\Queries;
 
 use App\Application\Ports\DashboardQueries;
 use App\Content\ContentTypes;
-use App\IAM\Entities\Role;
-use App\Domain\Membership\MembershipStatus;
-use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
-use App\Models\ContentEntry;
 use App\IAM\Entities\Models\User;
+use App\IAM\Entities\Role;
+use App\Membership\Entities\MembershipStatus;
+use App\Membership\Entities\Models\Member;
+use App\Models\ContentEntry;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -27,16 +27,16 @@ final class EloquentDashboardQueries implements DashboardQueries
 
     private function members(): Builder
     {
-        return MemberModel::query()->whereIn('status', array_map(fn ($s) => $s->value, self::MEMBER_STATUSES));
+        return Member::query()->whereIn('status', array_map(fn ($s) => $s->value, self::MEMBER_STATUSES));
     }
 
     public function membershipTotals(?int $batchKey = null): array
     {
         $scoped = fn (Builder $q) => $batchKey === null ? $q : $q->where('batch_key', $batchKey);
-        $pending = $scoped(MemberModel::query()->where('status', MembershipStatus::Applied->value));
+        $pending = $scoped(Member::query()->where('status', MembershipStatus::Applied->value));
         $startOfMonth = Carbon::now()->startOfMonth();
 
-        $approvalDays = MemberModel::query()
+        $approvalDays = Member::query()
             ->where('source', 'application')
             ->whereNotNull('approved_at')
             ->get(['applied_at', 'approved_at'])
@@ -49,8 +49,8 @@ final class EloquentDashboardQueries implements DashboardQueries
             'members' => $scoped($this->members())->count(),
             'pending' => (clone $pending)->count(),
             'oldest_pending' => $oldest ? new DateTimeImmutable($oldest) : null,
-            'this_month' => $scoped(MemberModel::query()->where('source', 'application')->where('applied_at', '>=', $startOfMonth))->count(),
-            'last_month' => $scoped(MemberModel::query()->where('source', 'application')
+            'this_month' => $scoped(Member::query()->where('source', 'application')->where('applied_at', '>=', $startOfMonth))->count(),
+            'last_month' => $scoped(Member::query()->where('source', 'application')
                 ->whereBetween('applied_at', [$startOfMonth->copy()->subMonth(), $startOfMonth]))->count(),
             'approval_days' => $approvalDays,
             'batches' => $scoped($this->members()->whereNotNull('batch_key'))->distinct()->count('batch_key'),
@@ -71,7 +71,7 @@ final class EloquentDashboardQueries implements DashboardQueries
     public function applicationsByMonth(int $months): array
     {
         $from = Carbon::now()->startOfMonth()->subMonths($months - 1);
-        $counts = MemberModel::query()
+        $counts = Member::query()
             ->where('source', 'application')
             ->where('applied_at', '>=', $from)
             ->get(['applied_at'])
@@ -111,7 +111,7 @@ final class EloquentDashboardQueries implements DashboardQueries
 
     public function batchesWithRepresentative(): array
     {
-        return MemberModel::query()
+        return Member::query()
             ->whereNotNull('batch_key')
             ->whereIn('user_id', User::role(Role::BatchRepresentative->value)->select('id'))
             ->distinct()
@@ -212,7 +212,7 @@ final class EloquentDashboardQueries implements DashboardQueries
         }
 
         if (in_array('approval', $kinds, true)) {
-            MemberModel::query()
+            Member::query()
                 ->whereNotNull('approved_at')
                 ->leftJoin('users', 'users.id', '=', 'members.approved_by')
                 ->orderByDesc('approved_at')
@@ -246,14 +246,14 @@ final class EloquentDashboardQueries implements DashboardQueries
 
     public function membershipOf(int $userId): ?array
     {
-        $member = MemberModel::query()->where('user_id', $userId)->first(['membership_number', 'status', 'batch_key']);
+        $member = Member::query()->where('user_id', $userId)->first(['membership_number', 'status', 'batch_key']);
         if (! $member) {
             return null;
         }
 
         return [
             'number' => $member->membership_number,
-            'status' => $member->status,
+            'status' => $member->status->value,
             'batch' => $member->batch_key,
             'batch_members' => $member->batch_key ? $this->members()->where('batch_key', $member->batch_key)->count() : 0,
         ];

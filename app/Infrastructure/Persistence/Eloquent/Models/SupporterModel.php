@@ -2,6 +2,7 @@
 
 namespace App\Infrastructure\Persistence\Eloquent\Models;
 
+use App\Membership\Entities\Models\Member;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,7 +30,7 @@ class SupporterModel extends Model
 
     public function member(): BelongsTo
     {
-        return $this->belongsTo(MemberModel::class, 'member_id');
+        return $this->belongsTo(Member::class, 'member_id');
     }
 
     public function getActivitylogOptions(): LogOptions

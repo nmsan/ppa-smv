@@ -3,7 +3,7 @@
 namespace App\Domain\Access;
 
 use App\IAM\Entities\Role;
-use App\Domain\Membership\Batch;
+use App\Membership\Entities\Batch;
 
 /** The person performing a use case: who they are, their roles, and their own batch. */
 final readonly class Actor

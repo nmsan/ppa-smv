@@ -1,8 +1,7 @@
 <?php
 
-use App\IAM\Entities\Role;
-use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
 use App\IAM\Entities\Models\User;
+use App\Membership\Entities\Models\Member;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -40,10 +39,10 @@ it('copies the data, leaves out .test logins and unlinks what they owned', funct
     $this->artisan('db:import-sqlite', ['path' => $path, '--force' => true])->assertSuccessful();
 
     expect(User::query()->pluck('email')->all())->toBe(['real@example.com'])
-        ->and(MemberModel::query()->count())->toBe(2)
-        ->and(MemberModel::query()->find('01JTESTMEMBER0000000000001')->user_id)->toBe(2)
-        ->and(MemberModel::query()->find('01JTESTMEMBER0000000000001')->approved_by)->toBeNull()
-        ->and(MemberModel::query()->find('01JTESTMEMBER0000000000002')->user_id)->toBeNull()
+        ->and(Member::query()->count())->toBe(2)
+        ->and(Member::query()->find('01JTESTMEMBER0000000000001')->user_id)->toBe(2)
+        ->and(Member::query()->find('01JTESTMEMBER0000000000001')->approved_by)->toBeNull()
+        ->and(Member::query()->find('01JTESTMEMBER0000000000002')->user_id)->toBeNull()
         ->and(DB::table('model_has_roles')->count())->toBe(0)
         ->and(DB::table('sessions')->count())->toBe(0);
 });
@@ -55,12 +54,11 @@ it('keeps .test logins when asked and refuses to overwrite without confirmation'
     $this->artisan('db:import-sqlite', ['path' => $path])
         ->expectsConfirmation('The target already has accounts or members. Replace ALL its data with the SQLite data?', 'no')
         ->assertFailed();
-    expect(MemberModel::query()->count())->toBe(0);
+    expect(Member::query()->count())->toBe(0);
 
     $this->artisan('db:import-sqlite', ['path' => $path, '--force' => true, '--keep-test-accounts' => true])->assertSuccessful();
     expect(User::query()->count())->toBe(2)->and(DB::table('model_has_roles')->count())->toBe(1);
 });
-
 
 it('turns the class names of older files into the aliases the app now stores', function () {
     $this->seed(RoleSeeder::class);

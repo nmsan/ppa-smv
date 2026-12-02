@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Public;
 
-use App\Application\Membership\UseCases\ListMembershipPlans;
 use App\Application\Ports\DashboardQueries;
 use App\Application\Ports\SupporterReadModel;
 use App\Foundation\IO\Http\Controllers\Controller;
+use App\Membership\UseCases\ListMembershipPlansInteractor;
 use App\Support\ShareMeta;
 use App\Support\SiteContent;
 use Inertia\Inertia;
@@ -63,7 +63,7 @@ class PageController extends Controller
         return Inertia::render('public/association/office-bearers', ['editContent' => 'office-bearers', 'content' => SiteContent::get('office-bearers')]);
     }
 
-    public function membership(ListMembershipPlans $plans): Response
+    public function membership(ListMembershipPlansInteractor $plans): Response
     {
         return Inertia::render('public/membership', ['editContent' => 'membership',
             'membership' => SiteContent::get('membership'),

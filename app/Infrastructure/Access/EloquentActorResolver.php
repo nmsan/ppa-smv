@@ -4,9 +4,9 @@ namespace App\Infrastructure\Access;
 
 use App\Application\Ports\ActorResolver;
 use App\Domain\Access\Actor;
-use App\IAM\Entities\Role;
-use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
 use App\IAM\Entities\Models\User;
+use App\IAM\Entities\Role;
+use App\Membership\Entities\Models\Member;
 
 final class EloquentActorResolver implements ActorResolver
 {
@@ -20,7 +20,7 @@ final class EloquentActorResolver implements ActorResolver
             ->values()
             ->all();
 
-        $batchKey = MemberModel::query()->where('user_id', $userId)->value('batch_key');
+        $batchKey = Member::query()->where('user_id', $userId)->value('batch_key');
 
         return new Actor($userId, $roles, $batchKey);
     }

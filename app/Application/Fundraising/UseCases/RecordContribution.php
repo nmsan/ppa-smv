@@ -11,7 +11,7 @@ use App\Application\Shared\NotFoundException;
 use App\Domain\Access\Actor;
 use App\Domain\Fundraising\Contribution;
 use App\Domain\Fundraising\FundraisingEvent;
-use App\Domain\Shared\Money;
+use App\Foundation\Entities\Money;
 
 /** Adds a payment to a sponsor's account. A new event can be created on the way. */
 final readonly class RecordContribution

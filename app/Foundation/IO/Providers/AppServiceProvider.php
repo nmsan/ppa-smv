@@ -9,8 +9,10 @@ use App\Foundation\UseCases\Contracts\ImageStore;
 use App\IAM\Entities\Models\User;
 use App\Infrastructure\Persistence\Eloquent\Models\ContributionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\FundraisingEventModel;
-use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
 use App\Infrastructure\Persistence\Eloquent\Models\SupporterModel;
+use App\Membership\Entities\Models\Member;
+use App\Membership\IO\Notifications\LogNotifier;
+use App\Membership\UseCases\Contracts\Notifier;
 use App\Models\ContentEntry;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
@@ -25,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public const MORPH_MAP = [
         'user' => User::class,
-        'member' => MemberModel::class,
+        'member' => Member::class,
         'supporter' => SupporterModel::class,
         'contribution' => ContributionModel::class,
         'fundraising_event' => FundraisingEventModel::class,
@@ -35,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
     /** Use-case contracts and the adapters that implement them. */
     public $singletons = [
         ImageStore::class => PublicDiskImageStore::class,
+        Notifier::class => LogNotifier::class,
     ];
 
     public function boot(): void

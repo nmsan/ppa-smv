@@ -3,7 +3,7 @@
 namespace App\Domain\Fundraising;
 
 use App\Domain\Shared\DomainRuleViolation;
-use App\Domain\Shared\Money;
+use App\Foundation\Entities\Money;
 use DateTimeImmutable;
 
 /**

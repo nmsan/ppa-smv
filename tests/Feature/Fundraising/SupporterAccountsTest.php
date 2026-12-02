@@ -1,18 +1,18 @@
 <?php
 
+use App\IAM\Entities\Models\User;
 use App\IAM\Entities\Role;
 use App\Infrastructure\Persistence\Eloquent\Models\ContributionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\FundraisingEventModel;
-use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
 use App\Infrastructure\Persistence\Eloquent\Models\SupporterModel;
-use App\IAM\Entities\Models\User;
+use App\Membership\Entities\Models\Member;
 use Database\Seeders\RoleSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->seed(RoleSeeder::class);
     $this->artisan('content:import');
-    $this->artisan('members:import-register', ['file' => dirname(__DIR__, 2).'/fixtures/register-sample.csv']);
+    $this->artisan('members:import-register', ['file' => base_path('app/Membership/Tests/fixtures/register-sample.csv')]);
     $this->treasurer = User::factory()->create(['name' => 'Mangala Treasurer']);
     $this->treasurer->assignRole(Role::Treasurer->value);
 });
@@ -61,7 +61,7 @@ it('keeps sponsorships and donations on their own public pages', function () {
 });
 
 it('links a donor to their membership, showing their batch and their giving', function () {
-    $member = MemberModel::query()->where('membership_number', 'M-002')->firstOrFail();
+    $member = Member::query()->where('membership_number', 'M-002')->firstOrFail();
     $user = User::factory()->create();
     $member->update(['user_id' => $user->id]);
 

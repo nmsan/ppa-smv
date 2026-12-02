@@ -1,16 +1,16 @@
 <?php
 
-use App\IAM\Entities\Role;
-use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
-use App\Models\ContentEntry;
 use App\IAM\Entities\Models\User;
+use App\IAM\Entities\Role;
+use App\Membership\Entities\Models\Member;
+use App\Models\ContentEntry;
 use Database\Seeders\RoleSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->seed(RoleSeeder::class);
     $this->artisan('content:import');
-    $this->artisan('members:import-register', ['file' => dirname(__DIR__, 2).'/fixtures/register-sample.csv']);
+    $this->artisan('members:import-register', ['file' => base_path('app/Membership/Tests/fixtures/register-sample.csv')]);
 });
 
 function userWith(?Role $role): User
@@ -48,7 +48,7 @@ it('shows content editors the website section but no membership numbers', functi
 
 it('shows a treasurer their own membership and events but no membership numbers', function () {
     $user = userWith(Role::Treasurer);
-    MemberModel::query()->where('membership_number', 'M-002')->update(['user_id' => $user->id]);
+    Member::query()->where('membership_number', 'M-002')->update(['user_id' => $user->id]);
 
     $this->actingAs($user)->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page
@@ -61,7 +61,7 @@ it('shows a treasurer their own membership and events but no membership numbers'
 
 it('limits batch representatives to their own batch', function () {
     $rep = userWith(Role::BatchRepresentative);
-    MemberModel::query()->where('membership_number', 'M-002')->update(['user_id' => $rep->id]);
+    Member::query()->where('membership_number', 'M-002')->update(['user_id' => $rep->id]);
 
     $this->actingAs($rep)->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page

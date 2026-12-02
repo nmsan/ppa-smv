@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Member\MyMembershipController;
+use App\Membership\IO\Http\Controllers\MyMembershipController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->controller(MyMembershipController::class)->group(function () {

@@ -6,6 +6,10 @@ namespace App\Membership\Testing\Behat;
 
 use App\Foundation\Testing\Behat\ModuleContext;
 use App\IAM\Entities\Models\User;
+use App\Membership\Entities\MembershipCategory;
+use App\Membership\Entities\MembershipStatus;
+use App\Membership\Entities\Models\Member;
+use App\Membership\Entities\Models\MembershipPlan;
 use Behat\Gherkin\Node\TableNode;
 use Illuminate\Support\Str;
 
@@ -16,40 +20,35 @@ use Illuminate\Support\Str;
 final class MembershipContext extends ModuleContext
 {
     /**
-     * Columns: name, number, batch (A/L year), status, category, email, nic, login
-     * (the email of a login it belongs to). Only name is required.
+     * Columns: name, number, batch (A/L year), status, category, email, nic,
+     * login (the email of a login it belongs to), source. Only name is required.
      *
      * @Given the following members exist:
      */
     public function theFollowingMembersExist(TableNode $members): void
     {
         foreach ($members->getHash() as $index => $row) {
-            $id = (string) Str::ulid();
-            $nic = $this->blankToNull($row['nic'] ?? null) ?? sprintf('1990%08d', $index + 1);
             $batch = (int) ($this->blankToNull($row['batch'] ?? null) ?? 2010);
             $login = $this->blankToNull($row['login'] ?? null);
 
-            $this->pages->app()['db']->table('members')->insert([
-                'id' => $id,
-                'user_id' => $login ? User::query()->where('email', $login)->value('id') : null,
-                'membership_number' => $this->blankToNull($row['number'] ?? null),
+            $member = Member::factory()->inBatch($batch)->create([
                 'full_name' => $row['name'],
+                'membership_number' => $this->blankToNull($row['number'] ?? null),
+                'user_id' => $login ? User::query()->where('email', $login)->value('id') : null,
                 'email' => $this->blankToNull($row['email'] ?? null) ?? Str::slug($row['name']).'@example.test',
-                'phone' => '0771234567',
-                'nic' => encrypt($nic, false),
-                'nic_hash' => hash_hmac('sha256', strtoupper($nic), (string) config('app.key')),
-                'ol_year' => $batch - 3,
-                'al_year' => $batch,
-                'batch_key' => $batch,
-                'category' => $this->blankToNull($row['category'] ?? null) ?? 'annual',
-                'status' => $this->blankToNull($row['status'] ?? null) ?? 'active',
-                'source' => 'application',
-                'applied_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
+                'nic' => $this->blankToNull($row['nic'] ?? null) ?? sprintf('1990%08d', $index + 1),
+                'category' => MembershipCategory::from($this->blankToNull($row['category'] ?? null) ?? 'annual'),
+                'status' => MembershipStatus::from($this->blankToNull($row['status'] ?? null) ?? 'active'),
+                'source' => $this->blankToNull($row['source'] ?? null) ?? Member::FROM_APPLICATION,
             ]);
 
-            $this->pages->remember('member.'.Str::lower(strtok($row['name'], ' ')), $id);
+            $this->pages->remember('member.'.Str::lower((string) strtok($row['name'], ' ')), $member->id);
         }
+    }
+
+    /** @Given the :category plan is closed to new requests */
+    public function thePlanIsClosed(string $category): void
+    {
+        MembershipPlan::query()->where('category', $category)->update(['active' => false]);
     }
 }

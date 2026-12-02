@@ -8,9 +8,9 @@ use App\Domain\Fundraising\ContributionType;
 use App\Domain\Fundraising\FundraisingEvent;
 use App\Domain\Fundraising\Supporter;
 use App\Domain\Fundraising\SupporterKind;
-use App\Domain\Shared\Money;
+use App\Foundation\Entities\Money;
 use App\Infrastructure\Persistence\Eloquent\Models\ContributionModel;
-use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
+use App\Membership\Entities\Models\Member;
 use App\Models\ContentEntry;
 use DateTimeImmutable;
 use Illuminate\Console\Command;
@@ -97,7 +97,7 @@ class ImportSupporterLists extends Command
         $memberId = null;
 
         if ($year) {
-            $matches = MemberModel::query()->where('batch_key', $year)->get(['id', 'full_name'])
+            $matches = Member::query()->where('batch_key', $year)->get(['id', 'full_name'])
                 ->filter(fn ($member) => $this->sameName($member->full_name, $name));
             if ($matches->count() === 1 && ! $repo->findSupporterByMember($matches->first()->id)) {
                 $memberId = $matches->first()->id;

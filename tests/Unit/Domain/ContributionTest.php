@@ -3,7 +3,7 @@
 use App\Domain\Fundraising\Contribution;
 use App\Domain\Fundraising\ContributionType;
 use App\Domain\Shared\DomainRuleViolation;
-use App\Domain\Shared\Money;
+use App\Foundation\Entities\Money;
 
 $now = new DateTimeImmutable('2026-11-25 10:00');
 

@@ -8,7 +8,7 @@ use App\Domain\Fundraising\ContributionType;
 use App\Domain\Fundraising\FundraisingEvent;
 use App\Domain\Fundraising\Supporter;
 use App\Domain\Fundraising\SupporterKind;
-use App\Domain\Shared\Money;
+use App\Foundation\Entities\Money;
 use App\Infrastructure\Persistence\Eloquent\Models\ContributionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\FundraisingEventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\SupporterModel;
