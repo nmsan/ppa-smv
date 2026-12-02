@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Content\ContentSchema;
 use App\Content\ContentTypes;
-use App\Http\Controllers\Controller;
+use App\Foundation\IO\Http\Controllers\Controller;
 use App\Models\ContentEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

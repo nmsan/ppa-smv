@@ -5,7 +5,7 @@ namespace App\Application\Dashboard;
 use App\Application\Ports\Clock;
 use App\Application\Ports\DashboardQueries;
 use App\Domain\Access\Actor;
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 
 /**
  * Builds the dashboard for one person. Each section appears only for the roles

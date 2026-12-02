@@ -8,7 +8,7 @@ use App\Application\Membership\UseCases\RecordMembershipPayment;
 use App\Application\Ports\ActorResolver;
 use App\Application\Ports\MembershipPaymentRepository;
 use App\Domain\Membership\PaymentChannel;
-use App\Http\Controllers\Controller;
+use App\Foundation\IO\Http\Controllers\Controller;
 use DateTimeImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

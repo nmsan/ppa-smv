@@ -1,9 +1,9 @@
 <?php
 
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
 use App\Infrastructure\Persistence\Mappers\MemberMapper;
-use App\Models\User;
+use App\IAM\Entities\Models\User;
 use Database\Seeders\RoleSeeder;
 use Spatie\Activitylog\Models\Activity;
 

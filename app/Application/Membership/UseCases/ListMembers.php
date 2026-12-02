@@ -6,7 +6,7 @@ use App\Application\Membership\DTO\MemberListQuery;
 use App\Application\Ports\MemberDirectory;
 use App\Application\Shared\ForbiddenException;
 use App\Domain\Access\Actor;
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 
 /** The member list. Super admins and the membership secretary see everyone; batch representatives see only their own batch. */
 final readonly class ListMembers

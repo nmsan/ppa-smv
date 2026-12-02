@@ -6,7 +6,7 @@ use App\Application\Membership\UseCases\ListMembershipPlans;
 use App\Application\Membership\UseCases\UpdateMembershipPlan;
 use App\Application\Ports\ActorResolver;
 use App\Domain\Membership\MembershipCategory;
-use App\Http\Controllers\Controller;
+use App\Foundation\IO\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

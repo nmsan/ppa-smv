@@ -8,7 +8,7 @@ use App\Application\Membership\UseCases\ListMembershipPlans;
 use App\Application\Ports\ActorResolver;
 use App\Application\Ports\MembershipNumberGenerator;
 use App\Domain\Membership\MembershipCategory;
-use App\Http\Controllers\Controller;
+use App\Foundation\IO\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

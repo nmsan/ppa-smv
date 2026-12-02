@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Foundation\Tests;
 
 use App\Foundation\Testing\TestCase;
-use App\Models\User;
+use App\IAM\Entities\Models\User;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 

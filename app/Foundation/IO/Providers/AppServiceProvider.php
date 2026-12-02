@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Foundation\IO\Providers;
 
+use App\Foundation\IO\Storage\PublicDiskImageStore;
+use App\Foundation\UseCases\Contracts\ImageStore;
+use App\IAM\Entities\Models\User;
 use App\Infrastructure\Persistence\Eloquent\Models\ContributionModel;
 use App\Infrastructure\Persistence\Eloquent\Models\FundraisingEventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
 use App\Infrastructure\Persistence\Eloquent\Models\SupporterModel;
 use App\Models\ContentEntry;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,6 +30,11 @@ class AppServiceProvider extends ServiceProvider
         'contribution' => ContributionModel::class,
         'fundraising_event' => FundraisingEventModel::class,
         'content_entry' => ContentEntry::class,
+    ];
+
+    /** Use-case contracts and the adapters that implement them. */
+    public $singletons = [
+        ImageStore::class => PublicDiskImageStore::class,
     ];
 
     public function boot(): void

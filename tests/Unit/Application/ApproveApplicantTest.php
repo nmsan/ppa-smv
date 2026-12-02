@@ -6,7 +6,7 @@ use App\Application\Membership\UseCases\SubmitApplication;
 use App\Application\Shared\ForbiddenException;
 use App\Application\Shared\NotFoundException;
 use App\Domain\Access\Actor;
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 use App\Domain\Membership\MembershipStatus;
 use Tests\Fakes\FakeClock;
 use Tests\Fakes\ImmediateUnitOfWork;

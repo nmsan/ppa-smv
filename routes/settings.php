@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\Settings\AvatarController;
-use App\Http\Controllers\Settings\PasswordController;
-use App\Http\Controllers\Settings\ProfileController;
+use App\IAM\IO\Http\Controllers\Settings\AvatarController;
+use App\IAM\IO\Http\Controllers\Settings\PasswordController;
+use App\IAM\IO\Http\Controllers\Settings\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 

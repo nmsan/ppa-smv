@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role as RoleModel;
 

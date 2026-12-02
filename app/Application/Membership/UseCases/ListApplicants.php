@@ -6,7 +6,7 @@ use App\Application\Membership\DTO\ApplicantView;
 use App\Application\Ports\MemberRepository;
 use App\Application\Shared\ForbiddenException;
 use App\Domain\Access\Actor;
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 
 /** Applicants waiting for approval. Batch representatives see only their own batch. */
 final readonly class ListApplicants

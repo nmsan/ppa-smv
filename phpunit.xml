@@ -8,6 +8,9 @@
         <testsuite name="Foundation">
             <directory>app/Foundation/Tests</directory>
         </testsuite>
+        <testsuite name="IAM">
+            <directory>app/IAM/Tests</directory>
+        </testsuite>
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
         </testsuite>

@@ -1,8 +1,8 @@
 <?php
 
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
-use App\Models\User;
+use App\IAM\Entities\Models\User;
 use Database\Seeders\RoleSeeder;
 use Inertia\Testing\AssertableInertia;
 

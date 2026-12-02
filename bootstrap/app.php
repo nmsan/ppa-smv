@@ -5,8 +5,8 @@ use App\Application\Shared\ForbiddenException;
 use App\Application\Shared\NotFoundException;
 use App\Foundation\UseCases\Exceptions\ClientAwareException;
 use App\Domain\Shared\DomainRuleViolation;
-use App\Http\Middleware\EnsureAdminPortalAccess;
-use App\Http\Middleware\HandleInertiaRequests;
+use App\IAM\IO\Http\Middleware\EnsureAdminPortalAccess;
+use App\Foundation\IO\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // Artisan commands live in each module's IO/Commands (app/Console/Commands is still discovered too).
+    ->withCommands([
+        __DIR__.'/../app/IAM/IO/Commands',
+    ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'role' => RoleMiddleware::class,

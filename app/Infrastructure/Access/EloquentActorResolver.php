@@ -4,9 +4,9 @@ namespace App\Infrastructure\Access;
 
 use App\Application\Ports\ActorResolver;
 use App\Domain\Access\Actor;
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
-use App\Models\User;
+use App\IAM\Entities\Models\User;
 
 final class EloquentActorResolver implements ActorResolver
 {

@@ -15,7 +15,7 @@ use App\Application\Ports\SupporterReadModel;
 use App\Domain\Access\Actor;
 use App\Domain\Fundraising\ContributionType;
 use App\Domain\Fundraising\SupporterKind;
-use App\Http\Controllers\Controller;
+use App\Foundation\IO\Http\Controllers\Controller;
 use DateTimeImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

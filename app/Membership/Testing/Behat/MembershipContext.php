@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Membership\Testing\Behat;
 
 use App\Foundation\Testing\Behat\ModuleContext;
-use App\Models\User;
+use App\IAM\Entities\Models\User;
 use Behat\Gherkin\Node\TableNode;
 use Illuminate\Support\Str;
 

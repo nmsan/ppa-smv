@@ -4,11 +4,11 @@ namespace App\Infrastructure\Queries;
 
 use App\Application\Ports\DashboardQueries;
 use App\Content\ContentTypes;
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 use App\Domain\Membership\MembershipStatus;
 use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
 use App\Models\ContentEntry;
-use App\Models\User;
+use App\IAM\Entities\Models\User;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;

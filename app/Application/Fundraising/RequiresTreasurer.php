@@ -4,7 +4,7 @@ namespace App\Application\Fundraising;
 
 use App\Application\Shared\ForbiddenException;
 use App\Domain\Access\Actor;
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 
 trait RequiresTreasurer
 {

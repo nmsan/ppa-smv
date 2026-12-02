@@ -8,7 +8,7 @@ use App\Application\Membership\UseCases\ListMembershipPlans;
 use App\Application\Membership\UseCases\SubmitApplication;
 use App\Application\Membership\UseCases\UpdateMyDetails;
 use App\Application\Ports\SupporterReadModel;
-use App\Http\Controllers\Controller;
+use App\Foundation\IO\Http\Controllers\Controller;
 use App\Http\Requests\Member\ClaimRecordRequest;
 use App\Http\Requests\Member\SubmitApplicationRequest;
 use App\Http\Requests\Member\UpdateMyDetailsRequest;

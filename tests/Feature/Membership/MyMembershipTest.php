@@ -1,7 +1,7 @@
 <?php
 
 use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
-use App\Models\User;
+use App\IAM\Entities\Models\User;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;

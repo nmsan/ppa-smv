@@ -1,8 +1,8 @@
 <?php
 
-use App\Domain\Access\Role;
+use App\IAM\Entities\Role;
 use App\Infrastructure\Persistence\Eloquent\Models\MemberModel;
-use App\Models\User;
+use App\IAM\Entities\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -61,19 +61,6 @@ it('keeps .test logins when asked and refuses to overwrite without confirmation'
     expect(User::query()->count())->toBe(2)->and(DB::table('model_has_roles')->count())->toBe(1);
 });
 
-it('gives and removes a role from the command line', function () {
-    $this->seed(RoleSeeder::class);
-    $user = User::factory()->create(['email' => 'chair@example.com']);
-
-    $this->artisan('user:grant-role', ['email' => 'Chair@Example.com', 'role' => 'super-admin'])->assertSuccessful();
-    expect($user->fresh()->hasRole(Role::SuperAdmin->value))->toBeTrue();
-
-    $this->artisan('user:grant-role', ['email' => 'chair@example.com', 'role' => 'super-admin', '--revoke' => true])->assertSuccessful();
-    expect($user->fresh()->hasRole(Role::SuperAdmin->value))->toBeFalse();
-
-    $this->artisan('user:grant-role', ['email' => 'chair@example.com', 'role' => 'king'])->assertFailed();
-    $this->artisan('user:grant-role', ['email' => 'nobody@example.com', 'role' => 'member'])->assertFailed();
-});
 
 it('turns the class names of older files into the aliases the app now stores', function () {
     $this->seed(RoleSeeder::class);

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Public;
 use App\Application\Membership\UseCases\ListMembershipPlans;
 use App\Application\Ports\DashboardQueries;
 use App\Application\Ports\SupporterReadModel;
-use App\Http\Controllers\Controller;
+use App\Foundation\IO\Http\Controllers\Controller;
 use App\Support\ShareMeta;
 use App\Support\SiteContent;
 use Inertia\Inertia;

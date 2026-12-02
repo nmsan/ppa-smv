@@ -9,7 +9,7 @@ use App\Application\Membership\UseCases\ListMembers;
 use App\Application\Ports\ActorResolver;
 use App\Domain\Membership\MembershipCategory;
 use App\Domain\Membership\MembershipStatus;
-use App\Http\Controllers\Controller;
+use App\Foundation\IO\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AddMemberRequest;
 use App\Http\Requests\Admin\EditMemberRequest;
 use Illuminate\Http\JsonResponse;
