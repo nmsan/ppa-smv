@@ -19,7 +19,8 @@ Local logins (seeded, development only): `admin@ppa.test` (super admin) and
 ## Checks
 
 ```bash
-php artisan test               # Pest: unit + feature tests
+php artisan test               # PHPUnit, one suite per module (--testsuite=Membership)
+composer behat                 # business scenarios (first: composer --working-dir=tools/behat install)
 vendor/bin/deptrac analyse     # architecture rules
 vendor/bin/pint                # code style
 ```
@@ -33,39 +34,47 @@ vendor/bin/pint                # code style
 
 ## Architecture
 
-Use-case-driven Clean Architecture. See [docs/adr/0001-clean-architecture.md](docs/adr/0001-clean-architecture.md).
+Feature modules with one use case (interactor) per action, the same way as
+boss-api. See [ARCHITECTURE.md](ARCHITECTURE.md) and
+[ADR 0002](docs/adr/0002-feature-modules.md); `CLAUDE.md` has the working rules.
 
 ```
-app/Domain/          entities, value objects, rules (no Laravel)
-app/Application/     use cases + ports (interfaces)
-app/Infrastructure/  adapters: Eloquent, PayHere, email/SMS
-app/Http/            thin controllers: validate → one use case → response
+app/Foundation/      shared kernel: base controller, Inertia props, bindings, Money, test harness
+app/IAM/             logins, roles, sign-in, settings
+app/Membership/      members, applicants, plans, fees, register import, BatchAccess
+app/Fundraising/     supporters, events, the contribution ledger, public boards
+app/Website/         public pages, the content editor, site content
+app/Reporting/       the dashboard
 resources/js/pages/  public/, member/, admin/ React pages (Inertia)
-tests/Fakes/         in-memory adapters for fast use-case tests
 ```
+
+Each module has `Entities/` (Eloquent models and value objects), `UseCases/`
+(interactors, laravel-data requests, refusals, contracts), `IO/` (controllers,
+commands, adapters), `Testing/` (fakes, Behat steps) and `Tests/` (PHPUnit,
+and Behat scenarios in `Tests/Features`).
 
 ### Reference slice: membership applications
 
 | Step | File |
 |---|---|
-| Page | `resources/js/pages/member/apply.tsx` |
-| Validation | `app/Http/Requests/Member/SubmitApplicationRequest.php` |
-| Controller | `app/Http/Controllers/Member/ApplicationController.php` |
-| Use case | `app/Application/Membership/UseCases/SubmitApplication.php` |
-| Rules | `app/Domain/Membership/Member.php`, `Batch.php` |
-| Storage | `app/Infrastructure/Persistence/EloquentMemberRepository.php` |
-| Wiring | `app/Providers/DomainServiceProvider.php` |
-| Tests | `tests/Unit/Application/ApproveApplicantTest.php`, `tests/Feature/Membership/` |
+| Page | `resources/js/pages/member/my-membership.tsx` |
+| Route | `routes/member.php` (`POST /my-membership/apply`) |
+| Controller | `app/Membership/IO/Http/Controllers/MyMembershipController.php` |
+| Validation | `app/Membership/UseCases/Requests/SubmitApplicationRequest.php` |
+| Use case | `app/Membership/UseCases/SubmitApplicationInteractor.php` |
+| Rules | `app/Membership/Entities/Models/Member.php`, `app/Membership/Entities/Batch.php` |
+| Refusals | `app/Membership/UseCases/Exceptions/MembershipException.php` |
+| Tests | `app/Membership/Tests/ApplicationFlowTest.php`, `app/Membership/Tests/Features/applying.feature` |
 
-Approval (`ApproveApplicant`) follows the same path from `/admin/applicants`.
-Batch representatives can approve only their own batch; numbers continue from the
-highest existing M-number, so imported legacy members keep theirs.
+Approval (`ApproveApplicantInteractor`) follows the same path from `/admin/applicants`.
+Batch representatives can approve only their own batch (`BatchAccess`); numbers
+continue from the highest existing M-number, so imported legacy members keep theirs.
 
 ## Public website
 
 Pages live in `resources/js/pages/public/` and share `layouts/public-layout.tsx`.
 Their content is stored in the `content_entries` table and read through
-`App\Support\SiteContent`. The starting content, extracted from the old
+`App\Website\UseCases\SiteContent`. The starting content, extracted from the old
 senanayakeppa.lk site, is in `resources/content/*.json` and is loaded with
 `php artisan content:import` (run by the seeder; it never overwrites edited content).
 
@@ -73,11 +82,11 @@ senanayakeppa.lk site, is in `resources/content/*.json` and is loaded with
 
 `/admin/content`, for the **content-editor** and **super-admin** roles.
 
-- Every editable part of the site is defined once in `app/Content/ContentTypes.php`:
+- Every editable part of the site is defined once in `app/Website/Entities/ContentTypes.php`:
   its fields, and whether it is a single page or a list (news, projects).
 - The React editor (`resources/js/components/admin/content-fields.tsx`) draws the form
   from those fields, including repeating groups (slides, officers, donors, clauses).
-- `app/Content/ContentSchema.php` turns the same fields into server-side validation.
+- `app/Website/Entities/ContentSchema.php` turns the same fields into server-side validation.
 - Images are uploaded to `storage/app/public/content` (run `php artisan storage:link`).
 - Every save is recorded in the activity log with who made it.
 
@@ -95,5 +104,6 @@ screens are needed. Local editor login: `editor@ppa.test` / `password`.
 
 ## Not built yet
 
-PayHere gateway, email/SMS notifiers (a log notifier stands in), member import,
-Sinhala translations, MySQL production config. Folders are in place for each.
+PayHere gateway (`Membership\Entities\PaymentStatus` holds its states),
+email/SMS notifiers (`LogNotifier` stands in behind the `Notifier` contract),
+Sinhala translations.

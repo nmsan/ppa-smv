@@ -29,3 +29,7 @@ jobs:
         run: vendor/bin/deptrac analyse --no-progress
       - name: Tests
         run: php artisan test
+      - name: Business scenarios (Behat)
+        run: |
+          composer --working-dir=tools/behat install --no-interaction --prefer-dist
+          composer behat -- --no-interaction --format=progress
