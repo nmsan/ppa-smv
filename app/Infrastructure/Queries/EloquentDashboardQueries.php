@@ -186,9 +186,9 @@ final class EloquentDashboardQueries implements DashboardQueries
         if (in_array('content', $kinds, true) || in_array('security', $kinds, true)) {
             $logs = array_values(array_intersect($kinds, ['content', 'security']));
             $rows = DB::table('activity_log')
-                ->leftJoin('users', fn ($j) => $j->on('users.id', '=', 'activity_log.causer_id')->where('activity_log.causer_type', User::class))
-                ->leftJoin('users as subjects', fn ($j) => $j->on('subjects.id', '=', 'activity_log.subject_id')->where('activity_log.subject_type', User::class))
-                ->leftJoin('content_entries', fn ($j) => $j->on('content_entries.id', '=', 'activity_log.subject_id')->where('activity_log.subject_type', ContentEntry::class))
+                ->leftJoin('users', fn ($j) => $j->on('users.id', '=', 'activity_log.causer_id')->where('activity_log.causer_type', (new User)->getMorphClass()))
+                ->leftJoin('users as subjects', fn ($j) => $j->on('subjects.id', '=', 'activity_log.subject_id')->where('activity_log.subject_type', (new User)->getMorphClass()))
+                ->leftJoin('content_entries', fn ($j) => $j->on('content_entries.id', '=', 'activity_log.subject_id')->where('activity_log.subject_type', (new ContentEntry)->getMorphClass()))
                 ->whereIn('log_name', $logs)
                 ->orderByDesc('activity_log.id')
                 ->limit($limit)

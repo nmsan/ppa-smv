@@ -74,3 +74,14 @@ it('gives and removes a role from the command line', function () {
     $this->artisan('user:grant-role', ['email' => 'chair@example.com', 'role' => 'king'])->assertFailed();
     $this->artisan('user:grant-role', ['email' => 'nobody@example.com', 'role' => 'member'])->assertFailed();
 });
+
+it('turns the class names of older files into the aliases the app now stores', function () {
+    $this->seed(RoleSeeder::class);
+    $path = sourceDatabase();
+    DB::connection('test_source')->table('model_has_roles')->update(['model_type' => 'App\\Models\\User']);
+
+    $this->artisan('db:import-sqlite', ['path' => $path, '--force' => true, '--keep-test-accounts' => true])->assertSuccessful();
+
+    expect(DB::table('model_has_roles')->value('model_type'))->toBe('user')
+        ->and(User::query()->find(1)->hasRole('super-admin'))->toBeTrue();
+});

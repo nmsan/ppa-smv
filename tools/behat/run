@@ -1,0 +1,19 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * Runs Behat against the app.
+ *
+ * Behat lives in tools/behat with its own vendor folder so it never changes the
+ * app's production packages. The app's autoloader is registered first; Behat's
+ * (registered second, prepended) then wins for the Symfony packages both share.
+ */
+
+require __DIR__.'/../../vendor/autoload.php';
+
+if (! is_file(__DIR__.'/vendor/autoload.php')) {
+    fwrite(STDERR, "Behat is not installed. Run: composer --working-dir=tools/behat install\n");
+    exit(1);
+}
+
+require __DIR__.'/vendor/behat/behat/bin/behat';

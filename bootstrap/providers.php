@@ -1,6 +1,6 @@
 <?php
 
-use App\Providers\AppServiceProvider;
+use App\Foundation\IO\Providers\AppServiceProvider;
 use App\Providers\DomainServiceProvider;
 
 return [

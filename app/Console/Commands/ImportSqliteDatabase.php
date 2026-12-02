@@ -38,6 +38,21 @@ class ImportSqliteDatabase extends Command
 
     private const CHUNK = 500;
 
+    /**
+     * Files made before 2 December 2026 store class names in polymorphic columns;
+     * the app now stores the aliases from AppServiceProvider::MORPH_MAP.
+     */
+    private const OLD_CLASS_NAMES = [
+        'App\\Models\\User' => 'user',
+        'App\\Infrastructure\\Persistence\\Eloquent\\Models\\MemberModel' => 'member',
+        'App\\Infrastructure\\Persistence\\Eloquent\\Models\\SupporterModel' => 'supporter',
+        'App\\Infrastructure\\Persistence\\Eloquent\\Models\\ContributionModel' => 'contribution',
+        'App\\Infrastructure\\Persistence\\Eloquent\\Models\\FundraisingEventModel' => 'fundraising_event',
+        'App\\Models\\ContentEntry' => 'content_entry',
+    ];
+
+    private const POLYMORPHIC_COLUMNS = ['subject_type', 'causer_type', 'model_type'];
+
     /** Copied first, in this order; the rest follow alphabetically. */
     private const FIRST = ['users', 'roles', 'permissions', 'fundraising_events', 'members', 'supporters'];
 
@@ -167,6 +182,12 @@ class ImportSqliteDatabase extends Command
         foreach ($source->table($table)->select($columns)->orderByRaw('rowid')->cursor() as $row) {
             $total++;
             $row = (array) $row;
+
+            foreach (self::POLYMORPHIC_COLUMNS as $column) {
+                if (isset($row[$column], self::OLD_CLASS_NAMES[$row[$column]])) {
+                    $row[$column] = self::OLD_CLASS_NAMES[$row[$column]];
+                }
+            }
 
             if ($skippedUsers !== []) {
                 if ($table === 'users' && in_array($row['id'], $skippedUsers)) {
