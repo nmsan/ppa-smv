@@ -43,6 +43,8 @@ final readonly class GetEventOverviewInteractor
                 'sales' => $event->sales()->whereNull('voided_at')->count(),
                 'admitted' => $valid->whereNotNull('admitted_at')->count(),
                 'ticket_types' => $event->ticketTypes()->count(),
+                'tasks_done' => $event->tasks()->where('status', 'done')->count(),
+                'tasks_total' => $event->tasks()->count(),
             ],
             'needs' => $this->needs($user, $event, $header['can']),
             'notices' => $this->notices($event),
@@ -89,10 +91,16 @@ final readonly class GetEventOverviewInteractor
             }
         }
 
-        $failed = EventNotice::query()->where('event_id', $event->id)->whereNull('sent_at')->count();
+        $failed = EventNotice::query()->where('event_id', $event->id)->whereIn('kind', EventNotice::EVENT_WIDE)->whereNull('sent_at')->count();
         if ($failed > 0) {
             $needs[] = ['key' => 'notices', 'title' => $failed.' '.($failed === 1 ? 'person was' : 'people were').' not reached',
                 'detail' => 'Their email failed or they have none. Call them: the numbers are under Notices below.', 'tab' => null];
+        }
+
+        $overdue = $event->tasks()->open()->whereDate('due_on', '<', CarbonImmutable::today()->toDateString())->count();
+        if ($overdue > 0) {
+            $needs[] = ['key' => 'overdue_tasks', 'title' => $overdue.' overdue '.($overdue === 1 ? 'task' : 'tasks'),
+                'detail' => 'Past their date and not done. Check in with the people doing them.', 'tab' => 'tasks'];
         }
 
         if ($can['mark_held']) {
@@ -106,7 +114,7 @@ final readonly class GetEventOverviewInteractor
     private function notices(Event $event): array
     {
         /** @var Collection<int, EventNotice> $rows */
-        $rows = EventNotice::query()->where('event_id', $event->id)->orderByDesc('created_at')->orderBy('recipient_name')->get();
+        $rows = EventNotice::query()->where('event_id', $event->id)->whereIn('kind', EventNotice::EVENT_WIDE)->orderByDesc('created_at')->orderBy('recipient_name')->get();
 
         return $rows->groupBy(fn (EventNotice $n) => $n->kind.'|'.$n->batch)->map(function (Collection $group): array {
             /** @var EventNotice $first */

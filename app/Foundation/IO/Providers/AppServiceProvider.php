@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Foundation\IO\Providers;
 
 use App\Events\Entities\Models\Event;
+use App\Events\Entities\Models\EventCommitteeMember;
+use App\Events\Entities\Models\EventTask;
 use App\Events\Entities\Models\Ticket;
 use App\Events\Entities\Models\TicketOrder;
 use App\Events\Entities\Models\TicketSale;
@@ -51,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
         'ticket_sale' => TicketSale::class,
         'ticket' => Ticket::class,
         'ticket_order' => TicketOrder::class,
+        'event_committee_member' => EventCommitteeMember::class,
+        'event_task' => EventTask::class,
     ];
 
     /** Use-case contracts and the adapters that implement them. */

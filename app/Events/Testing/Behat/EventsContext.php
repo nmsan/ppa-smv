@@ -6,10 +6,13 @@ namespace App\Events\Testing\Behat;
 
 use App\Events\Entities\EventStatus;
 use App\Events\Entities\Models\Event;
+use App\Events\Entities\Models\EventCommitteeMember;
+use App\Events\Entities\Models\EventTask;
 use App\Events\Entities\Models\TicketOrder;
 use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\Models\TicketType;
 use App\Events\Entities\PaymentMethod;
+use App\Events\Entities\TaskStatus;
 use App\Foundation\Entities\Money;
 use App\Foundation\Testing\Behat\ModuleContext;
 use App\IAM\Entities\Models\User;
@@ -18,6 +21,7 @@ use App\Membership\Entities\Models\Member;
 use Behat\Gherkin\Node\TableNode;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\Mailer\SentMessage;
@@ -164,6 +168,59 @@ final class EventsContext extends ModuleContext
             $this->pages->remember('order.'.$this->key($row['buyer']), $order->id);
             $this->pages->remember('order.'.$this->key($row['buyer']).'.code', $order->code);
         }
+    }
+
+    /**
+     * Columns: member (full name of an existing member), responsibility, coordinator (yes).
+     * Remembered as {committee.kamal}.
+     *
+     * @Given the event :event has this committee:
+     */
+    public function theEventHasThisCommittee(string $event, TableNode $people): void
+    {
+        $event = $this->event($event);
+        foreach ($people->getHash() as $row) {
+            $member = Member::query()->where('full_name', $row['member'])->firstOrFail();
+            $place = EventCommitteeMember::query()->create([
+                'event_id' => $event->id,
+                'member_id' => $member->id,
+                'responsibility' => $this->blankToNull($row['responsibility'] ?? null),
+                'is_coordinator' => ($row['coordinator'] ?? '') === 'yes',
+            ]);
+            $this->pages->remember('committee.'.$this->key($row['member']), $place->id);
+        }
+    }
+
+    /**
+     * Columns: title, for (a committee member's full name), due (date), priority, status (to_do/doing/done).
+     * Remembered by the title's first word: {task.confirm}.
+     *
+     * @Given the event :event has these tasks:
+     */
+    public function theEventHasTheseTasks(string $event, TableNode $tasks): void
+    {
+        $event = $this->event($event);
+        foreach ($tasks->getHash() as $row) {
+            $for = $this->blankToNull($row['for'] ?? null);
+            $status = TaskStatus::from($this->blankToNull($row['status'] ?? null) ?? 'to_do');
+            $task = EventTask::query()->create([
+                'event_id' => $event->id,
+                'title' => $row['title'],
+                'assignee_id' => $for === null ? null : EventCommitteeMember::query()->where('event_id', $event->id)
+                    ->whereHas('member', fn ($q) => $q->where('full_name', $for))->firstOrFail()->id,
+                'due_on' => $this->blankToNull($row['due'] ?? null),
+                'priority' => $this->blankToNull($row['priority'] ?? null) ?? 'normal',
+                'status' => $status,
+                'done_at' => $status === TaskStatus::Done ? CarbonImmutable::now() : null,
+            ]);
+            $this->pages->remember('task.'.$this->key($row['title']), $task->id);
+        }
+    }
+
+    /** @When the daily task reminders go out */
+    public function theDailyTaskRemindersGoOut(): void
+    {
+        Artisan::call('events:send-due-notices');
     }
 
     /** @Then I should get a :type file called :filename */

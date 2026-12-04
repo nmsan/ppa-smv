@@ -290,6 +290,18 @@ class Event extends Model
         return $this->belongsToMany(User::class, 'event_admins')->withTimestamps();
     }
 
+    /** @return HasMany<EventCommitteeMember, $this> */
+    public function committee(): HasMany
+    {
+        return $this->hasMany(EventCommitteeMember::class);
+    }
+
+    /** @return HasMany<EventTask, $this> */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(EventTask::class);
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('events')->logAll()->logOnlyDirty()->dontLogEmptyChanges();

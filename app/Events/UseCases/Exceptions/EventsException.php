@@ -272,4 +272,44 @@ final class EventsException extends ClientAwareException
     {
         return new self("{$number} was cancelled, so its name cannot change.");
     }
+
+    public static function memberNotFound(): self
+    {
+        return self::onField('member_id', 'Pick a current member from the list.');
+    }
+
+    public static function alreadyOnCommittee(string $name): self
+    {
+        return self::onField('member_id', "{$name} is already on this event's committee.");
+    }
+
+    public static function committeeMemberNotFound(): self
+    {
+        return self::notFound('That person is not on this event\'s committee.');
+    }
+
+    public static function notOnCommittee(): self
+    {
+        return self::onField('assignee_id', 'Give the task to someone on this event\'s committee.');
+    }
+
+    public static function taskNotFound(): self
+    {
+        return self::notFound('Task not found.');
+    }
+
+    public static function doneTaskStays(): self
+    {
+        return new self('This task is done, so it is kept as a record. Reopen it first if it was ticked by mistake.');
+    }
+
+    public static function notYourTask(): self
+    {
+        return self::forbidden('This task is not yours. Ask the event\'s admins to give it to you.');
+    }
+
+    public static function taskNeedsTitle(): self
+    {
+        return self::onField('title', 'Say what needs doing.');
+    }
 }

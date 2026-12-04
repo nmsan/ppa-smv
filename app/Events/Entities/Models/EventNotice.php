@@ -32,6 +32,15 @@ class EventNotice extends Model
 
     public const RESCHEDULED = 'rescheduled';
 
+    public const TASK_ASSIGNED = 'task_assigned';
+
+    public const TASK_DUE = 'task_due';
+
+    public const TASK_OVERDUE = 'task_overdue';
+
+    /** Notices about the event itself, shown on its Overview; task notices belong to the Tasks tab. */
+    public const EVENT_WIDE = [self::CANCELLED, self::RESCHEDULED];
+
     protected $guarded = [];
 
     protected function casts(): array

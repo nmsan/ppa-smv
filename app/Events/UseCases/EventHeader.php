@@ -51,6 +51,8 @@ final readonly class EventHeader
                 'appoint_admins' => $this->access->canCreateEvents($user),
                 'void_sales' => $this->access->canVoidSales($user),
                 'sell' => $event->status === EventStatus::OnSale,
+                // The committee and its tasks: kept as a record once the event is over.
+                'organise' => ! $over,
             ],
         ];
     }

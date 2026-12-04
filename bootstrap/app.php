@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         __DIR__.'/../app/Membership/IO/Commands',
         __DIR__.'/../app/Fundraising/IO/Commands',
         __DIR__.'/../app/Website/IO/Commands',
+        __DIR__.'/../app/Events/IO/Commands',
     ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([

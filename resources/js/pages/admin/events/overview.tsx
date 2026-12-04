@@ -13,7 +13,7 @@ interface Need {
     key: string;
     title: string;
     detail: string;
-    tab: 'tickets' | 'refunds' | null;
+    tab: 'tickets' | 'refunds' | 'tasks' | null;
 }
 
 interface NoticeRow {
@@ -35,6 +35,8 @@ interface Props {
         sales: number;
         admitted: number;
         ticket_types: number;
+        tasks_done: number;
+        tasks_total: number;
     };
     needs: Need[];
     notices: NoticeRow[];
@@ -141,7 +143,13 @@ function Admins({ eventId, admins, canAppoint }: { eventId: string; admins: Prop
 
 export default function EventOverview({ event, can, summary, needs, notices, admins, public_url, gate_url }: Props) {
     const needHref = (n: Need) =>
-        n.tab === 'tickets' ? route('admin.events.tickets', event.id) : n.tab === 'refunds' ? route('admin.events.refunds') : null;
+        n.tab === 'tickets'
+            ? route('admin.events.tickets', event.id)
+            : n.tab === 'refunds'
+              ? route('admin.events.refunds')
+              : n.tab === 'tasks'
+                ? route('admin.events.tasks', event.id)
+                : null;
     const live = event.status !== 'draft';
 
     return (
@@ -178,6 +186,13 @@ export default function EventOverview({ event, can, summary, needs, notices, adm
                     value={`${summary.admitted}`}
                     detail={summary.people_sold > 0 ? `of ${summary.people_sold} let in` : 'Nobody let in yet'}
                     fill={summary.people_sold > 0 ? summary.admitted / summary.people_sold : undefined}
+                />
+                <Tile
+                    label="Tasks"
+                    value={summary.tasks_total === 0 ? '–' : `${summary.tasks_done} / ${summary.tasks_total}`}
+                    detail={summary.tasks_total === 0 ? 'No tasks yet' : 'done'}
+                    fill={summary.tasks_total > 0 ? summary.tasks_done / summary.tasks_total : undefined}
+                    href={route('admin.events.tasks', event.id)}
                 />
             </div>
 

@@ -44,6 +44,92 @@ export interface EventCan {
     appoint_admins: boolean;
     void_sales: boolean;
     sell: boolean;
+    /** Change the committee and its tasks; false once the event is over. */
+    organise: boolean;
+}
+
+export interface CommitteeRow {
+    id: string;
+    member_id: string;
+    name: string;
+    membership_number: string | null;
+    batch: number | null;
+    phone: string | null;
+    responsibility: string | null;
+    is_coordinator: boolean;
+    has_login: boolean;
+    is_admin: boolean;
+    open_tasks: number;
+}
+
+export interface CommitteeCandidate {
+    id: string;
+    name: string;
+    membership_number: string | null;
+    batch: number | null;
+    has_login: boolean;
+}
+
+export type TaskStatus = 'to_do' | 'doing' | 'done';
+export type TaskPriority = 'low' | 'normal' | 'high';
+export type TaskGroup = 'overdue' | 'this_week' | 'later' | 'no_date' | 'done';
+
+export interface TaskRow {
+    id: string;
+    title: string;
+    details: string | null;
+    assignee: { id: string; name: string; current: boolean } | null;
+    due_on: string | null;
+    priority: TaskPriority;
+    status: TaskStatus;
+    status_label: string;
+    done_at: string | null;
+    overdue: boolean;
+    group: TaskGroup;
+}
+
+export const taskGroupLabel: Record<TaskGroup, string> = {
+    overdue: 'Overdue',
+    this_week: 'This week',
+    later: 'Later',
+    no_date: 'No date',
+    done: 'Done',
+};
+
+/** Initials for an avatar: "Kamal Silva" → "KS". */
+export function initials(name: string) {
+    return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w) => w[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase();
+}
+
+/**
+ * A task's date as volunteers say it, against today's date from the server:
+ * "Due today", "Due tomorrow", "2 days overdue", "Due Tue 4 Mar".
+ */
+export function dueLabel(task: Pick<TaskRow, 'due_on' | 'status' | 'done_at'>, today: string) {
+    if (task.status === 'done') return task.done_at ? `Done ${shortDate(task.done_at.slice(0, 10), today)}` : 'Done';
+    if (!task.due_on) return 'No date';
+    const days = Math.round((Date.parse(task.due_on) - Date.parse(today)) / 86_400_000);
+    if (days < 0) return `${-days} ${days === -1 ? 'day' : 'days'} overdue`;
+    if (days === 0) return 'Due today';
+    if (days === 1) return 'Due tomorrow';
+    return `Due ${shortDate(task.due_on, today)}`;
+}
+
+/** "2027-03-04" → "Thu 4 Mar", with the year only when it is not this year. */
+export function shortDate(iso: string, today: string) {
+    const d = new Date(`${iso}T00:00`);
+    return d.toLocaleDateString('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        ...(iso.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}),
+    });
 }
 
 export interface TicketTypeRow {

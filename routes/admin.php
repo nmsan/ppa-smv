@@ -1,6 +1,8 @@
 <?php
 
+use App\Events\IO\Http\Controllers\EventCommitteeController;
 use App\Events\IO\Http\Controllers\EventController;
+use App\Events\IO\Http\Controllers\EventTaskController;
 use App\Fundraising\IO\Http\Controllers\SupporterController;
 use App\IAM\IO\Http\Controllers\RoleController;
 use App\Membership\IO\Http\Controllers\ApplicantController;
@@ -93,6 +95,27 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
         Route::post('{event}/ticket-types', 'addType')->name('ticket-types.store');
         Route::put('{event}/ticket-types/{type}', 'updateType')->name('ticket-types.update');
         Route::post('{event}/sales', 'sell')->name('sales.store');
+    });
+
+// An event's committee and its tasks. Same people as above: EventAccess::canManage decides per event.
+Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
+    ->prefix('admin/events/{event}')
+    ->name('admin.events.')
+    ->group(function () {
+        Route::controller(EventCommitteeController::class)->group(function () {
+            Route::get('committee', 'index')->name('committee');
+            Route::post('committee', 'store')->name('committee.store');
+            Route::put('committee/{member}', 'update')->name('committee.update');
+            Route::delete('committee/{member}', 'destroy')->name('committee.destroy');
+        });
+        Route::controller(EventTaskController::class)->group(function () {
+            Route::get('tasks', 'index')->name('tasks');
+            Route::post('tasks', 'store')->name('tasks.store');
+            Route::put('tasks/{task}', 'update')->name('tasks.update');
+            Route::put('tasks/{task}/assignee', 'assign')->name('tasks.assign');
+            Route::put('tasks/{task}/status', 'status')->name('tasks.status');
+            Route::delete('tasks/{task}', 'destroy')->name('tasks.destroy');
+        });
     });
 
 // The earlier address, kept so bookmarks still work.

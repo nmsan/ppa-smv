@@ -151,6 +151,23 @@ event and see that it gets done.
 
 **Behat:** `event_committee.feature`, `event_tasks.feature`, `my_event_tasks.feature`.
 
+**Built (Dec 2026).** As planned, with these choices:
+- Event admins do **not** appear on the committee automatically: admins are
+  logins, the committee is members. A committee member whose login is one of
+  the event's admins is labelled "admin". Tasks go to committee members only.
+- A removed member who is added again gets their old row back, so their past
+  tasks stay theirs.
+- Admins can also tick tasks done or reopen them from the Tasks tab
+  (`SetEventTaskStatusInteractor`). Undo on the member's page moves the task
+  back to where it was.
+- Task notices are logged in `event_notices` (kinds `task_assigned`,
+  `task_due`, `task_overdue`, batch = task id and date), so each goes once.
+  The Overview's notices and "not reached" count show event-wide kinds only.
+- `events:send-due-notices` runs daily at 07:00 (`routes/console.php`); it
+  needs the scheduler (`php artisan schedule:run` every minute) in production.
+- Not built yet: a member adding a note to their task, and whether committee
+  members may work the gate (still to confirm).
+
 ### Phase 4: budget, expenses and the event statement (BR-06, BR-09, BR-007/8/10)
 
 What the treasurer gets the most out of.

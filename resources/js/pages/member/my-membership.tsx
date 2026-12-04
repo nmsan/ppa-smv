@@ -8,10 +8,11 @@ import AccountLayout, { AccountCard } from '@/layouts/account-layout';
 import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
+import { dueLabel, type TaskRow } from '@/types/events';
 import { categoryLabel, type MembershipPlan } from '@/types/membership';
-import { useForm, usePage } from '@inertiajs/react';
-import { BadgeCheck, Clock, HandCoins, HandHeart, LoaderCircle, Lock, Search, Ticket, UserPlus } from 'lucide-react';
-import { type ComponentProps, type FormEventHandler, useState } from 'react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { BadgeCheck, ClipboardList, Clock, HandCoins, HandHeart, LoaderCircle, Lock, Search, Ticket, UserPlus } from 'lucide-react';
+import { type ComponentProps, type FormEventHandler, useEffect, useState } from 'react';
 
 interface Membership {
     status: 'applied' | 'approved' | 'active' | 'expiring' | 'lapsed' | 'rejected';
@@ -443,16 +444,133 @@ function MyTickets({ events }: { events: MyEvent[] }) {
     );
 }
 
+interface MyCommitteePlace {
+    event: { id: string; name: string; starts_at: string; venue: string | null };
+    responsibility: string | null;
+    is_coordinator: boolean;
+    coordinator: string | null;
+    open: number;
+    tasks: TaskRow[];
+}
+
+/**
+ * Work given to the member on event committees, phone first: big buttons,
+ * Done in one tap, and Undo for a few seconds after.
+ */
+function MyEventTasks({ places, today }: { places: MyCommitteePlace[]; today: string }) {
+    const [undo, setUndo] = useState<TaskRow | null>(null);
+
+    useEffect(() => {
+        if (!undo) return;
+        const timer = setTimeout(() => setUndo(null), 5000);
+        return () => clearTimeout(timer);
+    }, [undo]);
+
+    if (places.length === 0) return null;
+
+    const move = (task: TaskRow, status: TaskRow['status'], after?: () => void) =>
+        router.put(route('my-membership.tasks.status', task.id), { status }, { preserveScroll: true, onSuccess: after });
+
+    return (
+        <AccountCard className="space-y-5">
+            <div className="flex items-center gap-2">
+                <ClipboardList className="text-maroon-700 size-5" />
+                <h2 className="text-lg font-semibold">My event tasks</h2>
+            </div>
+            {places.map((p) => (
+                <section key={p.event.id} className="space-y-3">
+                    <div>
+                        <p className="font-semibold">{p.event.name}</p>
+                        <p className="text-muted-foreground text-sm">
+                            {[
+                                whenLabel(p.event.starts_at),
+                                p.is_coordinator ? 'You coordinate it' : p.responsibility,
+                                !p.is_coordinator && p.coordinator && `coordinator ${p.coordinator}`,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                        </p>
+                    </div>
+                    {p.tasks.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">No tasks for you yet.</p>
+                    ) : (
+                        <ul className="space-y-2">
+                            {p.tasks.map((t) => {
+                                const done = t.status === 'done';
+                                return (
+                                    <li key={t.id} className="space-y-3 rounded-xl border p-4">
+                                        <div className="space-y-1">
+                                            <p className={cn('font-semibold', done && 'text-muted-foreground line-through')}>{t.title}</p>
+                                            <p
+                                                className={cn(
+                                                    'text-sm font-medium',
+                                                    done ? 'text-green-800' : t.overdue ? 'text-red-700' : 'text-muted-foreground',
+                                                )}
+                                            >
+                                                {dueLabel(t, today)}
+                                                {t.status === 'doing' && (
+                                                    <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                                                        In progress
+                                                    </span>
+                                                )}
+                                            </p>
+                                            {t.details && !done && <p className="text-muted-foreground text-sm">{t.details}</p>}
+                                        </div>
+                                        {!done && (
+                                            <div className="flex gap-2">
+                                                {t.status === 'to_do' && (
+                                                    <Button variant="outline" className="min-h-11 flex-1" onClick={() => move(t, 'doing')}>
+                                                        Start
+                                                    </Button>
+                                                )}
+                                                <Button className="min-h-11 flex-1" onClick={() => move(t, 'done', () => setUndo(t))}>
+                                                    Done
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </section>
+            ))}
+            {undo && (
+                <div
+                    role="status"
+                    className="fixed inset-x-4 bottom-5 z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
+                >
+                    <span className="flex-1">Marked done</span>
+                    <button
+                        type="button"
+                        className="bg-gold-500 min-h-9 rounded-md px-3 font-bold text-neutral-900"
+                        onClick={() => {
+                            move(undo, undo.status);
+                            setUndo(null);
+                        }}
+                    >
+                        Undo
+                    </button>
+                </div>
+            )}
+        </AccountCard>
+    );
+}
+
 export default function MyMembership({
     membership,
     giving,
     plans,
     events,
+    event_tasks,
+    today,
 }: {
     membership: Membership | null;
     giving: Giving | null;
     plans: MembershipPlan[];
     events: MyEvent[];
+    event_tasks: MyCommitteePlace[];
+    today: string;
 }) {
     const subtitle = !membership
         ? 'Join the association, or link your existing membership.'
@@ -466,6 +584,7 @@ export default function MyMembership({
         <AccountLayout title="My membership" subtitle={subtitle}>
             <div className="space-y-6">
                 <FlashMessage />
+                <MyEventTasks places={event_tasks} today={today} />
                 {giving && <GivingCard giving={giving} />}
                 <MyTickets events={events} />
                 {membership ? <Details m={membership} /> : <Join plans={plans} />}
