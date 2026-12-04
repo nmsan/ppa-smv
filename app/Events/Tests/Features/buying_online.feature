@@ -51,6 +51,8 @@ Feature: Buying tickets online
     And the page prop "order.status" should be "paid"
     And the page prop "order.tickets" should have 2 items
     And the page prop "order.tickets.0.number" should be "T-0001"
+    And the page should not mention "ruwan@example.test"
+    And the page should not mention "0771234567"
     And the "ticket_sales" table should have a row with:
       | buyer_name     | Ruwan Dias |
       | payment_method | online     |

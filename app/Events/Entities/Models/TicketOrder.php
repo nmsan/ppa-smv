@@ -95,6 +95,16 @@ class TicketOrder extends Model
         return $this->status === OrderStatus::Pending;
     }
 
+    /**
+     * Still open to a payment: waiting for one, or given up on (cancelled or
+     * declined) when the gateway may yet report a payment for the same
+     * reference, as when the buyer tries again on the same gateway page.
+     */
+    public function canTakePayment(): bool
+    {
+        return in_array($this->status, [OrderStatus::Pending, OrderStatus::Cancelled, OrderStatus::Declined], true);
+    }
+
     public function total(): Money
     {
         return Money::fromCents($this->total_cents);

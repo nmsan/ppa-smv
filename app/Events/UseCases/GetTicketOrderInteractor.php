@@ -24,7 +24,6 @@ final readonly class GetTicketOrderInteractor
             'order' => [
                 'status' => $order->status->value,
                 'buyer_name' => $order->buyer_name,
-                'buyer_email' => $order->buyer_email,
                 'total_cents' => $order->total_cents,
                 'expires_at' => $order->expires_at->format('Y-m-d H:i'),
                 'event' => [

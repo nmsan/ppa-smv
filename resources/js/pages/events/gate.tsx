@@ -27,8 +27,11 @@ interface Props {
 
 type Result = { ok: boolean; text: string } | null;
 
-/** How long the same code is ignored after a scan, so one QR held up to the camera is sent once. */
-const SAME_CODE_MS = 4000;
+/**
+ * A code is sent once while it stays in view. It counts as gone, and is sent
+ * again if shown again, only after this long without the camera seeing it.
+ */
+const GONE_AFTER_MS = 1500;
 
 function typeLabel(t: GateTicket) {
     return t.of > 1 ? `${t.type} · ${t.place} of ${t.of}` : t.type;
@@ -42,7 +45,7 @@ function Scanner({ onCode, paused }: { onCode: (text: string) => void; paused: b
     const video = useRef<HTMLVideoElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
     const stream = useRef<MediaStream | null>(null);
-    const last = useRef<{ text: string; at: number }>({ text: '', at: 0 });
+    const last = useRef<{ text: string; seenAt: number }>({ text: '', seenAt: 0 });
     const pausedRef = useRef(paused);
     const [on, setOn] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -79,8 +82,10 @@ function Scanner({ onCode, paused }: { onCode: (text: string) => void; paused: b
             const found = jsQR(ctx.getImageData(0, 0, width, height).data, width, height, { inversionAttempts: 'dontInvert' });
             if (!found?.data) return;
 
-            if (found.data === last.current.text && Date.now() - last.current.at < SAME_CODE_MS) return;
-            last.current = { text: found.data, at: Date.now() };
+            // A ticket held under the camera must not be sent again and turn its green answer red.
+            const stillInView = found.data === last.current.text && Date.now() - last.current.seenAt < GONE_AFTER_MS;
+            last.current = { text: found.data, seenAt: Date.now() };
+            if (stillInView) return;
             onCode(found.data);
         };
         frame = requestAnimationFrame(tick);

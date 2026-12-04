@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     /*
      * Which payment gateway takes online payments. None is chosen yet, so the

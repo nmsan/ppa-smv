@@ -6,6 +6,7 @@ namespace App\Events\UseCases;
 
 use App\Events\Entities\Models\Ticket;
 use App\Events\UseCases\Concerns\FindsGateEvent;
+use App\Events\UseCases\Requests\GateSearchRequest;
 use App\IAM\Entities\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,10 +27,10 @@ final readonly class GetGateInteractor
     public function __construct(private EventAccess $access) {}
 
     /** @return array<string, mixed> */
-    public function execute(User $user, string $eventId, ?string $search): array
+    public function execute(User $user, string $eventId, GateSearchRequest $request): array
     {
         $event = $this->gateEvent($user, $eventId);
-        $search = trim((string) $search);
+        $search = $request->q ?? '';
         $tickets = Ticket::query()->where('event_id', $event->id);
 
         return [
@@ -74,12 +75,18 @@ final readonly class GetGateInteractor
             return $tickets->where('number', (int) $m[1]);
         }
         if (strlen($digits) >= 7 && preg_match('/^[\d\s+()-]+$/', $search) === 1) {
-            return $tickets->whereHas('sale', fn (Builder $q) => $q->where('buyer_phone', 'like', '%'.substr($digits, -9)));
+            // Phones are kept as typed ("077 123-4567", "+94 77…"), so compare digits only.
+            return $tickets->whereHas('sale', fn (Builder $q) => $q->whereRaw(
+                "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(buyer_phone, ' ', ''), '-', ''), '+', ''), '(', ''), ')', '') LIKE ?",
+                ['%'.substr($digits, -9)],
+            ));
         }
 
+        $like = '%'.addcslashes($search, '%_\\').'%';
+
         return $tickets->where(fn (Builder $q) => $q
-            ->where('holder_name', 'like', "%{$search}%")
-            ->orWhereHas('sale', fn (Builder $s) => $s->where('buyer_name', 'like', "%{$search}%")));
+            ->where('holder_name', 'like', $like)
+            ->orWhereHas('sale', fn (Builder $s) => $s->where('buyer_name', 'like', $like)));
     }
 
     /** @return array<string, mixed> */

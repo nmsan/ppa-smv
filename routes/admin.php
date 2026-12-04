@@ -75,7 +75,8 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
         Route::post('orders/{order}/refunded', 'refunded')->name('orders.refunded');
         Route::post('sales/{sale}/void', 'void')->name('sales.void');
         Route::get('sales/{sale}/tickets.pdf', 'saleTickets')->name('sales.tickets');
-        Route::post('sales/{sale}/send', 'sendTickets')->name('sales.send');
+        // Each send is a full email with a PDF, to any address given: kept to a few a minute.
+        Route::post('sales/{sale}/send', 'sendTickets')->middleware('throttle:10,1')->name('sales.send');
         Route::put('sales/{sale}/names', 'nameGuests')->name('sales.names');
         Route::get('{event}', 'show')->name('show');
         Route::put('{event}', 'update')->name('update');

@@ -12,7 +12,9 @@ use App\Events\Entities\Models\TicketType;
 use App\Events\Entities\PaymentMethod;
 use App\Events\UseCases\AdmitTicketInteractor;
 use App\Events\UseCases\Exceptions\EventsException;
+use App\Events\UseCases\GetGateInteractor;
 use App\Events\UseCases\Requests\AdmitTicketRequest;
+use App\Events\UseCases\Requests\GateSearchRequest;
 use App\Foundation\Entities\Money;
 use App\Foundation\Testing\TestCase;
 use App\IAM\Entities\Models\User;
@@ -101,5 +103,29 @@ final class GateTest extends TestCase
         $this->assertTrue($this->event->gateIsOpen(CarbonImmutable::parse('2027-03-15 00:00')));
         $this->assertTrue($this->event->gateIsOpen(CarbonImmutable::parse('2027-03-16 11:59')));
         $this->assertFalse($this->event->gateIsOpen(CarbonImmutable::parse('2027-03-16 12:00')));
+    }
+
+    /** @return list<string> ticket numbers the gate search finds */
+    private function search(string $text): array
+    {
+        $page = app(GetGateInteractor::class)->execute($this->sunil, $this->event->id, GateSearchRequest::from(['q' => $text]));
+
+        return array_column($page['matches'], 'number');
+    }
+
+    #[Test]
+    public function when_the_phone_was_typed_with_spaces_then_the_gate_still_finds_it(): void
+    {
+        $this->tickets[0]->sale->forceFill(['buyer_phone' => '077 123-4567'])->saveQuietly();
+
+        $this->assertSame(['T-0001', 'T-0002'], $this->search('0771234567'));
+        $this->assertSame(['T-0001', 'T-0002'], $this->search('+94 77 123 4567'));
+    }
+
+    #[Test]
+    public function when_the_search_has_like_wildcards_then_they_match_only_themselves(): void
+    {
+        $this->assertSame([], $this->search('__'));
+        $this->assertSame([], $this->search('%%'));
     }
 }

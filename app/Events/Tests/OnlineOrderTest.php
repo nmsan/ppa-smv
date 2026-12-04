@@ -148,4 +148,56 @@ final class OnlineOrderTest extends TestCase
 
         $this->assertSame('2027-01-10 10:15', $order->expires_at->format('Y-m-d H:i'));
     }
+
+    #[Test]
+    public function when_a_payment_arrives_for_an_order_already_cancelled_then_the_tickets_are_still_issued(): void
+    {
+        $callback = $this->orderAndPay(PaymentOutcome::Cancelled);
+        app(ConfirmTicketPaymentInteractor::class)->execute($callback);
+
+        // The buyer tried again on the same gateway session and paid.
+        $paid = ['outcome' => 'paid', 'amount' => '1500000'] + $callback;
+        unset($paid['signature']);
+        $paid['signature'] = $this->gateway->sign($paid);
+        $order = app(ConfirmTicketPaymentInteractor::class)->execute($paid);
+
+        $this->assertSame(OrderStatus::Paid, $order->status);
+        $this->assertSame(2, $order->sale->tickets()->count());
+    }
+
+    #[Test]
+    public function when_a_payment_arrives_for_a_declined_order_and_the_places_are_gone_then_it_is_marked_for_refund(): void
+    {
+        $callback = $this->orderAndPay(PaymentOutcome::Declined);
+        app(ConfirmTicketPaymentInteractor::class)->execute($callback);
+        $other = TicketSale::record($this->event, 'Amali', '0711234567', null, null, PaymentMethod::Cash, null, null, [[$this->couple, 1]], null);
+        $other->save();
+        $other->issueTickets();
+
+        $paid = ['outcome' => 'paid', 'amount' => '1500000'] + $callback;
+        unset($paid['signature']);
+        $paid['signature'] = $this->gateway->sign($paid);
+
+        $this->assertSame(OrderStatus::NeedsRefund, app(ConfirmTicketPaymentInteractor::class)->execute($paid)->status);
+    }
+
+    #[Test]
+    public function when_a_declined_result_arrives_after_the_payment_then_the_paid_order_stands(): void
+    {
+        $paid = $this->orderAndPay();
+        app(ConfirmTicketPaymentInteractor::class)->execute($paid);
+
+        $declined = ['outcome' => 'declined', 'amount' => '0'] + $paid;
+        unset($declined['signature']);
+        $declined['signature'] = $this->gateway->sign($declined);
+
+        $this->assertSame(OrderStatus::Paid, app(ConfirmTicketPaymentInteractor::class)->execute($declined)->status);
+    }
+
+    #[Test]
+    public function when_the_app_tells_the_time_then_it_is_sri_lanka_time(): void
+    {
+        // Event times are typed as Sri Lanka times, so "now" must be Sri Lanka time too.
+        $this->assertSame('Asia/Colombo', config('app.timezone'));
+    }
 }

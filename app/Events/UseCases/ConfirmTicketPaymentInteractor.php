@@ -37,13 +37,18 @@ final readonly class ConfirmTicketPaymentInteractor
             if ($order === null || $order->payment_reference !== $result->reference) {
                 throw PaymentException::unverified();
             }
-            if (! $order->isPending()) {
-                return $order;
-            }
             if ($result->outcome !== PaymentOutcome::Paid) {
+                // A refusal never undoes a payment, nor an earlier refusal.
+                if (! $order->isPending()) {
+                    return $order;
+                }
                 $order->markUnpaid(cancelled: $result->outcome === PaymentOutcome::Cancelled);
                 $order->save();
 
+                return $order;
+            }
+            // Money taken for an order first cancelled or declined is not ignored: it is settled like a late payment.
+            if (! $order->canTakePayment()) {
                 return $order;
             }
             if (! $result->amount->equals($order->total())) {

@@ -7,6 +7,7 @@ namespace App\Events\IO\Http\Controllers;
 use App\Events\UseCases\AdmitTicketInteractor;
 use App\Events\UseCases\GetGateInteractor;
 use App\Events\UseCases\Requests\AdmitTicketRequest;
+use App\Events\UseCases\Requests\GateSearchRequest;
 use App\Foundation\IO\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,9 +19,7 @@ class GateController extends Controller
 {
     public function show(Request $request, string $event, GetGateInteractor $get): Response
     {
-        $search = $request->query('q');
-
-        return Inertia::render('events/gate', $get->execute($request->user(), $event, is_string($search) ? $search : null));
+        return Inertia::render('events/gate', $get->execute($request->user(), $event, GateSearchRequest::validateAndCreate($request->query())));
     }
 
     public function admit(Request $request, string $event, AdmitTicketInteractor $admit): RedirectResponse

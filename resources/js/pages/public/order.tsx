@@ -21,7 +21,6 @@ interface Props {
     order: {
         status: 'pending' | 'paid' | 'declined' | 'cancelled' | 'needs_refund' | 'refunded';
         buyer_name: string;
-        buyer_email: string | null;
         total_cents: number;
         expires_at: string;
         event: { id: string; name: string; venue: string | null; starts_at: string };
