@@ -5,11 +5,26 @@
          colors="true"
 >
     <testsuites>
-        <testsuite name="Unit">
-            <directory>tests/Unit</directory>
+        <testsuite name="Foundation">
+            <directory>app/Foundation/Tests</directory>
         </testsuite>
-        <testsuite name="Feature">
-            <directory>tests/Feature</directory>
+        <testsuite name="IAM">
+            <directory>app/IAM/Tests</directory>
+        </testsuite>
+        <testsuite name="Membership">
+            <directory>app/Membership/Tests</directory>
+        </testsuite>
+        <testsuite name="Fundraising">
+            <directory>app/Fundraising/Tests</directory>
+        </testsuite>
+        <testsuite name="Events">
+            <directory>app/Events/Tests</directory>
+        </testsuite>
+        <testsuite name="Website">
+            <directory>app/Website/Tests</directory>
+        </testsuite>
+        <testsuite name="Reporting">
+            <directory>app/Reporting/Tests</directory>
         </testsuite>
     </testsuites>
     <source>

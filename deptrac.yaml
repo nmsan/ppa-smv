@@ -1,37 +1,56 @@
-# Enforces the Clean Architecture dependency rule. Run: vendor/bin/deptrac
+# The dependency rule inside every module (app/<Module>/...). Run: vendor/bin/deptrac
+#
+#   Entities   models and value objects: the rules that hold however data is written
+#   Refusals   UseCases/Exceptions: what a rule says when it says no (entities may throw them)
+#   UseCases   interactors, requests, contracts: what the application does
+#   IO         controllers, commands, adapters, providers: how the world reaches it
+#   Testing    test support and tests
+#
+# Inward only: IO may use use cases and entities; use cases may not use IO; entities
+# use nothing of ours but other entities and refusals. Modules may use each other's
+# entities and use cases (Membership's BatchAccess, Fundraising's giving...).
 deptrac:
   paths:
     - ./app
   layers:
-    - name: Domain
+    - name: Entities
       collectors:
         - type: directory
-          value: app/Domain/.*
-    - name: Application
+          value: app/[^/]+/Entities/.*
+    - name: Refusals
       collectors:
         - type: directory
-          value: app/Application/.*
-    - name: Infrastructure
+          value: app/[^/]+/UseCases/Exceptions/.*
+    - name: UseCases
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: app/[^/]+/UseCases/.*
+          must_not:
+            - type: directory
+              value: app/[^/]+/UseCases/Exceptions/.*
+    - name: IO
       collectors:
         - type: directory
-          value: app/Infrastructure/.*
-    - name: Http
+          value: app/[^/]+/IO/.*
+    - name: Testing
       collectors:
         - type: directory
-          value: app/Http/.*
-    - name: Framework
-      collectors:
-        - type: classNameRegex
-          value: '#^(Illuminate|Inertia|Spatie|Symfony|Carbon)\\.*#'
+          value: app/[^/]+/(Testing|Tests)/.*
   ruleset:
-    Domain: ~
-    Application:
-      - Domain
-    Infrastructure:
-      - Application
-      - Domain
-      - Framework
-    Http:
-      - Application
-      - Domain
-      - Framework
+    Entities:
+      - Refusals
+    Refusals: ~
+    UseCases:
+      - Entities
+      - Refusals
+    IO:
+      - UseCases
+      - Entities
+      - Refusals
+    Testing:
+      - IO
+      - UseCases
+      - Entities
+      - Refusals

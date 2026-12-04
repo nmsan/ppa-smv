@@ -1,0 +1,33 @@
+# Behat: business scenarios, one suite per module (features in app/<Module>/Tests/Features).
+# Run: composer behat   (one module: composer behat -- --suite=membership)
+
+default:
+  # Report PHP deprecations the way the app does (logged, not thrown), so a
+  # scenario fails for the same reasons a real request would.
+  calls:
+    error_reporting: 8191 # E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED
+  suites:
+    iam:
+      paths: ['%paths.base%/app/IAM/Tests/Features']
+      contexts: &contexts
+        - App\Foundation\Testing\Behat\PageContext
+        - App\IAM\Testing\Behat\IamContext
+        - App\Membership\Testing\Behat\MembershipContext
+        - App\Fundraising\Testing\Behat\FundraisingContext
+        - App\Website\Testing\Behat\WebsiteContext
+        - App\Events\Testing\Behat\EventsContext
+    membership:
+      paths: ['%paths.base%/app/Membership/Tests/Features']
+      contexts: *contexts
+    fundraising:
+      paths: ['%paths.base%/app/Fundraising/Tests/Features']
+      contexts: *contexts
+    events:
+      paths: ['%paths.base%/app/Events/Tests/Features']
+      contexts: *contexts
+    website:
+      paths: ['%paths.base%/app/Website/Tests/Features']
+      contexts: *contexts
+    reporting:
+      paths: ['%paths.base%/app/Reporting/Tests/Features']
+      contexts: *contexts

@@ -1,9 +1,9 @@
 <?php
 
-use App\Content\ContentSchema;
-use App\Content\ContentTypes;
-use App\Models\ContentEntry;
-use App\Support\SiteContent;
+use App\Website\Entities\ContentSchema;
+use App\Website\Entities\ContentTypes;
+use App\Website\Entities\Models\ContentEntry;
+use App\Website\UseCases\SiteContent;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 

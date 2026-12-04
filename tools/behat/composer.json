@@ -1,0 +1,12 @@
+{
+    "name": "ppa/behat-tools",
+    "description": "Behat kept apart from the app's dependencies so it never changes production packages.",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "behat/behat": "^3.16"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

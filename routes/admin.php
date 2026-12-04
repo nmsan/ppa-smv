@@ -1,11 +1,12 @@
 <?php
 
-use App\Http\Controllers\Admin\ApplicantController;
-use App\Http\Controllers\Admin\ContentController;
-use App\Http\Controllers\Admin\MemberController;
-use App\Http\Controllers\Admin\MembershipPaymentController;
-use App\Http\Controllers\Admin\MembershipPlanController;
-use App\Http\Controllers\Admin\SupporterController;
+use App\Events\IO\Http\Controllers\EventController;
+use App\Fundraising\IO\Http\Controllers\SupporterController;
+use App\Membership\IO\Http\Controllers\ApplicantController;
+use App\Membership\IO\Http\Controllers\MemberController;
+use App\Membership\IO\Http\Controllers\MembershipPaymentController;
+use App\Membership\IO\Http\Controllers\MembershipPlanController;
+use App\Website\IO\Http\Controllers\ContentController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'role:super-admin|membership-secretary|batch-representative'])
@@ -60,6 +61,32 @@ Route::middleware(['auth', 'role:super-admin|treasurer'])
         Route::put('plans/{category}', [MembershipPlanController::class, 'update'])->name('plans.update');
         Route::get('payments', [MembershipPaymentController::class, 'index'])->name('payments.index');
         Route::post('payments/{member}', [MembershipPaymentController::class, 'store'])->name('payments.store');
+    });
+
+// Which events an event admin sees is decided by Events\UseCases\EventAccess, not here.
+Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
+    ->prefix('admin/events')
+    ->name('admin.events.')
+    ->controller(EventController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('refunds', 'refunds')->name('refunds');
+        Route::post('orders/{order}/refunded', 'refunded')->name('orders.refunded');
+        Route::post('sales/{sale}/void', 'void')->name('sales.void');
+        Route::get('sales/{sale}/tickets.pdf', 'saleTickets')->name('sales.tickets');
+        // Each send is a full email with a PDF, to any address given: kept to a few a minute.
+        Route::post('sales/{sale}/send', 'sendTickets')->middleware('throttle:10,1')->name('sales.send');
+        Route::put('sales/{sale}/names', 'nameGuests')->name('sales.names');
+        Route::get('{event}', 'show')->name('show');
+        Route::put('{event}', 'update')->name('update');
+        Route::post('{event}/open', 'open')->name('open');
+        Route::post('{event}/close', 'close')->name('close');
+        Route::put('{event}/admins', 'admins')->name('admins');
+        Route::post('{event}/artwork', 'artwork')->name('artwork');
+        Route::post('{event}/ticket-types', 'addType')->name('ticket-types.store');
+        Route::put('{event}/ticket-types/{type}', 'updateType')->name('ticket-types.update');
+        Route::post('{event}/sales', 'sell')->name('sales.store');
     });
 
 // The earlier address, kept so bookmarks still work.

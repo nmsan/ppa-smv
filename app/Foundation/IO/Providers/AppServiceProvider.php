@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Foundation\IO\Providers;
+
+use App\Events\Entities\Models\Event;
+use App\Events\Entities\Models\Ticket;
+use App\Events\Entities\Models\TicketOrder;
+use App\Events\Entities\Models\TicketSale;
+use App\Events\Entities\Models\TicketType;
+use App\Events\IO\Mail\LaravelTicketMailer;
+use App\Events\IO\Tickets\DrawnTicketRenderer;
+use App\Events\UseCases\Contracts\TicketMailer;
+use App\Events\UseCases\Contracts\TicketRenderer;
+use App\Foundation\IO\Payments\DisabledPaymentGateway;
+use App\Foundation\IO\Payments\FakePaymentGateway;
+use App\Foundation\IO\Storage\PublicDiskImageStore;
+use App\Foundation\UseCases\Contracts\ImageStore;
+use App\Foundation\UseCases\Contracts\PaymentGateway;
+use App\Fundraising\Entities\Models\Contribution;
+use App\Fundraising\Entities\Models\FundraisingEvent;
+use App\Fundraising\Entities\Models\Supporter;
+use App\IAM\Entities\Models\User;
+use App\Membership\Entities\Models\Member;
+use App\Membership\IO\Notifications\LogNotifier;
+use App\Membership\UseCases\Contracts\Notifier;
+use App\Website\Entities\Models\ContentEntry;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Stable names stored in polymorphic columns (activity_log.subject_type and
+     * causer_type, model_has_roles.model_type) instead of class names, so models
+     * can move between modules without breaking stored rows. Keep in step with
+     * the 2026_12_02 migration that rewrote the old class names.
+     */
+    public const MORPH_MAP = [
+        'user' => User::class,
+        'member' => Member::class,
+        'supporter' => Supporter::class,
+        'contribution' => Contribution::class,
+        'fundraising_event' => FundraisingEvent::class,
+        'content_entry' => ContentEntry::class,
+        'event' => Event::class,
+        'ticket_type' => TicketType::class,
+        'ticket_sale' => TicketSale::class,
+        'ticket' => Ticket::class,
+        'ticket_order' => TicketOrder::class,
+    ];
+
+    /** Use-case contracts and the adapters that implement them. */
+    public $singletons = [
+        ImageStore::class => PublicDiskImageStore::class,
+        Notifier::class => LogNotifier::class,
+        TicketRenderer::class => DrawnTicketRenderer::class,
+        TicketMailer::class => LaravelTicketMailer::class,
+    ];
+
+    public function register(): void
+    {
+        // The fake gateway hands out tickets without money moving, so it is used
+        // only in development and tests, whatever the configuration says.
+        $this->app->singleton(PaymentGateway::class, fn ($app) => match (true) {
+            config('payments.gateway') === 'fake' && $app->environment('local', 'testing') => new FakePaymentGateway,
+            default => new DisabledPaymentGateway,
+        });
+    }
+
+    public function boot(): void
+    {
+        Relation::enforceMorphMap(self::MORPH_MAP);
+    }
+}

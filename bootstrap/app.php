@@ -1,19 +1,15 @@
 <?php
 
-use App\Application\Shared\ConflictException;
-use App\Application\Shared\ForbiddenException;
-use App\Application\Shared\NotFoundException;
-use App\Domain\Shared\DomainRuleViolation;
-use App\Http\Middleware\EnsureAdminPortalAccess;
-use App\Http\Middleware\HandleInertiaRequests;
+use App\Foundation\IO\Http\Middleware\HandleInertiaRequests;
+use App\Foundation\UseCases\Exceptions\ClientAwareException;
+use App\IAM\IO\Http\Middleware\EnsureAdminPortalAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Middleware\RoleMiddleware;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,11 +17,22 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // Artisan commands live in each module's IO/Commands.
+    ->withCommands([
+        __DIR__.'/../app/Foundation/IO/Commands',
+        __DIR__.'/../app/IAM/IO/Commands',
+        __DIR__.'/../app/Membership/IO/Commands',
+        __DIR__.'/../app/Fundraising/IO/Commands',
+        __DIR__.'/../app/Website/IO/Commands',
+    ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'admin-portal' => EnsureAdminPortalAccess::class,
         ]);
+
+        // The payment gateway posts here from its own servers, without a CSRF token; the result is verified instead.
+        $middleware->validateCsrfTokens(except: ['payments/notify']);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,
@@ -33,11 +40,13 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        // Use-case and domain errors become proper HTTP responses.
-        $exceptions->map(NotFoundException::class, fn ($e) => new NotFoundHttpException($e->getMessage(), $e));
-        $exceptions->map(ForbiddenException::class, fn ($e) => new AccessDeniedHttpException($e->getMessage(), $e));
-        $exceptions->map(ConflictException::class, fn ($e) => ValidationException::withMessages(['form' => $e->getMessage()]));
-        $exceptions->map(DomainRuleViolation::class, fn ($e) => ValidationException::withMessages(['form' => $e->getMessage()]));
+        // A use case said no (not your batch, not approved yet, ...): expected, so not
+        // logged. 403/404 are error pages; anything else is a form error on the page
+        // the person came from, so what they typed is kept.
+        $exceptions->dontReport(ClientAwareException::class);
+        $exceptions->map(ClientAwareException::class, fn (ClientAwareException $e) => $e->status() === 422
+            ? ValidationException::withMessages($e->errors())
+            : new HttpException($e->status(), $e->getMessage(), $e));
 
         // A form left open past the session lifetime: keep what was typed and ask to send it again.
         $exceptions->respond(function ($response, $e, $request) {

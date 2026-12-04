@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\ContentEntry;
+use App\Website\Entities\Models\ContentEntry;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 

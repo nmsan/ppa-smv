@@ -1,6 +1,6 @@
 # ADR 0001: Use-case-driven Clean Architecture
 
-**Status:** accepted · 2026-11-25
+**Status:** superseded by [ADR 0002](0002-feature-modules.md) · 2026-11-25
 
 ## Decision
 

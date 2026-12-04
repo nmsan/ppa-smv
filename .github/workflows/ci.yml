@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: mbstring, intl, pdo_sqlite
           coverage: none
       - uses: actions/setup-node@v4
@@ -29,3 +29,7 @@ jobs:
         run: vendor/bin/deptrac analyse --no-progress
       - name: Tests
         run: php artisan test
+      - name: Business scenarios (Behat)
+        run: |
+          composer --working-dir=tools/behat install --no-interaction --prefer-dist
+          composer behat -- --no-interaction --format=progress

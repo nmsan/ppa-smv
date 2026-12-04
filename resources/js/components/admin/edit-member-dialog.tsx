@@ -12,7 +12,7 @@ import { type FormEventHandler, type ReactNode, useEffect, useState } from 'reac
 
 const selectClass = 'border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm';
 
-/** What the server sends for the form (see App\Application\Membership\UseCases\EditMember::details). The NIC itself never comes back. */
+/** What the server sends for the form (see App\Membership\UseCases\GetMemberForCorrectionInteractor). The NIC itself never comes back. */
 interface EditableMember {
     id: string;
     number: string | null;
