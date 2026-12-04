@@ -202,4 +202,19 @@ final class EventsException extends ClientAwareException
     {
         return new self("{$number} was already admitted at {$at} by {$by}.");
     }
+
+    public static function onlyTreasurerRefunds(): self
+    {
+        return self::forbidden('Only the treasurer can see and record refunds.');
+    }
+
+    public static function notAwaitingRefund(): self
+    {
+        return new self('This order is not waiting for a refund.');
+    }
+
+    public static function refundNeedsReference(): self
+    {
+        return self::onField('reference', "Give the refund's reference from the gateway or the bank.");
+    }
 }

@@ -71,6 +71,8 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
+        Route::get('refunds', 'refunds')->name('refunds');
+        Route::post('orders/{order}/refunded', 'refunded')->name('orders.refunded');
         Route::post('sales/{sale}/void', 'void')->name('sales.void');
         Route::get('sales/{sale}/tickets.pdf', 'saleTickets')->name('sales.tickets');
         Route::post('sales/{sale}/send', 'sendTickets')->name('sales.send');

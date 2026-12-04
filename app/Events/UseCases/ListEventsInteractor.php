@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Events\UseCases;
 
 use App\Events\Entities\Models\Event;
+use App\Events\Entities\Models\TicketOrder;
+use App\Events\Entities\OrderStatus;
 use App\Events\UseCases\Exceptions\EventsException;
 use App\IAM\Entities\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +16,7 @@ final readonly class ListEventsInteractor
 {
     public function __construct(private EventAccess $access) {}
 
-    /** @return array{events: list<array<string, mixed>>, can: array{create: bool}} */
+    /** @return array{events: list<array<string, mixed>>, refunds_due: ?int, can: array{create: bool}} */
     public function execute(User $user): array
     {
         if (! $this->access->canSeeEvents($user)) {
@@ -36,6 +38,8 @@ final readonly class ListEventsInteractor
                 'people_sold' => (int) ($sold[$e->id]->people ?? 0),
                 'income_cents' => (int) ($sold[$e->id]->income ?? 0),
             ])->values()->all(),
+            // Null for those who cannot refund, so the page shows nothing to them.
+            'refunds_due' => $this->access->canRefund($user) ? TicketOrder::query()->where('status', OrderStatus::NeedsRefund->value)->count() : null,
             'can' => ['create' => $this->access->canCreateEvents($user)],
         ];
     }

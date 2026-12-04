@@ -5,7 +5,7 @@ import { CheckCircle2, Clock, FileText, XCircle } from 'lucide-react';
 
 interface Props {
     order: {
-        status: 'pending' | 'paid' | 'declined' | 'cancelled' | 'needs_refund';
+        status: 'pending' | 'paid' | 'declined' | 'cancelled' | 'needs_refund' | 'refunded';
         buyer_name: string;
         buyer_email: string | null;
         total_cents: number;
@@ -41,6 +41,11 @@ const messages: Record<Props['order']['status'], { tone: string; title: string; 
         tone: 'border-amber-300 bg-amber-50 text-amber-900',
         title: 'Your payment arrived after the tickets sold out.',
         text: 'We are sorry. The treasurer will refund you in full and contact you by email.',
+    },
+    refunded: {
+        tone: 'border-stone-300 bg-white text-stone-800',
+        title: 'Your payment has been refunded.',
+        text: 'The tickets sold out before your payment arrived, so it was refunded in full. We are sorry, and hope to see you at our next event.',
     },
 };
 

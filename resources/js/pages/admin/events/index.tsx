@@ -8,7 +8,7 @@ import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type EventRow, formatWhen, statusLabel } from '@/types/events';
 import { Head, Link } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Plus, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
 const statusClass: Record<EventRow['status'], string> = {
@@ -17,7 +17,13 @@ const statusClass: Record<EventRow['status'], string> = {
     closed: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
 };
 
-export default function EventsIndex({ events, can }: { events: EventRow[]; can: { create: boolean } }) {
+interface Props {
+    events: EventRow[];
+    refunds_due: number | null;
+    can: { create: boolean };
+}
+
+export default function EventsIndex({ events, refunds_due, can }: Props) {
     const [creating, setCreating] = useState(false);
 
     return (
@@ -33,6 +39,29 @@ export default function EventsIndex({ events, can }: { events: EventRow[]; can: 
                     )}
                 </div>
                 <FlashMessage />
+                {refunds_due !== null && refunds_due > 0 && (
+                    <div
+                        role="status"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+                    >
+                        <span className="flex items-center gap-2">
+                            <Undo2 className="size-4 shrink-0" />
+                            {refunds_due === 1
+                                ? '1 online payment arrived after its tickets sold out and needs a refund.'
+                                : `${refunds_due} online payments arrived after their tickets sold out and need refunds.`}
+                        </span>
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={route('admin.events.refunds')}>See refunds</Link>
+                        </Button>
+                    </div>
+                )}
+                {refunds_due === 0 && (
+                    <p className="text-sm">
+                        <Link href={route('admin.events.refunds')} className="text-muted-foreground hover:underline">
+                            Refunds of late online payments
+                        </Link>
+                    </p>
+                )}
 
                 <section className="space-y-3">
                     <SectionLabel>{can.create ? 'All events' : 'Your events'}</SectionLabel>

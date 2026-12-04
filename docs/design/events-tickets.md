@@ -201,6 +201,16 @@ There is a `TicketDelivery` contract in `Events/UseCases/Contracts` with a fake 
 **"Share on WhatsApp"** button that opens `wa.me` with the ticket links. That
 costs nothing and needs no provider. SMS can be added later as a second adapter.
 
+## Refunds of late online payments
+
+An online payment that arrives after its hold ran out, when the places have
+gone, issues no tickets and is marked `needs_refund`. The treasurer and super
+admins see these at `/admin/events/refunds` (the events list shows how many
+are waiting), refund each one in the gateway's dashboard or at the bank, and
+record the refund's reference and an optional note. The order becomes
+`refunded`, once, with who and when; the buyer's order page says so. The
+platform does not call a gateway's refund API: the gateway is not chosen yet.
+
 ## Wiring
 
 - `app/Events/{Entities,UseCases,IO,Testing,Tests}`; add a suite to `phpunit.xml`, a suite to

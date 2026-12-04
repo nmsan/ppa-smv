@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Events\Entities\Models;
 
 use App\Events\Entities\OrderStatus;
+use App\Events\UseCases\Exceptions\EventsException;
 use App\Foundation\Entities\Money;
+use App\IAM\Entities\Models\User;
 use App\Membership\Entities\Models\Member;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,6 +37,10 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property CarbonImmutable $expires_at
  * @property ?CarbonImmutable $paid_at
  * @property ?string $sale_id
+ * @property ?CarbonImmutable $refunded_at
+ * @property ?int $refunded_by
+ * @property ?string $refund_reference
+ * @property ?string $refund_note
  */
 class TicketOrder extends Model
 {
@@ -53,6 +59,7 @@ class TicketOrder extends Model
             'status' => OrderStatus::class,
             'expires_at' => 'immutable_datetime',
             'paid_at' => 'immutable_datetime',
+            'refunded_at' => 'immutable_datetime',
         ];
     }
 
@@ -112,6 +119,27 @@ class TicketOrder extends Model
         $this->paid_at = CarbonImmutable::now();
     }
 
+    /**
+     * The money goes back outside the platform, through the gateway or the bank;
+     * this records that it did, with the reference to trace it. Only once, and
+     * only for a payment that issued no tickets.
+     */
+    public function markRefunded(User $by, string $reference, ?string $note): void
+    {
+        if ($this->status !== OrderStatus::NeedsRefund) {
+            throw EventsException::notAwaitingRefund();
+        }
+        if (trim($reference) === '') {
+            throw EventsException::refundNeedsReference();
+        }
+
+        $this->status = OrderStatus::Refunded;
+        $this->refunded_at = CarbonImmutable::now();
+        $this->refunded_by = $by->id;
+        $this->refund_reference = trim($reference);
+        $this->refund_note = $note === null || trim($note) === '' ? null : trim($note);
+    }
+
     /** Orders still holding their places: pending, and not yet expired. */
     public function scopeHolding(Builder $query): void
     {
@@ -133,6 +161,12 @@ class TicketOrder extends Model
     public function sale(): BelongsTo
     {
         return $this->belongsTo(TicketSale::class, 'sale_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function refunder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'refunded_by');
     }
 
     /** @return BelongsTo<Member, $this> */

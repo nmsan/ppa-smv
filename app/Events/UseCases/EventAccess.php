@@ -55,6 +55,12 @@ final class EventAccess
         return $this->seesAllEvents($user);
     }
 
+    /** Refunding late online payments moves money too. */
+    public function canRefund(User $user): bool
+    {
+        return $this->seesAllEvents($user);
+    }
+
     /** @return Builder<Event> */
     public function eventsShownTo(User $user): Builder
     {

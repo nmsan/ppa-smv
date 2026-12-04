@@ -6,6 +6,7 @@ namespace App\Events\Testing\Behat;
 
 use App\Events\Entities\EventStatus;
 use App\Events\Entities\Models\Event;
+use App\Events\Entities\Models\TicketOrder;
 use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\Models\TicketType;
 use App\Events\Entities\PaymentMethod;
@@ -122,6 +123,40 @@ final class EventsContext extends ModuleContext
             }
 
             $this->pages->remember('sale.'.$this->key($row['buyer']), $sale->id);
+        }
+    }
+
+    /**
+     * Orders bought online, as they stand once the gateway has answered.
+     * Columns: buyer, email, phone, type, quantity, status (paid or
+     * needs_refund). Remembered as {order.ruwan}, and the buyer's link code
+     * as {order.ruwan.code}.
+     *
+     * @Given the following online orders exist for :event:
+     */
+    public function theFollowingOnlineOrdersExist(string $event, TableNode $orders): void
+    {
+        $event = $this->event($event);
+        foreach ($orders->getHash() as $row) {
+            $type = $event->ticketTypes()->where('name', $row['type'])->firstOrFail();
+            $lines = [[$type, (int) ($this->blankToNull($row['quantity'] ?? null) ?? 1)]];
+            $order = TicketOrder::place($event, $row['buyer'], $this->blankToNull($row['phone'] ?? null),
+                $this->blankToNull($row['email'] ?? null), null, $lines, CarbonImmutable::now()->addMinutes(15));
+            $order->payment_reference = 'FAKE-'.Str::upper(Str::random(8));
+
+            if (($row['status'] ?? 'paid') === 'needs_refund') {
+                $order->markNeedsRefund();
+            } else {
+                $sale = TicketSale::record($event, $order->buyer_name, $order->buyer_phone, $order->buyer_email, null,
+                    PaymentMethod::Online, $order->payment_reference, null, $lines, null);
+                $sale->save();
+                $sale->issueTickets();
+                $order->markPaid($sale);
+            }
+            $order->save();
+
+            $this->pages->remember('order.'.$this->key($row['buyer']), $order->id);
+            $this->pages->remember('order.'.$this->key($row['buyer']).'.code', $order->code);
         }
     }
 

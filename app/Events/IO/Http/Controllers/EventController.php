@@ -11,10 +11,13 @@ use App\Events\UseCases\CreateEventInteractor;
 use App\Events\UseCases\DownloadSaleTicketsInteractor;
 use App\Events\UseCases\GetEventInteractor;
 use App\Events\UseCases\ListEventsInteractor;
+use App\Events\UseCases\ListRefundsInteractor;
 use App\Events\UseCases\OpenTicketSalesInteractor;
+use App\Events\UseCases\RecordRefundInteractor;
 use App\Events\UseCases\RecordTicketSaleInteractor;
 use App\Events\UseCases\Requests\AppointEventAdminsRequest;
 use App\Events\UseCases\Requests\EventDetailsRequest;
+use App\Events\UseCases\Requests\RecordRefundRequest;
 use App\Events\UseCases\Requests\RecordTicketSaleRequest;
 use App\Events\UseCases\Requests\SendSaleTicketsRequest;
 use App\Events\UseCases\Requests\TicketArtworkRequest;
@@ -114,6 +117,18 @@ class EventController extends Controller
         $to = $send->execute($request->user(), $sale, SendSaleTicketsRequest::validateAndCreate($request->all()));
 
         return back()->with('success', "Tickets emailed to {$to}.");
+    }
+
+    public function refunds(Request $request, ListRefundsInteractor $list): Response
+    {
+        return Inertia::render('admin/events/refunds', $list->execute($request->user()));
+    }
+
+    public function refunded(Request $request, string $order, RecordRefundInteractor $record): RedirectResponse
+    {
+        $refunded = $record->execute($request->user(), $order, RecordRefundRequest::validateAndCreate($request->all()));
+
+        return back()->with('success', "Refund to {$refunded->buyer_name} recorded.");
     }
 
     public function artwork(Request $request, string $event, UploadTicketArtworkInteractor $upload): RedirectResponse
