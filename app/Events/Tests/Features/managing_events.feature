@@ -78,7 +78,7 @@ Feature: Managing events
       | name              | starts           | admins         |
       | Dinner dance 2027 | 2027-03-15 19:00 | nimal@ppa.test |
     And I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/ticket-types" with:
       | name   | Couple  |
       | price  | 15,000  |
@@ -96,7 +96,7 @@ Feature: Managing events
       | name   | price |
       | Member | 7,500 |
     And I am signed in as a treasurer
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/ticket-types" with:
       | name  | member |
       | price | 8,000  |
@@ -104,8 +104,8 @@ Feature: Managing events
 
   Scenario: Sales cannot open before there is a ticket type
     Given the following events exist:
-      | name              | starts           |
-      | Dinner dance 2027 | 2027-03-15 19:00 |
+      | name              | starts           | venue       |
+      | Dinner dance 2027 | 2027-03-15 19:00 | Waters Edge |
     And I am signed in as a treasurer
     And I am on "/admin/events/{event.dinner}"
     When I send the form to "POST" "/admin/events/{event.dinner}/open"
@@ -113,8 +113,8 @@ Feature: Managing events
 
   Scenario: Opening and closing sales
     Given the following events exist:
-      | name              | starts           | admins         |
-      | Dinner dance 2027 | 2027-03-15 19:00 | nimal@ppa.test |
+      | name              | starts           | venue       | admins         |
+      | Dinner dance 2027 | 2027-03-15 19:00 | Waters Edge | nimal@ppa.test |
     And the event "Dinner dance 2027" has these ticket types:
       | name   | price |
       | Member | 7,500 |

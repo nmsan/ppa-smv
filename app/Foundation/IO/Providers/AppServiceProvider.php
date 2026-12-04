@@ -9,8 +9,10 @@ use App\Events\Entities\Models\Ticket;
 use App\Events\Entities\Models\TicketOrder;
 use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\Models\TicketType;
+use App\Events\IO\Mail\LaravelEventNotifier;
 use App\Events\IO\Mail\LaravelTicketMailer;
 use App\Events\IO\Tickets\DrawnTicketRenderer;
+use App\Events\UseCases\Contracts\EventNotifier;
 use App\Events\UseCases\Contracts\TicketMailer;
 use App\Events\UseCases\Contracts\TicketRenderer;
 use App\Foundation\IO\Payments\DisabledPaymentGateway;
@@ -57,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
         Notifier::class => LogNotifier::class,
         TicketRenderer::class => DrawnTicketRenderer::class,
         TicketMailer::class => LaravelTicketMailer::class,
+        EventNotifier::class => LaravelEventNotifier::class,
     ];
 
     public function register(): void

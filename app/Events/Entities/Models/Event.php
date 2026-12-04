@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Events\Entities\Models;
 
+use App\Events\Entities\EventCategory;
 use App\Events\Entities\EventStatus;
+use App\Events\Entities\EventVisibility;
 use App\Events\UseCases\Exceptions\EventsException;
 use App\IAM\Entities\Models\User;
 use Carbon\CarbonImmutable;
@@ -18,8 +20,9 @@ use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * Something the association holds and sells tickets for: a dinner dance, a
- * reunion, a match. Kept small on purpose: tickets come first, and planning,
- * budget and expenses will hang off the event later.
+ * reunion, a match. Its life: draft → on sale → sales closed → held, or
+ * cancelled at any point before it is held. Held and cancelled events keep
+ * every record but no longer change (BR-009).
  *
  * @property string $id
  * @property string $name
@@ -30,6 +33,12 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property ?CarbonImmutable $sales_close_at
  * @property ?int $capacity
  * @property ?string $artwork_path
+ * @property EventCategory $category
+ * @property EventVisibility $visibility
+ * @property ?CarbonImmutable $cancelled_at
+ * @property ?int $cancelled_by
+ * @property ?string $cancel_reason
+ * @property ?CarbonImmutable $held_at
  */
 class Event extends Model
 {
@@ -44,6 +53,10 @@ class Event extends Model
             'sales_close_at' => 'immutable_datetime',
             'status' => EventStatus::class,
             'capacity' => 'integer',
+            'category' => EventCategory::class,
+            'visibility' => EventVisibility::class,
+            'cancelled_at' => 'immutable_datetime',
+            'held_at' => 'immutable_datetime',
         ];
     }
 
@@ -66,7 +79,12 @@ class Event extends Model
         ?int $capacity,
         User $createdBy,
     ): self {
-        $event = new self(['status' => EventStatus::Draft, 'created_by' => $createdBy->id]);
+        $event = new self([
+            'status' => EventStatus::Draft,
+            'category' => EventCategory::Other,
+            'visibility' => EventVisibility::Public,
+            'created_by' => $createdBy->id,
+        ]);
         $event->describe($name, $startsAt, $venue, $description, $salesCloseAt, $capacity);
 
         return $event;
@@ -81,6 +99,7 @@ class Event extends Model
         ?DateTimeInterface $salesCloseAt,
         ?int $capacity,
     ): void {
+        $this->ensureNotOver();
         if ($capacity !== null && $this->exists && $capacity < ($sold = $this->peopleSold())) {
             throw EventsException::capacityBelowSold($sold);
         }
@@ -96,10 +115,31 @@ class Event extends Model
         ]);
     }
 
-    public function openSales(): void
+    /** What kind of event it is and who it is for. */
+    public function classify(EventCategory $category, EventVisibility $visibility): void
     {
+        $this->ensureNotOver();
+        $this->category = $category;
+        $this->visibility = $visibility;
+    }
+
+    public function isMembersOnly(): bool
+    {
+        return $this->visibility === EventVisibility::Members;
+    }
+
+    /** A published event needs a venue and a date still to come (BR-004), and something to sell. */
+    public function openSales(DateTimeInterface $now): void
+    {
+        $this->ensureNotOver();
         if ($this->status === EventStatus::OnSale) {
             throw EventsException::alreadyOnSale();
+        }
+        if ($this->venue === null) {
+            throw EventsException::needsVenueToOpen();
+        }
+        if ($this->starts_at <= $now) {
+            throw EventsException::startedAlready();
         }
         if (! $this->ticketTypes()->where('on_sale', true)->exists()) {
             throw EventsException::needsTicketTypeToOpen();
@@ -113,6 +153,38 @@ class Event extends Model
             throw EventsException::notOnSale();
         }
         $this->status = EventStatus::Closed;
+    }
+
+    /**
+     * Stops everything: sales, online orders and the gate. Tickets already
+     * sold stay on record until each sale is refunded and voided.
+     */
+    public function cancel(string $reason, User $by, DateTimeInterface $now): void
+    {
+        $this->ensureNotOver();
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw EventsException::cancelNeedsReason();
+        }
+
+        $this->status = EventStatus::Cancelled;
+        $this->cancel_reason = $reason;
+        $this->cancelled_by = $by->id;
+        $this->cancelled_at = CarbonImmutable::instance($now);
+    }
+
+    /** Marks an event that has taken place. Only one that sold tickets, and only once it has started. */
+    public function markHeld(DateTimeInterface $now): void
+    {
+        if ($this->status !== EventStatus::OnSale && $this->status !== EventStatus::Closed) {
+            throw EventsException::cannotMarkHeld($this->status->label());
+        }
+        if ($now < $this->starts_at) {
+            throw EventsException::notStartedYet();
+        }
+
+        $this->status = EventStatus::Held;
+        $this->held_at = CarbonImmutable::instance($now);
     }
 
     /** Selling is allowed only while on sale and before the closing time, if there is one. */
@@ -134,6 +206,7 @@ class Event extends Model
     public function gateIsOpen(DateTimeInterface $now): bool
     {
         return $this->status !== EventStatus::Draft
+            && $this->status !== EventStatus::Cancelled
             && $now >= $this->gateOpensAt()
             && $now < $this->gateClosesAt();
     }
@@ -142,6 +215,9 @@ class Event extends Model
     {
         if ($this->status === EventStatus::Draft) {
             throw EventsException::eventNotFound();
+        }
+        if ($this->status === EventStatus::Cancelled) {
+            throw EventsException::eventCancelled();
         }
         if ($now < $this->gateOpensAt()) {
             throw EventsException::gateNotOpenYet($this->gateOpensAt()->format('l j F'));
@@ -186,6 +262,14 @@ class Event extends Model
     public function nextTicketNumber(): int
     {
         return (int) Ticket::query()->where('event_id', $this->id)->max('number') + 1;
+    }
+
+    /** Held and cancelled events keep their records as they are (BR-009). */
+    public function ensureNotOver(): void
+    {
+        if ($this->status->isOver()) {
+            throw EventsException::eventIsOver($this->status->label());
+        }
     }
 
     /** @return HasMany<TicketType, $this> */

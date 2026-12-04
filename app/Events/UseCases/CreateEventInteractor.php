@@ -22,6 +22,7 @@ final readonly class CreateEventInteractor
 
         $event = Event::plan($request->name, $request->startsAt(), $request->venue, $request->description,
             $request->salesCloseAt(), $request->capacity, $user);
+        $event->classify($request->category ?? $event->category, $request->visibility ?? $event->visibility);
         $event->save();
 
         return $event;

@@ -20,7 +20,7 @@ Feature: Emailing tickets
 
   Scenario: A sale with an email sends the tickets
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Ruwan Dias         |
       | buyer_email            | ruwan@example.test |
@@ -33,7 +33,7 @@ Feature: Emailing tickets
 
   Scenario: A sale with only a phone number sends no email
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Ruwan Dias    |
       | buyer_phone            | 0771234567    |
@@ -75,7 +75,7 @@ Feature: Emailing tickets
       | buyer      | type   | quantity |
       | Ruwan Dias | Couple | 1        |
     And I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/sales/{sale.ruwan}/send" with:
       | email | ruwan.dias@example.test |
     Then I should see the message "Tickets emailed to ruwan.dias@example.test."
@@ -87,7 +87,7 @@ Feature: Emailing tickets
       | buyer      | type   | quantity |
       | Ruwan Dias | Couple | 1        |
     And I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/sales/{sale.ruwan}/send"
     Then the form should have an error for "email" saying "Give an email to send the tickets to."
     And no email should have been sent
@@ -97,7 +97,7 @@ Feature: Emailing tickets
       | buyer      | type   | quantity | voided     |
       | Ruwan Dias | Couple | 1        | Paid twice |
     And I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/sales/{sale.ruwan}/send" with:
       | email | ruwan@example.test |
     Then the form should have an error for "form" saying "This sale is voided, so its tickets are cancelled."

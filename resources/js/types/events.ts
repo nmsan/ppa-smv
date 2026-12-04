@@ -1,4 +1,6 @@
-export type EventStatus = 'draft' | 'on_sale' | 'closed';
+export type EventStatus = 'draft' | 'on_sale' | 'closed' | 'held' | 'cancelled';
+export type EventCategory = 'reunion' | 'sports' | 'music' | 'fundraiser' | 'education' | 'school_project' | 'social' | 'other';
+export type EventVisibility = 'public' | 'members';
 
 export interface EventRow {
     id: string;
@@ -18,9 +20,30 @@ export interface EventDetails {
     starts_at: string;
     description: string | null;
     status: EventStatus;
+    status_label: string;
+    category: EventCategory;
+    category_label: string;
+    visibility: EventVisibility;
+    visibility_label: string;
     sales_close_at: string | null;
     capacity: number | null;
     artwork_url: string | null;
+    cancel_reason: string | null;
+    cancelled_at: string | null;
+    held_at: string | null;
+}
+
+/** What the viewer may do on an event's workspace; the server decides. */
+export interface EventCan {
+    edit: boolean;
+    open_sales: boolean;
+    close_sales: boolean;
+    mark_held: boolean;
+    cancel: boolean;
+    duplicate: boolean;
+    appoint_admins: boolean;
+    void_sales: boolean;
+    sell: boolean;
 }
 
 export interface TicketTypeRow {
@@ -73,6 +96,28 @@ export const statusLabel: Record<EventStatus, string> = {
     draft: 'Draft',
     on_sale: 'On sale',
     closed: 'Sales closed',
+    held: 'Held',
+    cancelled: 'Cancelled',
+};
+
+/** One colour per status, always with its word beside it (docs/design/events-ux.md). */
+export const statusClass: Record<EventStatus, string> = {
+    draft: 'bg-muted text-muted-foreground',
+    on_sale: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200',
+    closed: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+    held: 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200',
+    cancelled: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200',
+};
+
+export const categoryLabel: Record<EventCategory, string> = {
+    reunion: 'Reunion or get-together',
+    sports: 'Sports',
+    music: 'Music show',
+    fundraiser: 'Fundraiser',
+    education: 'Education or careers',
+    school_project: 'School project',
+    social: 'Social or community',
+    other: 'Other',
 };
 
 export const paymentLabel: Record<SaleRow['payment_method'], string> = {

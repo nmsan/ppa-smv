@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { type EventDetails } from '@/types/events';
+import { type EventCategory, type EventDetails, type EventVisibility, categoryLabel } from '@/types/events';
 import { useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type FormEventHandler } from 'react';
@@ -29,6 +29,8 @@ export default function EventDetailsDialog({
         sales_close_at: local(event?.sales_close_at),
         capacity: event?.capacity?.toString() ?? '',
         description: event?.description ?? '',
+        category: (event?.category ?? 'other') as EventCategory,
+        visibility: (event?.visibility ?? 'public') as EventVisibility,
     });
 
     const submit: FormEventHandler = (e) => {
@@ -106,6 +108,50 @@ export default function EventDetailsDialog({
                             <InputError message={form.errors.sales_close_at} />
                         </div>
                     </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid gap-2">
+                            <Label htmlFor="category">Kind of event</Label>
+                            <select
+                                id="category"
+                                className="border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+                                value={form.data.category}
+                                onChange={(e) => form.setData('category', e.target.value as EventCategory)}
+                            >
+                                {(Object.keys(categoryLabel) as EventCategory[]).map((c) => (
+                                    <option key={c} value={c}>
+                                        {categoryLabel[c]}
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={form.errors.category} />
+                        </div>
+                        <fieldset className="grid gap-2">
+                            <legend className="mb-2 text-sm leading-none font-medium">Who it is for</legend>
+                            <div className="flex flex-wrap gap-4 text-sm">
+                                {(
+                                    [
+                                        ['public', 'Everyone'],
+                                        ['members', 'Members only'],
+                                    ] as const
+                                ).map(([value, label]) => (
+                                    <label key={value} className="flex min-h-9 items-center gap-2">
+                                        <input
+                                            type="radio"
+                                            name="visibility"
+                                            value={value}
+                                            checked={form.data.visibility === value}
+                                            onChange={() => form.setData('visibility', value)}
+                                        />
+                                        {label}
+                                    </label>
+                                ))}
+                            </div>
+                            <InputError message={form.errors.visibility} />
+                        </fieldset>
+                    </div>
+                    <p className="text-muted-foreground -mt-2 text-xs">
+                        A members-only event is left off the public website, and only signed-in members can buy online.
+                    </p>
                     <div className="grid gap-2">
                         <Label htmlFor="description">Description</Label>
                         <textarea

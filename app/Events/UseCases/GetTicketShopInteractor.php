@@ -31,6 +31,9 @@ final readonly class GetTicketShopInteractor
         if ($event === null || $event->status === EventStatus::Draft) {
             throw EventsException::eventNotFound();
         }
+        if ($event->isMembersOnly() && $this->signedInMember($user) === null) {
+            throw EventsException::membersEvent();
+        }
 
         $now = CarbonImmutable::now();
         $selling = $event->status === EventStatus::OnSale && ($event->sales_close_at === null || $event->sales_close_at->greaterThan($now));

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Events\UseCases\Requests;
 
+use App\Events\Entities\EventCategory;
+use App\Events\Entities\EventVisibility;
 use Carbon\CarbonImmutable;
+use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
@@ -20,6 +23,8 @@ final class EventDetailsRequest extends Data
         public ?string $description = null,
         public ?string $salesCloseAt = null,
         public ?int $capacity = null,
+        public ?EventCategory $category = null,
+        public ?EventVisibility $visibility = null,
     ) {}
 
     public static function rules(): array
@@ -31,6 +36,8 @@ final class EventDetailsRequest extends Data
             'description' => ['nullable', 'string', 'max:2000'],
             'sales_close_at' => ['nullable', 'date'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'category' => ['nullable', Rule::enum(EventCategory::class)],
+            'visibility' => ['nullable', Rule::enum(EventVisibility::class)],
         ];
     }
 
@@ -45,7 +52,7 @@ final class EventDetailsRequest extends Data
     /** @return array<string, mixed> */
     public static function prepareForPipeline(array $properties): array
     {
-        foreach (['venue', 'description', 'sales_close_at', 'capacity'] as $field) {
+        foreach (['venue', 'description', 'sales_close_at', 'capacity', 'category', 'visibility'] as $field) {
             if (array_key_exists($field, $properties) && is_string($properties[$field]) && trim($properties[$field]) === '') {
                 $properties[$field] = null;
             }

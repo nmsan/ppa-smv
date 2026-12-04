@@ -79,10 +79,15 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
         // Each send is a full email with a PDF, to any address given: kept to a few a minute.
         Route::post('sales/{sale}/send', 'sendTickets')->middleware('throttle:10,1')->name('sales.send');
         Route::put('sales/{sale}/names', 'nameGuests')->name('sales.names');
+        // An event's workspace: Overview, then one page per tab (docs/design/events-ux.md).
         Route::get('{event}', 'show')->name('show');
+        Route::get('{event}/tickets', 'tickets')->name('tickets');
         Route::put('{event}', 'update')->name('update');
         Route::post('{event}/open', 'open')->name('open');
         Route::post('{event}/close', 'close')->name('close');
+        Route::post('{event}/cancel', 'cancel')->name('cancel');
+        Route::post('{event}/held', 'held')->name('held');
+        Route::post('{event}/duplicate', 'duplicate')->name('duplicate');
         Route::put('{event}/admins', 'admins')->name('admins');
         Route::post('{event}/artwork', 'artwork')->name('artwork');
         Route::post('{event}/ticket-types', 'addType')->name('ticket-types.store');

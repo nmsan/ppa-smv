@@ -70,6 +70,14 @@ or flash messages unless that phase says so.
 
 Small. No approval step: events are created only by super-admin and the treasurer.
 
+**Built (branch `feature/events-lifecycle`):** the Cancelled and Held statuses,
+cancelling with a reason (treasurer and super-admin only), marking an event held,
+the venue rule, category and members-only visibility, duplicating, the
+`EventNotifier` with its notice log, cancel and reschedule notices, and the
+workspace with Overview and Tickets tabs. **Moved to later:** attachments,
+which come with phase 7 (documents), and the scheduled `events:send-due-notices`
+command, which comes with the first notice that needs it (task reminders, phase 3).
+
 - `EventStatus` gains `Cancelled` and `Completed` (shown as **Held**). Flow:
   `draft → on_sale → closed → completed`, with `cancelled` reachable from
   any state before `completed`.

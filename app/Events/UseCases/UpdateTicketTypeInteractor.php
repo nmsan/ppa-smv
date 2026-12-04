@@ -22,6 +22,7 @@ final readonly class UpdateTicketTypeInteractor
     {
         return DB::transaction(function () use ($user, $eventId, $typeId, $request): TicketType {
             $event = $this->managedEvent($user, $eventId, lock: true);
+            $event->ensureNotOver();
             $type = $event->ticketTypes()->whereKey($typeId)->first() ?? throw EventsException::ticketTypeNotFound();
 
             $type->revise($request->name, $request->price(), $request->people, $request->quantity,

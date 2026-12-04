@@ -18,6 +18,7 @@ final readonly class AddTicketTypeInteractor
     public function execute(User $user, string $eventId, TicketTypeRequest $request): TicketType
     {
         $event = $this->managedEvent($user, $eventId);
+        $event->ensureNotOver();
 
         $type = TicketType::define($event, $request->name, $request->price(), $request->people, $request->quantity,
             $request->membersOnly, $request->colour);

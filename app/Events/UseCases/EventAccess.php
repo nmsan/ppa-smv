@@ -55,6 +55,12 @@ final class EventAccess
         return $this->seesAllEvents($user);
     }
 
+    /** Cancelling leads to refunds, so it stays with the treasurer too. */
+    public function canCancel(User $user): bool
+    {
+        return $this->seesAllEvents($user);
+    }
+
     /** Refunding late online payments moves money too. */
     public function canRefund(User $user): bool
     {

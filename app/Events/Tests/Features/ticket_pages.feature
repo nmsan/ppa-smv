@@ -68,12 +68,12 @@ Feature: Ticket pages and graphics
 
   Scenario: The event page links to each ticket for sharing
     Given I am signed in as "nimal@ppa.test"
-    When I visit "/admin/events/{event.dinner}"
+    When I visit "/admin/events/{event.dinner}/tickets"
     Then the page prop "sales.0.tickets.0.url" should contain "/t/"
 
   Scenario: An event admin uploads the event's artwork
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/artwork" with:
       | image | @image:poster.jpg |
     Then I should see the message "Ticket artwork saved."
@@ -83,7 +83,7 @@ Feature: Ticket pages and graphics
 
   Scenario: A ticket type's own artwork is used instead of the event's
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/artwork" with:
       | image | @image:poster.jpg |
     And I send the form to "POST" "/admin/events/{event.dinner}/artwork" with:
@@ -94,7 +94,7 @@ Feature: Ticket pages and graphics
 
   Scenario: Artwork can be removed, going back to the plain design
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/artwork" with:
       | image | @image:poster.jpg |
     And I send the form to "POST" "/admin/events/{event.dinner}/artwork" with:
@@ -104,7 +104,7 @@ Feature: Ticket pages and graphics
 
   Scenario: Only pictures can be uploaded as artwork
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/artwork" with:
       | image | not a file |
     Then the form should have an error for "image"

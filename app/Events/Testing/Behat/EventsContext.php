@@ -34,7 +34,7 @@ use Symfony\Component\Mime\Email;
 final class EventsContext extends ModuleContext
 {
     /**
-     * Columns: name, starts (date and time), venue, status (draft/on_sale/closed),
+     * Columns: name, starts (date and time), venue, status (draft/on_sale/closed/held/cancelled),
      * capacity, admins (login emails, comma separated). Only name is required.
      *
      * @Given the following events exist:
@@ -194,6 +194,14 @@ final class EventsContext extends ModuleContext
         foreach ($this->listOf($numbers) as $number) {
             Assert::assertStringContainsString($number, (string) $email->getHtmlBody());
         }
+    }
+
+    /** @Then an email :subject should have gone to :address */
+    public function anEmailShouldHaveGoneTo(string $subject, string $address): void
+    {
+        $matching = array_filter($this->sentEmails(), fn (Email $e) => $e->getSubject() === $subject
+            && in_array($address, array_map(fn (Address $a) => $a->getAddress(), $e->getTo()), true));
+        Assert::assertNotEmpty($matching, "No email \"{$subject}\" went to {$address}.");
     }
 
     /** @Then the email should link to :path */

@@ -88,6 +88,51 @@ final class EventsException extends ClientAwareException
         return new self('Add a ticket type that is on sale before opening sales.');
     }
 
+    public static function needsVenueToOpen(): self
+    {
+        return new self('Add the venue before opening sales.');
+    }
+
+    public static function startedAlready(): self
+    {
+        return new self('The event has already started. Change its date before opening sales.');
+    }
+
+    public static function eventIsOver(string $status): self
+    {
+        return new self('This event is '.mb_strtolower($status).', so it can no longer be changed.');
+    }
+
+    public static function cancelNeedsReason(): self
+    {
+        return self::onField('reason', 'Say why the event is cancelled. Ticket holders are told.');
+    }
+
+    public static function onlyTreasurerCancels(): self
+    {
+        return self::forbidden('Only the treasurer can cancel an event.');
+    }
+
+    public static function cannotMarkHeld(string $status): self
+    {
+        return new self('A '.mb_strtolower($status).' event cannot be marked as held. Only an event that sold tickets can.');
+    }
+
+    public static function notStartedYet(): self
+    {
+        return new self('The event has not started yet.');
+    }
+
+    public static function eventCancelled(): self
+    {
+        return new self('This event was cancelled.');
+    }
+
+    public static function membersEvent(): self
+    {
+        return self::forbidden('This event is for members. Sign in with your member account to see it.');
+    }
+
     public static function alreadyOnSale(): self
     {
         return new self('Tickets are already on sale.');
