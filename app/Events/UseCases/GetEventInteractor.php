@@ -9,6 +9,7 @@ use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\Models\TicketType;
 use App\Events\UseCases\Concerns\FindsManagedEvent;
 use App\IAM\Entities\Models\User;
+use Illuminate\Support\Facades\Storage;
 
 /** Everything on an event's page: its details, ticket types, figures, sales and admins. */
 final readonly class GetEventInteractor
@@ -38,6 +39,7 @@ final readonly class GetEventInteractor
                 'status' => $event->status->value,
                 'sales_close_at' => $event->sales_close_at?->format('Y-m-d H:i'),
                 'capacity' => $event->capacity,
+                'artwork_url' => $this->artworkUrl($event->artwork_path),
             ],
             'ticket_types' => $types->map(function (TicketType $t) use ($valid): array {
                 $people = $valid->where('ticket_type_id', $t->id);
@@ -52,6 +54,7 @@ final readonly class GetEventInteractor
                     'members_only' => $t->members_only,
                     'on_sale' => $t->on_sale,
                     'colour' => $t->colour,
+                    'artwork_url' => $this->artworkUrl($t->artwork_path),
                     'units_sold' => $units,
                     'units_left' => $t->quantity === null ? null : max(0, $t->quantity - $units),
                     'people_sold' => $people->count(),
@@ -87,6 +90,7 @@ final readonly class GetEventInteractor
                     'of' => (int) ($peopleOf[$t->ticket_type_id] ?? 1),
                     'cancelled' => $t->isCancelled(),
                     'admitted' => $t->admitted_at !== null,
+                    'url' => url('/t/'.$t->code),
                 ])->values()->all(),
             ])->values()->all(),
             'admins' => $event->admins()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
@@ -96,5 +100,10 @@ final readonly class GetEventInteractor
                 'void_sales' => $this->access->canVoidSales($user),
             ],
         ];
+    }
+
+    private function artworkUrl(?string $path): ?string
+    {
+        return $path === null ? null : Storage::disk('public')->url($path);
     }
 }

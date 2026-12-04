@@ -38,6 +38,11 @@ final class EventsException extends ClientAwareException
         return self::notFound('Sale not found.');
     }
 
+    public static function ticketNotFound(): self
+    {
+        return self::notFound('Ticket not found. Check the link you were sent.');
+    }
+
     public static function needsName(): self
     {
         return self::onField('name', 'Give it a name.');

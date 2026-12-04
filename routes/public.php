@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\IO\Http\Controllers\TicketController;
 use App\Website\IO\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,3 +19,13 @@ Route::controller(PageController::class)->group(function () {
     Route::get('news/{item}', 'newsItem')->whereUlid('item')->name('news.show');
     Route::get('contact', 'contact')->name('contact');
 });
+
+// A ticket's own link: what its QR code holds. Throttled, though the 32-character code cannot be guessed.
+Route::controller(TicketController::class)
+    ->middleware('throttle:60,1')
+    ->where(['code' => '[A-Za-z0-9]{32}'])
+    ->group(function () {
+        Route::get('t/{code}', 'show')->name('tickets.show');
+        Route::get('t/{code}.png', 'png')->name('tickets.png');
+        Route::get('t/{code}.pdf', 'pdf')->name('tickets.pdf');
+    });

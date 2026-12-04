@@ -13,9 +13,9 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import { type EventDetails, type SaleRow, type TicketTypeRow, formatWhen, paymentLabel, statusLabel } from '@/types/events';
+import { type EventDetails, type SaleRow, type TicketTypeRow, formatWhen, paymentLabel, statusLabel, whatsAppLink } from '@/types/events';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Ban, LoaderCircle, Pencil, Plus, Ticket, X } from 'lucide-react';
+import { Ban, FileText, ImagePlus, LoaderCircle, MessageCircle, Pencil, Plus, Ticket, Trash2, X } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 interface Props {
@@ -28,6 +28,54 @@ interface Props {
 }
 
 const selectClass = 'border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm';
+
+/** Uploads or removes ticket artwork, for the whole event or one ticket type. Not a form, so it can sit inside one. */
+function ArtworkPicker({ eventId, typeId, url, hint }: { eventId: string; typeId?: string; url: string | null; hint: string }) {
+    const [busy, setBusy] = useState(false);
+    const { errors } = usePage().props as { errors: Record<string, string> };
+    const send = (data: Record<string, string | File>) =>
+        router.post(route('admin.events.artwork', eventId), typeId ? { ...data, ticket_type_id: typeId } : data, {
+            forceFormData: true,
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+        });
+
+    return (
+        <div className="flex flex-wrap items-center gap-3">
+            <div className="bg-maroon-800 flex h-20 w-32 shrink-0 items-center justify-center overflow-hidden rounded-md border">
+                {url ? (
+                    <img src={url} alt="Current ticket artwork" className="size-full object-cover" />
+                ) : (
+                    <span className="text-gold-300 text-xs">Plain design</span>
+                )}
+            </div>
+            <div className="space-y-1">
+                <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" asChild disabled={busy}>
+                        <label className="cursor-pointer">
+                            {busy ? <LoaderCircle className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
+                            {url ? 'Change picture' : 'Upload picture'}
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="sr-only"
+                                onChange={(e) => e.target.files?.[0] && send({ image: e.target.files[0] })}
+                            />
+                        </label>
+                    </Button>
+                    {url && (
+                        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => send({ remove: '1' })}>
+                            <Trash2 className="size-4" /> Remove
+                        </Button>
+                    )}
+                </div>
+                <p className="text-muted-foreground text-xs">{hint}</p>
+                <InputError message={errors.image} />
+            </div>
+        </div>
+    );
+}
 
 function TicketTypeDialog({ eventId, type, onClose }: { eventId: string; type?: TicketTypeRow; onClose: () => void }) {
     const form = useForm({
@@ -117,7 +165,7 @@ function TicketTypeDialog({ eventId, type, onClose }: { eventId: string; type?: 
                                     id="colour"
                                     type="color"
                                     className="border-input h-9 w-12 rounded-md border bg-transparent"
-                                    value={form.data.colour || '#185fa5'}
+                                    value={form.data.colour || '#7a1a2a'}
                                     onChange={(e) => form.setData('colour', e.target.value)}
                                 />
                                 {form.data.colour && (
@@ -138,6 +186,17 @@ function TicketTypeDialog({ eventId, type, onClose }: { eventId: string; type?: 
                             <input type="checkbox" checked={form.data.on_sale} onChange={(e) => form.setData('on_sale', e.target.checked)} />
                             On sale
                         </label>
+                    )}
+                    {type && (
+                        <div className="grid gap-2">
+                            <Label>Artwork for this type only</Label>
+                            <ArtworkPicker
+                                eventId={eventId}
+                                typeId={type.id}
+                                url={type.artwork_url}
+                                hint="Used instead of the event's artwork, for example a gold VIP ticket."
+                            />
+                        </div>
                     )}
                     <DialogFooter className="gap-2 sm:gap-0">
                         <Button type="button" variant="outline" onClick={onClose}>
@@ -193,7 +252,7 @@ function SellDialog({ eventId, types, onClose }: { eventId: string; types: Ticke
                     <div className="divide-y rounded-lg border">
                         {selling.map((t) => (
                             <div key={t.id} className="flex items-center gap-3 px-3 py-2">
-                                <span className="size-3 shrink-0 rounded-full" style={{ background: t.colour ?? '#185fa5' }} aria-hidden />
+                                <span className="size-3 shrink-0 rounded-full" style={{ background: t.colour ?? '#7a1a2a' }} aria-hidden />
                                 <div className="min-w-0 flex-1 text-sm">
                                     <div className="font-medium">{t.name}</div>
                                     <div className="text-muted-foreground text-xs">
@@ -460,6 +519,15 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                 </div>
 
                 <section className="space-y-3">
+                    <SectionLabel>Ticket design</SectionLabel>
+                    <ArtworkPicker
+                        eventId={event.id}
+                        url={event.artwork_url}
+                        hint="Shown on the left of every ticket. A landscape picture works best, about 1200 × 720. The QR code is always printed beside it, never on top."
+                    />
+                </section>
+
+                <section className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                         <SectionLabel>Ticket types</SectionLabel>
                         <Button variant="outline" size="sm" onClick={() => setTypeOpen('new')}>
@@ -491,7 +559,7 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                                             <div className="flex items-center gap-2">
                                                 <span
                                                     className="size-3 shrink-0 rounded-full"
-                                                    style={{ background: t.colour ?? '#185fa5' }}
+                                                    style={{ background: t.colour ?? '#7a1a2a' }}
                                                     aria-hidden
                                                 />
                                                 <span className="font-medium">{t.name}</span>
@@ -530,7 +598,9 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                                     <th className="px-4 py-2 font-medium">Tickets</th>
                                     <th className="px-4 py-2 font-medium">Paid</th>
                                     <th className="px-4 py-2 text-right font-medium">Total</th>
-                                    {can.void_sales && <th className="px-4 py-2" />}
+                                    <th className="px-4 py-2">
+                                        <span className="sr-only">Actions</span>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -553,16 +623,19 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                                         <td className="px-4 py-2">
                                             <div className="flex flex-wrap gap-1">
                                                 {s.tickets.map((t) => (
-                                                    <span
+                                                    <a
                                                         key={t.id}
+                                                        href={t.url}
+                                                        target="_blank"
+                                                        rel="noreferrer"
                                                         className={cn(
-                                                            'bg-muted rounded-full px-2 py-0.5 font-mono text-xs',
+                                                            'bg-muted hover:bg-muted/70 rounded-full px-2 py-0.5 font-mono text-xs',
                                                             t.cancelled && 'line-through',
                                                         )}
-                                                        title={`${t.type}${t.of > 1 ? ` · ${t.place} of ${t.of}` : ''}`}
+                                                        title={`Open ticket: ${t.type}${t.of > 1 ? ` · ${t.place} of ${t.of}` : ''}`}
                                                     >
                                                         {t.number}
-                                                    </span>
+                                                    </a>
                                                 ))}
                                             </div>
                                         </td>
@@ -582,7 +655,31 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                                         >
                                             {lkr(s.total_cents)}
                                         </td>
-                                        {can.void_sales && <td className="px-2 py-1 text-right">{!s.voided && <VoidSale sale={s} />}</td>}
+                                        <td className="px-2 py-1 text-right whitespace-nowrap">
+                                            {!s.voided && (
+                                                <>
+                                                    <Button variant="ghost" size="sm" asChild>
+                                                        <a
+                                                            href={whatsAppLink(s, event.name)}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            aria-label={`Send the tickets to ${s.buyer_name} on WhatsApp`}
+                                                        >
+                                                            <MessageCircle className="size-4" /> WhatsApp
+                                                        </a>
+                                                    </Button>
+                                                    <Button variant="ghost" size="sm" asChild>
+                                                        <a
+                                                            href={route('admin.events.sales.tickets', s.id)}
+                                                            aria-label={`Download the tickets of ${s.buyer_name} as a PDF`}
+                                                        >
+                                                            <FileText className="size-4" /> PDF
+                                                        </a>
+                                                    </Button>
+                                                    {can.void_sales && <VoidSale sale={s} />}
+                                                </>
+                                            )}
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>

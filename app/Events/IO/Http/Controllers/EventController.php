@@ -8,6 +8,7 @@ use App\Events\UseCases\AddTicketTypeInteractor;
 use App\Events\UseCases\AppointEventAdminsInteractor;
 use App\Events\UseCases\CloseTicketSalesInteractor;
 use App\Events\UseCases\CreateEventInteractor;
+use App\Events\UseCases\DownloadSaleTicketsInteractor;
 use App\Events\UseCases\GetEventInteractor;
 use App\Events\UseCases\ListEventsInteractor;
 use App\Events\UseCases\OpenTicketSalesInteractor;
@@ -15,16 +16,19 @@ use App\Events\UseCases\RecordTicketSaleInteractor;
 use App\Events\UseCases\Requests\AppointEventAdminsRequest;
 use App\Events\UseCases\Requests\EventDetailsRequest;
 use App\Events\UseCases\Requests\RecordTicketSaleRequest;
+use App\Events\UseCases\Requests\TicketArtworkRequest;
 use App\Events\UseCases\Requests\TicketTypeRequest;
 use App\Events\UseCases\Requests\VoidTicketSaleRequest;
 use App\Events\UseCases\UpdateEventInteractor;
 use App\Events\UseCases\UpdateTicketTypeInteractor;
+use App\Events\UseCases\UploadTicketArtworkInteractor;
 use App\Events\UseCases\VoidTicketSaleInteractor;
 use App\Foundation\IO\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /** Events and their tickets, for the treasurer, super admins and each event's admins. Each action calls one interactor. */
 class EventController extends Controller
@@ -101,5 +105,17 @@ class EventController extends Controller
         $void->execute($request->user(), $sale, VoidTicketSaleRequest::validateAndCreate($request->all()));
 
         return back()->with('success', 'Sale voided. Its tickets are cancelled.');
+    }
+
+    public function artwork(Request $request, string $event, UploadTicketArtworkInteractor $upload): RedirectResponse
+    {
+        $path = $upload->execute($request->user(), $event, TicketArtworkRequest::validateAndCreate($request->all()));
+
+        return back()->with('success', $path === null ? 'Ticket artwork removed. Tickets use the plain design.' : 'Ticket artwork saved.');
+    }
+
+    public function saleTickets(Request $request, string $sale, DownloadSaleTicketsInteractor $download): HttpResponse
+    {
+        return TicketController::file($download->execute($request->user(), $sale));
     }
 }

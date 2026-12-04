@@ -72,11 +72,13 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::post('sales/{sale}/void', 'void')->name('sales.void');
+        Route::get('sales/{sale}/tickets.pdf', 'saleTickets')->name('sales.tickets');
         Route::get('{event}', 'show')->name('show');
         Route::put('{event}', 'update')->name('update');
         Route::post('{event}/open', 'open')->name('open');
         Route::post('{event}/close', 'close')->name('close');
         Route::put('{event}/admins', 'admins')->name('admins');
+        Route::post('{event}/artwork', 'artwork')->name('artwork');
         Route::post('{event}/ticket-types', 'addType')->name('ticket-types.store');
         Route::put('{event}/ticket-types/{type}', 'updateType')->name('ticket-types.update');
         Route::post('{event}/sales', 'sell')->name('sales.store');

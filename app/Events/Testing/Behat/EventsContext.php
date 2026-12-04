@@ -16,11 +16,13 @@ use App\IAM\Entities\Role;
 use Behat\Gherkin\Node\TableNode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Assert;
 
 /**
  * Events, ticket types and sales as they already are when a scenario starts.
  * Ids are remembered by the first word of the name, in lower case:
- * {event.dinner}, {type.couple}, {sale.ruwan} (the buyer).
+ * {event.dinner}, {type.couple}, {sale.ruwan} (the buyer). A sale's ticket
+ * codes are remembered in order as {ticket.ruwan.1}, {ticket.ruwan.2}.
  */
 final class EventsContext extends ModuleContext
 {
@@ -107,7 +109,9 @@ final class EventsContext extends ModuleContext
             $sale = TicketSale::record($event, $row['buyer'], '0770000000', null, null, PaymentMethod::Cash, null, null,
                 [[$type, (int) ($this->blankToNull($row['quantity'] ?? null) ?? 1)]], $this->creator());
             $sale->save();
-            $sale->issueTickets();
+            foreach ($sale->issueTickets() as $i => $ticket) {
+                $this->pages->remember('ticket.'.$this->key($row['buyer']).'.'.($i + 1), $ticket->code);
+            }
 
             if ($reason = $this->blankToNull($row['voided'] ?? null)) {
                 $sale->void($reason, $this->creator());
@@ -115,6 +119,16 @@ final class EventsContext extends ModuleContext
 
             $this->pages->remember('sale.'.$this->key($row['buyer']), $sale->id);
         }
+    }
+
+    /** @Then I should get a :type file called :filename */
+    public function iShouldGetAFileCalled(string $type, string $filename): void
+    {
+        $response = $this->pages->page();
+        Assert::assertSame(200, $response->getStatusCode(), $this->pages->describePage());
+        Assert::assertStringStartsWith($type, (string) $response->headers->get('Content-Type'));
+        Assert::assertStringContainsString('filename="'.$filename.'"', (string) $response->headers->get('Content-Disposition'));
+        Assert::assertNotSame('', $response->getContent());
     }
 
     private function event(string $name): Event

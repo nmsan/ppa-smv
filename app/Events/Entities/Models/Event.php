@@ -29,6 +29,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property EventStatus $status
  * @property ?CarbonImmutable $sales_close_at
  * @property ?int $capacity
+ * @property ?string $artwork_path
  */
 class Event extends Model
 {
@@ -123,6 +124,15 @@ class Event extends Model
         if ($this->sales_close_at !== null && $this->sales_close_at->lessThan($now)) {
             throw EventsException::salesClosedOn($this->sales_close_at->format('j M Y, g.i a'));
         }
+    }
+
+    /** Puts new artwork on the tickets (null for the plain design). Returns the file it replaces, to delete. */
+    public function useArtwork(?string $path): ?string
+    {
+        $old = $this->artwork_path;
+        $this->artwork_path = $path;
+
+        return $old === $path ? null : $old;
     }
 
     /** People holding a ticket that has not been cancelled. */

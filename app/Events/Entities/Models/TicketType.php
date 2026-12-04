@@ -28,6 +28,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property bool $on_sale
  * @property ?string $colour
  * @property int $position
+ * @property ?string $artwork_path
  */
 class TicketType extends Model
 {
@@ -105,6 +106,15 @@ class TicketType extends Model
             'on_sale' => $onSale,
             'colour' => $colour === null || trim($colour) === '' ? null : trim($colour),
         ]);
+    }
+
+    /** Artwork for this type only, used instead of the event's. Returns the file it replaces, to delete. */
+    public function useArtwork(?string $path): ?string
+    {
+        $old = $this->artwork_path;
+        $this->artwork_path = $path;
+
+        return $old === $path ? null : $old;
     }
 
     public function price(): Money

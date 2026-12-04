@@ -20,6 +20,7 @@ export interface EventDetails {
     status: EventStatus;
     sales_close_at: string | null;
     capacity: number | null;
+    artwork_url: string | null;
 }
 
 export interface TicketTypeRow {
@@ -31,6 +32,7 @@ export interface TicketTypeRow {
     members_only: boolean;
     on_sale: boolean;
     colour: string | null;
+    artwork_url: string | null;
     units_sold: number;
     units_left: number | null;
     people_sold: number;
@@ -45,6 +47,7 @@ export interface SaleTicket {
     of: number;
     cancelled: boolean;
     admitted: boolean;
+    url: string;
 }
 
 export interface SaleRow {
@@ -89,4 +92,13 @@ export function formatWhen(value: string | null) {
         minute: '2-digit',
         hour12: true,
     });
+}
+
+/** A wa.me link that opens WhatsApp with the tickets' links, addressed to a Sri Lankan number when there is one (077… → 9477…). */
+export function whatsAppLink(sale: SaleRow, eventName: string) {
+    const lines = sale.tickets.filter((t) => !t.cancelled).map((t) => `${t.number} (${t.type}${t.of > 1 ? ` ${t.place} of ${t.of}` : ''}): ${t.url}`);
+    const text = [`Your tickets for ${eventName}. Show each QR code at the entrance.`, ...lines].join('\n');
+    let phone = (sale.buyer_phone ?? '').replace(/\D/g, '');
+    if (phone.length === 10 && phone.startsWith('0')) phone = `94${phone.slice(1)}`;
+    return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }

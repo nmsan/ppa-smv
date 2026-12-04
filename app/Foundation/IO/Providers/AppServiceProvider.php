@@ -8,6 +8,8 @@ use App\Events\Entities\Models\Event;
 use App\Events\Entities\Models\Ticket;
 use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\Models\TicketType;
+use App\Events\IO\Tickets\DrawnTicketRenderer;
+use App\Events\UseCases\Contracts\TicketRenderer;
 use App\Foundation\IO\Storage\PublicDiskImageStore;
 use App\Foundation\UseCases\Contracts\ImageStore;
 use App\Fundraising\Entities\Models\Contribution;
@@ -46,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
     public $singletons = [
         ImageStore::class => PublicDiskImageStore::class,
         Notifier::class => LogNotifier::class,
+        TicketRenderer::class => DrawnTicketRenderer::class,
     ];
 
     public function boot(): void
