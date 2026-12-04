@@ -34,14 +34,18 @@ final readonly class GetTicketOrderInteractor
                     'starts_at' => $order->event->starts_at->format('Y-m-d H:i'),
                 ],
                 'tickets' => $tickets->map(fn (Ticket $t) => [
+                    'id' => $t->id,
                     'number' => $t->label(),
                     'type' => $t->type->name,
                     'place' => $t->place,
                     'of' => $t->type->people,
                     'cancelled' => $t->isCancelled(),
+                    'admitted' => $t->admitted_at !== null,
+                    'holder' => $t->holder_name ?? $order->buyer_name,
                     'url' => url('/t/'.$t->code),
                 ])->values()->all(),
                 'pdf_url' => $order->sale_id === null ? null : url('/orders/'.$code.'/tickets.pdf'),
+                'names_url' => $order->sale_id === null ? null : url('/orders/'.$code.'/names'),
             ],
         ];
     }

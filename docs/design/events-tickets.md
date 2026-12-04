@@ -229,6 +229,10 @@ platform does not call a gateway's refund API: the gateway is not chosen yet.
 
 ## Still open
 
-1. Do sales need a name for each ticket, or only the buyer's? (Proposed: the buyer's only; names per ticket are optional.)
-2. Should the gate page work only on the day of the event?
+1. Names per ticket: built as optional. A ticket carries the buyer's name
+   unless the buyer (on their order page) or a seller (on the event page)
+   puts a guest's name on it. A used or cancelled ticket keeps its name. The
+   gate finds guests by their own name too. To confirm with the committee.
+2. Should the gate page work only on the day of the event? Built as: from the
+   start of the event's day until noon the next day. To confirm.
 3. Can event admins void a sale on their own event, or only the treasurer? (Proposed: only the treasurer, as with contributions.)

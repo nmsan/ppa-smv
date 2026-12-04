@@ -15,7 +15,7 @@ import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type EventDetails, type SaleRow, type TicketTypeRow, formatWhen, paymentLabel, statusLabel, whatsAppLink } from '@/types/events';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Ban, FileText, ImagePlus, LoaderCircle, Mail, MessageCircle, Pencil, Plus, ScanLine, Ticket, Trash2, X } from 'lucide-react';
+import { Ban, FileText, ImagePlus, LoaderCircle, Mail, MessageCircle, Pencil, Plus, ScanLine, Ticket, Trash2, Users, X } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 interface Props {
@@ -397,6 +397,68 @@ function VoidSale({ sale }: { sale: SaleRow }) {
     );
 }
 
+/** The guests' names on a sale's tickets, for a buyer who gives them at the desk. Blank keeps the buyer's name. */
+function GuestNames({ sale }: { sale: SaleRow }) {
+    const [open, setOpen] = useState(false);
+    const editable = sale.tickets.filter((t) => !t.cancelled && !t.admitted);
+    const form = useForm<{ names: Record<string, string> }>({
+        names: Object.fromEntries(editable.map((t) => [t.id, t.holder === sale.buyer_name ? '' : t.holder])),
+    });
+    const errors = form.errors as Record<string, string>;
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.transform((d) => ({ names: Object.entries(d.names).map(([ticket_id, name]) => ({ ticket_id, name: name.trim() })) }));
+        form.put(route('admin.events.sales.names', sale.id), { preserveScroll: true, onSuccess: () => setOpen(false) });
+    };
+
+    if (editable.length === 0 || sale.tickets.length < 2) {
+        return null;
+    }
+
+    return (
+        <>
+            <Button variant="ghost" size="sm" onClick={() => setOpen(true)} aria-label={`Name the guests of ${sale.buyer_name}`}>
+                <Users className="size-4" /> Names
+            </Button>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent>
+                    <form onSubmit={submit} className="space-y-4">
+                        <DialogHeader>
+                            <DialogTitle>Guests of {sale.buyer_name}</DialogTitle>
+                            <DialogDescription>
+                                Each guest's name goes on their ticket. Leave a box empty to keep {sale.buyer_name}.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-3">
+                            {editable.map((t) => (
+                                <div key={t.id} className="grid grid-cols-[5rem_1fr] items-center gap-3">
+                                    <Label htmlFor={`guest-${t.id}`} className="font-mono">
+                                        {t.number}
+                                    </Label>
+                                    <Input
+                                        id={`guest-${t.id}`}
+                                        value={form.data.names[t.id] ?? ''}
+                                        onChange={(e) => form.setData('names', { ...form.data.names, [t.id]: e.target.value })}
+                                        placeholder={sale.buyer_name}
+                                        maxLength={150}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                        <InputError message={errors.form ?? errors.names} />
+                        <DialogFooter>
+                            <Button type="submit" disabled={form.processing}>
+                                {form.processing && <LoaderCircle className="size-4 animate-spin" />} Save names
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
 /** Emails a sale's tickets again, to the address it was sold with or a corrected one. */
 function EmailSale({ sale }: { sale: SaleRow }) {
     const [open, setOpen] = useState(false);
@@ -689,7 +751,7 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                                                             'bg-muted hover:bg-muted/70 rounded-full px-2 py-0.5 font-mono text-xs',
                                                             t.cancelled && 'line-through',
                                                         )}
-                                                        title={`Open ticket: ${t.type}${t.of > 1 ? ` · ${t.place} of ${t.of}` : ''}`}
+                                                        title={`Open ticket: ${t.type}${t.of > 1 ? ` · ${t.place} of ${t.of}` : ''} · ${t.holder}`}
                                                     >
                                                         {t.number}
                                                     </a>
@@ -736,6 +798,7 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                                                             <FileText className="size-4" /> PDF
                                                         </a>
                                                     </Button>
+                                                    <GuestNames sale={s} />
                                                     <EmailSale sale={s} />
                                                     {can.void_sales && <VoidSale sale={s} />}
                                                 </>

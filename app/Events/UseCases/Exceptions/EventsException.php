@@ -217,4 +217,14 @@ final class EventsException extends ClientAwareException
     {
         return self::onField('reference', "Give the refund's reference from the gateway or the bank.");
     }
+
+    public static function usedTicketKeepsName(string $number): self
+    {
+        return new self("{$number} has been used at the entrance, so its name cannot change.");
+    }
+
+    public static function cancelledTicketKeepsName(string $number): self
+    {
+        return new self("{$number} was cancelled, so its name cannot change.");
+    }
 }

@@ -47,6 +47,7 @@ export interface SaleTicket {
     of: number;
     cancelled: boolean;
     admitted: boolean;
+    holder: string;
     url: string;
 }
 

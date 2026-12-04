@@ -89,6 +89,24 @@ class Ticket extends Model
         $this->cancelled_at ??= CarbonImmutable::now();
     }
 
+    /**
+     * Puts a guest's name on the ticket; null or blank goes back to the buyer's
+     * name. A used or cancelled ticket keeps its name, so the record of who came
+     * in, or of what was cancelled, stays true.
+     */
+    public function nameHolder(?string $name): void
+    {
+        if ($this->isCancelled()) {
+            throw EventsException::cancelledTicketKeepsName($this->label());
+        }
+        if ($this->admitted_at !== null) {
+            throw EventsException::usedTicketKeepsName($this->label());
+        }
+
+        $name = trim((string) preg_replace('/\s+/', ' ', (string) $name));
+        $this->holder_name = $name === '' ? null : $name;
+    }
+
     /** Lets its holder in, once. A second scan is refused with when and by whom, to catch a copied ticket. */
     public function admit(User $by): void
     {

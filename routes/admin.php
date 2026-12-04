@@ -76,6 +76,7 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
         Route::post('sales/{sale}/void', 'void')->name('sales.void');
         Route::get('sales/{sale}/tickets.pdf', 'saleTickets')->name('sales.tickets');
         Route::post('sales/{sale}/send', 'sendTickets')->name('sales.send');
+        Route::put('sales/{sale}/names', 'nameGuests')->name('sales.names');
         Route::get('{event}', 'show')->name('show');
         Route::put('{event}', 'update')->name('update');
         Route::post('{event}/open', 'open')->name('open');

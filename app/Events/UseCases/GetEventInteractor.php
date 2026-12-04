@@ -91,6 +91,7 @@ final readonly class GetEventInteractor
                     'of' => (int) ($peopleOf[$t->ticket_type_id] ?? 1),
                     'cancelled' => $t->isCancelled(),
                     'admitted' => $t->admitted_at !== null,
+                    'holder' => $t->holder_name ?? $s->buyer_name,
                     'url' => url('/t/'.$t->code),
                 ])->values()->all(),
             ])->values()->all(),

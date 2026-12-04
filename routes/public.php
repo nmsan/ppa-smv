@@ -38,6 +38,7 @@ Route::controller(TicketShopController::class)->group(function () {
     Route::get('events/{event}/tickets', 'show')->name('events.tickets');
     Route::post('events/{event}/orders', 'order')->middleware('throttle:10,1')->name('events.orders.store');
     Route::get('orders/{code}', 'orderPage')->where('code', '[A-Za-z0-9]{32}')->name('orders.show');
+    Route::put('orders/{code}/names', 'nameGuests')->where('code', '[A-Za-z0-9]{32}')->middleware('throttle:20,1')->name('orders.names');
     Route::get('orders/{code}/tickets.pdf', 'orderPdf')->where('code', '[A-Za-z0-9]{32}')->name('orders.tickets');
     Route::get('payments/return', 'paymentReturn')->name('payments.return');
     Route::post('payments/notify', 'paymentNotify')->name('payments.notify');

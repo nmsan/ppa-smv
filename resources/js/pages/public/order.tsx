@@ -1,7 +1,21 @@
 import { lkr } from '@/lib/money';
+import { type SharedData } from '@/types';
 import { formatWhen } from '@/types/events';
-import { Head } from '@inertiajs/react';
-import { CheckCircle2, Clock, FileText, XCircle } from 'lucide-react';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import { CheckCircle2, Clock, FileText, LoaderCircle, XCircle } from 'lucide-react';
+import { type FormEventHandler } from 'react';
+
+interface OrderTicket {
+    id: string;
+    number: string;
+    type: string;
+    place: number;
+    of: number;
+    cancelled: boolean;
+    admitted: boolean;
+    holder: string;
+    url: string;
+}
 
 interface Props {
     order: {
@@ -11,8 +25,9 @@ interface Props {
         total_cents: number;
         expires_at: string;
         event: { id: string; name: string; venue: string | null; starts_at: string };
-        tickets: { number: string; type: string; place: number; of: number; cancelled: boolean; url: string }[];
+        tickets: OrderTicket[];
         pdf_url: string | null;
+        names_url: string | null;
     };
 }
 
@@ -49,6 +64,92 @@ const messages: Record<Props['order']['status'], { tone: string; title: string; 
     },
 };
 
+/**
+ * The order's tickets, each with a box for the guest who will use it. A blank
+ * box, or the buyer's own name, leaves the buyer's name on the ticket.
+ */
+function Tickets({ namesUrl, buyer, tickets, pdfUrl }: { namesUrl: string | null; buyer: string; tickets: OrderTicket[]; pdfUrl: string | null }) {
+    const { flash } = usePage<SharedData>().props;
+    const editable = (t: OrderTicket) => !t.cancelled && !t.admitted;
+    const form = useForm<{ names: Record<string, string> }>({
+        names: Object.fromEntries(tickets.filter(editable).map((t) => [t.id, t.holder === buyer ? '' : t.holder])),
+    });
+    const errors = form.errors as Record<string, string>;
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.transform((d) => ({ names: Object.entries(d.names).map(([ticket_id, name]) => ({ ticket_id, name: name.trim() })) }));
+        if (namesUrl) form.put(namesUrl, { preserveScroll: true });
+    };
+
+    return (
+        <section className="space-y-3">
+            <form onSubmit={submit}>
+                <ul className="divide-y rounded-2xl border border-stone-300 bg-white">
+                    {tickets.map((t) => (
+                        <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                            <div className="min-w-32">
+                                <p className="font-mono font-semibold">{t.number}</p>
+                                <p className="text-sm text-stone-600">
+                                    {t.type}
+                                    {t.of > 1 && ` · ${t.place} of ${t.of}`}
+                                    {t.admitted && ' · used'}
+                                    {t.cancelled && ' · cancelled'}
+                                </p>
+                            </div>
+                            {editable(t) ? (
+                                <div className="min-w-48 flex-1">
+                                    <label htmlFor={`guest-${t.id}`} className="sr-only">
+                                        Guest name for {t.number}
+                                    </label>
+                                    <input
+                                        id={`guest-${t.id}`}
+                                        value={form.data.names[t.id] ?? ''}
+                                        onChange={(e) => form.setData('names', { ...form.data.names, [t.id]: e.target.value })}
+                                        placeholder={buyer}
+                                        maxLength={150}
+                                        className="h-10 w-full rounded-md border border-stone-300 px-3 text-sm"
+                                    />
+                                </div>
+                            ) : (
+                                <p className="flex-1 text-sm">{t.holder}</p>
+                            )}
+                            <a href={t.url} className="text-maroon-800 text-sm font-semibold underline">
+                                Open ticket
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+                {namesUrl && tickets.some(editable) && (
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="bg-maroon-800 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                        >
+                            {form.processing && <LoaderCircle className="size-4 animate-spin" />} Save guest names
+                        </button>
+                        {form.recentlySuccessful && flash.success && <span className="text-sm text-green-800">{flash.success}</span>}
+                    </div>
+                )}
+                {(errors.form || errors.names) && <p className="mt-2 text-sm text-red-800">{errors.form ?? errors.names}</p>}
+            </form>
+            {pdfUrl && (
+                <a
+                    href={pdfUrl}
+                    className="inline-flex items-center gap-2 rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium hover:bg-stone-50"
+                >
+                    <FileText className="size-4" /> All tickets as a PDF
+                </a>
+            )}
+            <p className="text-xs text-stone-500">
+                Put each guest's name on their ticket, then share their ticket link with them. Anyone with a link can use that ticket, so keep them
+                private.
+            </p>
+        </section>
+    );
+}
+
 export default function OrderPage({ order }: Props) {
     const message = messages[order.status];
     const Icon = order.status === 'paid' ? CheckCircle2 : order.status === 'pending' ? Clock : XCircle;
@@ -80,35 +181,7 @@ export default function OrderPage({ order }: Props) {
                 </section>
 
                 {order.tickets.length > 0 && (
-                    <section className="space-y-3">
-                        <ul className="divide-y rounded-2xl border border-stone-300 bg-white">
-                            {order.tickets.map((t) => (
-                                <li key={t.number} className="flex items-center justify-between gap-3 p-4">
-                                    <div>
-                                        <p className="font-mono font-semibold">{t.number}</p>
-                                        <p className="text-sm text-stone-600">
-                                            {t.type}
-                                            {t.of > 1 && ` · ${t.place} of ${t.of}`}
-                                        </p>
-                                    </div>
-                                    <a href={t.url} className="text-maroon-800 text-sm font-semibold underline">
-                                        Open ticket
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                        {order.pdf_url && (
-                            <a
-                                href={order.pdf_url}
-                                className="inline-flex items-center gap-2 rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium hover:bg-stone-50"
-                            >
-                                <FileText className="size-4" /> All tickets as a PDF
-                            </a>
-                        )}
-                        <p className="text-xs text-stone-500">
-                            Share each guest's ticket link with them. Anyone with a link can use that ticket, so keep them private.
-                        </p>
-                    </section>
+                    <Tickets namesUrl={order.names_url} buyer={order.buyer_name} tickets={order.tickets} pdfUrl={order.pdf_url} />
                 )}
 
                 {(order.status === 'declined' || order.status === 'cancelled') && (

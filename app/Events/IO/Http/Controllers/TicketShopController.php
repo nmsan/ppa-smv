@@ -8,6 +8,8 @@ use App\Events\UseCases\ConfirmTicketPaymentInteractor;
 use App\Events\UseCases\DownloadOrderTicketsInteractor;
 use App\Events\UseCases\GetTicketOrderInteractor;
 use App\Events\UseCases\GetTicketShopInteractor;
+use App\Events\UseCases\NameOrderGuestsInteractor;
+use App\Events\UseCases\Requests\NameGuestsRequest;
 use App\Events\UseCases\Requests\StartTicketOrderRequest;
 use App\Events\UseCases\StartTicketOrderInteractor;
 use App\Foundation\IO\Http\Controllers\Controller;
@@ -35,6 +37,13 @@ class TicketShopController extends Controller
     public function orderPage(string $code, GetTicketOrderInteractor $order): Response
     {
         return Inertia::render('public/order', $order->execute($code));
+    }
+
+    public function nameGuests(Request $request, string $code, NameOrderGuestsInteractor $name): RedirectResponse
+    {
+        $name->execute($code, NameGuestsRequest::validateAndCreate($request->all()));
+
+        return back()->with('success', 'Guest names saved.');
     }
 
     public function orderPdf(string $code, DownloadOrderTicketsInteractor $download): HttpResponse

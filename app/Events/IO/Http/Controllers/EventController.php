@@ -12,11 +12,13 @@ use App\Events\UseCases\DownloadSaleTicketsInteractor;
 use App\Events\UseCases\GetEventInteractor;
 use App\Events\UseCases\ListEventsInteractor;
 use App\Events\UseCases\ListRefundsInteractor;
+use App\Events\UseCases\NameSaleGuestsInteractor;
 use App\Events\UseCases\OpenTicketSalesInteractor;
 use App\Events\UseCases\RecordRefundInteractor;
 use App\Events\UseCases\RecordTicketSaleInteractor;
 use App\Events\UseCases\Requests\AppointEventAdminsRequest;
 use App\Events\UseCases\Requests\EventDetailsRequest;
+use App\Events\UseCases\Requests\NameGuestsRequest;
 use App\Events\UseCases\Requests\RecordRefundRequest;
 use App\Events\UseCases\Requests\RecordTicketSaleRequest;
 use App\Events\UseCases\Requests\SendSaleTicketsRequest;
@@ -117,6 +119,13 @@ class EventController extends Controller
         $to = $send->execute($request->user(), $sale, SendSaleTicketsRequest::validateAndCreate($request->all()));
 
         return back()->with('success', "Tickets emailed to {$to}.");
+    }
+
+    public function nameGuests(Request $request, string $sale, NameSaleGuestsInteractor $name): RedirectResponse
+    {
+        $name->execute($request->user(), $sale, NameGuestsRequest::validateAndCreate($request->all()));
+
+        return back()->with('success', 'Guest names saved.');
     }
 
     public function refunds(Request $request, ListRefundsInteractor $list): Response

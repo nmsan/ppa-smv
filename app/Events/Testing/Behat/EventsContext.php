@@ -27,7 +27,8 @@ use Symfony\Component\Mime\Email;
  * Events, ticket types and sales as they already are when a scenario starts.
  * Ids are remembered by the first word of the name, in lower case:
  * {event.dinner}, {type.couple}, {sale.ruwan} (the buyer). A sale's ticket
- * codes are remembered in order as {ticket.ruwan.1}, {ticket.ruwan.2}.
+ * codes are remembered in order as {ticket.ruwan.1}, {ticket.ruwan.2}, and
+ * their ids as {ticket.ruwan.1.id}.
  */
 final class EventsContext extends ModuleContext
 {
@@ -116,6 +117,7 @@ final class EventsContext extends ModuleContext
             $sale->save();
             foreach ($sale->issueTickets() as $i => $ticket) {
                 $this->pages->remember('ticket.'.$this->key($row['buyer']).'.'.($i + 1), $ticket->code);
+                $this->pages->remember('ticket.'.$this->key($row['buyer']).'.'.($i + 1).'.id', $ticket->id);
             }
 
             if ($reason = $this->blankToNull($row['voided'] ?? null)) {
