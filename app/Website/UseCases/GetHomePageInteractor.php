@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace App\Website\UseCases;
 
+use App\Events\UseCases\ListTicketedEventsInteractor;
 use App\Fundraising\UseCases\GetPublicGivingTotalsInteractor;
 use App\Membership\Entities\Models\Member;
 use Carbon\CarbonImmutable;
 
 /**
- * The home page: the committee's content, upcoming events, the latest news,
+ * The home page: the committee's content, upcoming events and those with
+ * tickets on sale, the latest news,
  * and live figures from the treasurer's ledger and the member register
  * (never typed in by hand).
  */
 final readonly class GetHomePageInteractor
 {
-    public function __construct(private GetPublicGivingTotalsInteractor $giving) {}
+    private const TICKET_EVENTS = 3;
+
+    public function __construct(private GetPublicGivingTotalsInteractor $giving, private ListTicketedEventsInteractor $ticketed) {}
 
     /** @return array<string, mixed> */
     public function execute(): array
@@ -39,6 +43,8 @@ final readonly class GetHomePageInteractor
             'news' => array_slice($posts, 0, 3),
             'projects' => SiteContent::get('projects')['items'],
             'giving' => $this->giving->execute(),
+            // Events with tickets on sale now, from the Events module; the full list is on /events.
+            'ticket_events' => array_slice($this->ticketed->execute(), 0, self::TICKET_EVENTS),
             'batches' => $batches?->first !== null ? ['from' => (int) $batches->first, 'to' => (int) $batches->last] : null,
         ];
     }

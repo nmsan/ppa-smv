@@ -35,6 +35,7 @@ Route::controller(TicketController::class)
 
 // Buying tickets online. An order's link, like a ticket's, carries a code that cannot be guessed.
 Route::controller(TicketShopController::class)->group(function () {
+    Route::get('events', 'index')->name('events.index');
     Route::get('events/{event}/tickets', 'show')->name('events.tickets');
     Route::post('events/{event}/orders', 'order')->middleware('throttle:10,1')->name('events.orders.store');
     Route::get('orders/{code}', 'orderPage')->where('code', '[A-Za-z0-9]{32}')->name('orders.show');

@@ -8,6 +8,7 @@ use App\Events\UseCases\ConfirmTicketPaymentInteractor;
 use App\Events\UseCases\DownloadOrderTicketsInteractor;
 use App\Events\UseCases\GetTicketOrderInteractor;
 use App\Events\UseCases\GetTicketShopInteractor;
+use App\Events\UseCases\ListTicketedEventsInteractor;
 use App\Events\UseCases\NameOrderGuestsInteractor;
 use App\Events\UseCases\Requests\NameGuestsRequest;
 use App\Events\UseCases\Requests\StartTicketOrderRequest;
@@ -22,6 +23,11 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 /** Buying tickets online, for anyone: choose, pay at the gateway, come back to the order. */
 class TicketShopController extends Controller
 {
+    public function index(ListTicketedEventsInteractor $list): Response
+    {
+        return Inertia::render('public/events', ['events' => $list->execute()]);
+    }
+
     public function show(string $event, GetTicketShopInteractor $shop): Response
     {
         return Inertia::render('public/buy-tickets', $shop->execute($event));

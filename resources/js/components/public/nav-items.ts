@@ -30,6 +30,7 @@ export const publicNav: PublicNavItem[] = [
         ],
     },
     { title: 'News', href: '/news' },
+    { title: 'Tickets', href: '/events' },
     { title: 'Contact', href: '/contact' },
 ];
 
