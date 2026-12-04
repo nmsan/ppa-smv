@@ -49,6 +49,15 @@ final class IamContext extends ModuleContext
         $this->pages->signIn($this->createLogin('pupil@ppa.test', 'Past Pupil', []));
     }
 
+    /** @Then the roles offered should be :roles */
+    public function theRolesOfferedShouldBe(string $roles): void
+    {
+        $offered = array_column((array) ($this->pages->props()['roles'] ?? []), 'name');
+        sort($offered);
+
+        Assert::assertSame($this->listOf($roles), $offered);
+    }
+
     /** @param  list<string>  $roles */
     private function createLogin(string $email, ?string $name, array $roles): User
     {

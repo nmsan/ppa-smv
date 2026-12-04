@@ -3,7 +3,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, Globe, HandCoins, IdCard, LayoutGrid, ReceiptText, Tags, UserCheck, Users } from 'lucide-react';
+import { CalendarDays, Globe, HandCoins, IdCard, LayoutGrid, ReceiptText, ShieldCheck, Tags, UserCheck, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -74,6 +74,14 @@ const contentNavItems: NavItem[] = [
     },
 ];
 
+const superAdminNavItems: NavItem[] = [
+    {
+        title: 'Roles',
+        url: '/admin/roles',
+        icon: ShieldCheck,
+    },
+];
+
 export function AppSidebar() {
     const { auth } = usePage<SharedData>().props;
     const canReview = auth.roles.some((role) => applicantReviewRoles.includes(role));
@@ -86,6 +94,7 @@ export function AppSidebar() {
         ...(canManageSponsors ? treasurerNavItems : []),
         ...(canManageEvents ? eventNavItems : []),
         ...(canEditContent ? contentNavItems : []),
+        ...(auth.roles.includes('super-admin') ? superAdminNavItems : []),
     ];
 
     return (

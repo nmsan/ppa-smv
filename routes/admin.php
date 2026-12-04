@@ -2,6 +2,7 @@
 
 use App\Events\IO\Http\Controllers\EventController;
 use App\Fundraising\IO\Http\Controllers\SupporterController;
+use App\IAM\IO\Http\Controllers\RoleController;
 use App\Membership\IO\Http\Controllers\ApplicantController;
 use App\Membership\IO\Http\Controllers\MemberController;
 use App\Membership\IO\Http\Controllers\MembershipPaymentController;
@@ -91,3 +92,14 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
 
 // The earlier address, kept so bookmarks still work.
 Route::redirect('admin/sponsors', '/admin/supporters', 301);
+
+// Who holds each office. Super admin and member are not handed out here (Role::hiddenFromRolesPage()).
+Route::middleware(['auth', 'role:super-admin'])
+    ->prefix('admin/roles')
+    ->name('admin.roles.')
+    ->controller(RoleController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('{role}/users', 'assign')->name('assign');
+        Route::delete('{role}/users/{user}', 'remove')->name('remove');
+    });
