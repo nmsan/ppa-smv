@@ -42,3 +42,19 @@ export interface User {
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...
 }
+
+/** An account as shown on the Roles page. */
+export interface Account {
+    id: number;
+    name: string;
+    email: string;
+}
+
+/** An office on the Roles page. Roles come from migrations and seeders, never from the page. */
+export interface Office {
+    name: string;
+    label: string;
+    /** Why holders cannot be changed here (e.g. event admins), or null. */
+    appointedElsewhere: string | null;
+    holders: Account[];
+}

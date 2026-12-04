@@ -47,4 +47,24 @@ final class IAMException extends ClientAwareException
     {
         return self::onField('email', "No account with the email {$email}.");
     }
+
+    public static function onlySuperAdmin(): self
+    {
+        return self::forbidden('Only a super admin can give people roles.');
+    }
+
+    public static function roleNotFound(): self
+    {
+        return self::notFound('No such role.');
+    }
+
+    public static function roleAppointedElsewhere(string $reason): self
+    {
+        return new self($reason);
+    }
+
+    public static function accountNotFound(): self
+    {
+        return self::onField('user_id', 'No account found. The person must sign up on the website first.');
+    }
 }
