@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\IO\Http\Controllers\EventController;
 use App\Fundraising\IO\Http\Controllers\SupporterController;
 use App\Membership\IO\Http\Controllers\ApplicantController;
 use App\Membership\IO\Http\Controllers\MemberController;
@@ -60,6 +61,25 @@ Route::middleware(['auth', 'role:super-admin|treasurer'])
         Route::put('plans/{category}', [MembershipPlanController::class, 'update'])->name('plans.update');
         Route::get('payments', [MembershipPaymentController::class, 'index'])->name('payments.index');
         Route::post('payments/{member}', [MembershipPaymentController::class, 'store'])->name('payments.store');
+    });
+
+// Which events an event admin sees is decided by Events\UseCases\EventAccess, not here.
+Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
+    ->prefix('admin/events')
+    ->name('admin.events.')
+    ->controller(EventController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::post('sales/{sale}/void', 'void')->name('sales.void');
+        Route::get('{event}', 'show')->name('show');
+        Route::put('{event}', 'update')->name('update');
+        Route::post('{event}/open', 'open')->name('open');
+        Route::post('{event}/close', 'close')->name('close');
+        Route::put('{event}/admins', 'admins')->name('admins');
+        Route::post('{event}/ticket-types', 'addType')->name('ticket-types.store');
+        Route::put('{event}/ticket-types/{type}', 'updateType')->name('ticket-types.update');
+        Route::post('{event}/sales', 'sell')->name('sales.store');
     });
 
 // The earlier address, kept so bookmarks still work.

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Foundation\IO\Providers;
 
+use App\Events\Entities\Models\Event;
+use App\Events\Entities\Models\Ticket;
+use App\Events\Entities\Models\TicketSale;
+use App\Events\Entities\Models\TicketType;
 use App\Foundation\IO\Storage\PublicDiskImageStore;
 use App\Foundation\UseCases\Contracts\ImageStore;
 use App\Fundraising\Entities\Models\Contribution;
@@ -32,6 +36,10 @@ class AppServiceProvider extends ServiceProvider
         'contribution' => Contribution::class,
         'fundraising_event' => FundraisingEvent::class,
         'content_entry' => ContentEntry::class,
+        'event' => Event::class,
+        'ticket_type' => TicketType::class,
+        'ticket_sale' => TicketSale::class,
+        'ticket' => Ticket::class,
     ];
 
     /** Use-case contracts and the adapters that implement them. */

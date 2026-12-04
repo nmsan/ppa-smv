@@ -1,0 +1,92 @@
+export type EventStatus = 'draft' | 'on_sale' | 'closed';
+
+export interface EventRow {
+    id: string;
+    name: string;
+    venue: string | null;
+    starts_at: string;
+    status: EventStatus;
+    capacity: number | null;
+    people_sold: number;
+    income_cents: number;
+}
+
+export interface EventDetails {
+    id: string;
+    name: string;
+    venue: string | null;
+    starts_at: string;
+    description: string | null;
+    status: EventStatus;
+    sales_close_at: string | null;
+    capacity: number | null;
+}
+
+export interface TicketTypeRow {
+    id: string;
+    name: string;
+    price_cents: number;
+    people: number;
+    quantity: number | null;
+    members_only: boolean;
+    on_sale: boolean;
+    colour: string | null;
+    units_sold: number;
+    units_left: number | null;
+    people_sold: number;
+    income_cents: number;
+}
+
+export interface SaleTicket {
+    id: string;
+    number: string;
+    type: string;
+    place: number;
+    of: number;
+    cancelled: boolean;
+    admitted: boolean;
+}
+
+export interface SaleRow {
+    id: string;
+    buyer_name: string;
+    buyer_phone: string | null;
+    buyer_email: string | null;
+    member_number: string | null;
+    payment_method: 'cash' | 'bank_transfer' | 'other';
+    reference: string | null;
+    note: string | null;
+    total_cents: number;
+    sold_at: string;
+    sold_by: string | null;
+    voided: boolean;
+    void_reason: string | null;
+    tickets: SaleTicket[];
+}
+
+export const statusLabel: Record<EventStatus, string> = {
+    draft: 'Draft',
+    on_sale: 'On sale',
+    closed: 'Sales closed',
+};
+
+export const paymentLabel: Record<SaleRow['payment_method'], string> = {
+    cash: 'Cash',
+    bank_transfer: 'Bank transfer',
+    other: 'Other',
+};
+
+/** "2027-03-15 19:00" → "Mon 15 Mar 2027, 7:00 pm" */
+export function formatWhen(value: string | null) {
+    if (!value) return '–';
+    const d = new Date(value.replace(' ', 'T'));
+    return d.toLocaleString('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+    });
+}

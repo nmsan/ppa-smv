@@ -17,6 +17,9 @@
         <testsuite name="Fundraising">
             <directory>app/Fundraising/Tests</directory>
         </testsuite>
+        <testsuite name="Events">
+            <directory>app/Events/Tests</directory>
+        </testsuite>
         <testsuite name="Website">
             <directory>app/Website/Tests</directory>
         </testsuite>

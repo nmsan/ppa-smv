@@ -15,11 +15,15 @@ default:
         - App\Membership\Testing\Behat\MembershipContext
         - App\Fundraising\Testing\Behat\FundraisingContext
         - App\Website\Testing\Behat\WebsiteContext
+        - App\Events\Testing\Behat\EventsContext
     membership:
       paths: ['%paths.base%/app/Membership/Tests/Features']
       contexts: *contexts
     fundraising:
       paths: ['%paths.base%/app/Fundraising/Tests/Features']
+      contexts: *contexts
+    events:
+      paths: ['%paths.base%/app/Events/Tests/Features']
       contexts: *contexts
     website:
       paths: ['%paths.base%/app/Website/Tests/Features']

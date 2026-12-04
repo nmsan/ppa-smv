@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Events\Testing\Behat;
+
+use App\Events\Entities\EventStatus;
+use App\Events\Entities\Models\Event;
+use App\Events\Entities\Models\TicketSale;
+use App\Events\Entities\Models\TicketType;
+use App\Events\Entities\PaymentMethod;
+use App\Foundation\Entities\Money;
+use App\Foundation\Testing\Behat\ModuleContext;
+use App\IAM\Entities\Models\User;
+use App\IAM\Entities\Role;
+use Behat\Gherkin\Node\TableNode;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
+
+/**
+ * Events, ticket types and sales as they already are when a scenario starts.
+ * Ids are remembered by the first word of the name, in lower case:
+ * {event.dinner}, {type.couple}, {sale.ruwan} (the buyer).
+ */
+final class EventsContext extends ModuleContext
+{
+    /**
+     * Columns: name, starts (date and time), venue, status (draft/on_sale/closed),
+     * capacity, admins (login emails, comma separated). Only name is required.
+     *
+     * @Given the following events exist:
+     */
+    public function theFollowingEventsExist(TableNode $events): void
+    {
+        foreach ($events->getHash() as $row) {
+            $capacity = $this->blankToNull($row['capacity'] ?? null);
+            $event = Event::plan(
+                $row['name'],
+                CarbonImmutable::parse($this->blankToNull($row['starts'] ?? null) ?? '2027-03-15 19:00'),
+                $this->blankToNull($row['venue'] ?? null),
+                null,
+                null,
+                $capacity === null ? null : (int) $capacity,
+                $this->creator(),
+            );
+            $event->status = EventStatus::from($this->blankToNull($row['status'] ?? null) ?? 'draft');
+            $event->save();
+
+            foreach ($this->listOf($row['admins'] ?? '') as $email) {
+                $admin = User::query()->where('email', $email)->firstOrFail();
+                $event->admins()->attach($admin->id);
+                $admin->assignRole(Role::EventAdmin->value);
+            }
+
+            $this->pages->remember('event.'.$this->key($row['name']), $event->id);
+        }
+    }
+
+    /**
+     * Columns: name, price (rupees), people, quantity, members only (yes), on sale (no).
+     *
+     * @Given the event :event has these ticket types:
+     */
+    public function theEventHasTheseTicketTypes(string $event, TableNode $types): void
+    {
+        $event = $this->event($event);
+        foreach ($types->getHash() as $row) {
+            $quantity = $this->blankToNull($row['quantity'] ?? null);
+            $type = TicketType::define(
+                $event,
+                $row['name'],
+                Money::fromCents((int) round((float) str_replace(',', '', $row['price']) * 100)),
+                (int) ($this->blankToNull($row['people'] ?? null) ?? 1),
+                $quantity === null ? null : (int) $quantity,
+                ($row['members only'] ?? '') === 'yes',
+            );
+            $type->on_sale = ($row['on sale'] ?? 'yes') !== 'no';
+            $type->save();
+
+            $this->pages->remember('type.'.$this->key($row['name']), $type->id);
+        }
+    }
+
+    /** @Given the event :event has a capacity of :capacity */
+    public function theEventHasACapacityOf(string $event, int $capacity): void
+    {
+        $this->event($event)->forceFill(['capacity' => $capacity])->save();
+    }
+
+    /** @Given the event :event stops selling on :moment */
+    public function theEventStopsSellingOn(string $event, string $moment): void
+    {
+        $this->event($event)->forceFill(['sales_close_at' => CarbonImmutable::parse($moment)])->save();
+    }
+
+    /**
+     * Each row is one sale of one ticket type, paid in cash. Columns: buyer,
+     * type (a ticket type's name), quantity (units), voided (a reason).
+     *
+     * @Given the following ticket sales exist for :event:
+     */
+    public function theFollowingTicketSalesExist(string $event, TableNode $sales): void
+    {
+        $event = $this->event($event);
+        foreach ($sales->getHash() as $row) {
+            $type = $event->ticketTypes()->where('name', $row['type'])->firstOrFail();
+            $sale = TicketSale::record($event, $row['buyer'], '0770000000', null, null, PaymentMethod::Cash, null, null,
+                [[$type, (int) ($this->blankToNull($row['quantity'] ?? null) ?? 1)]], $this->creator());
+            $sale->save();
+            $sale->issueTickets();
+
+            if ($reason = $this->blankToNull($row['voided'] ?? null)) {
+                $sale->void($reason, $this->creator());
+            }
+
+            $this->pages->remember('sale.'.$this->key($row['buyer']), $sale->id);
+        }
+    }
+
+    private function event(string $name): Event
+    {
+        return Event::query()->where('name', $name)->firstOrFail();
+    }
+
+    private function key(string $name): string
+    {
+        return Str::lower((string) strtok($name, ' '));
+    }
+
+    /** Someone to have recorded the set-up, who is not signed in during the scenario. */
+    private function creator(): User
+    {
+        return User::query()->where('email', 'setup@ppa.test')->first()
+            ?? User::factory()->create(['name' => 'Set-up', 'email' => 'setup@ppa.test']);
+    }
+}
