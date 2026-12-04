@@ -1,7 +1,7 @@
 # PPA platform: guide for AI assistants
 
 Members' platform and public website for the Past Pupils' Association of
-Senanayake Central College, Madampe. Laravel 12 / PHP 8.2+, Inertia 2,
+Senanayake Central College, Madampe. Laravel 12 / PHP 8.4+, Inertia 2,
 React 19 + TypeScript in `resources/js`. Read `ARCHITECTURE.md` first.
 
 ## Commands
