@@ -28,14 +28,14 @@ class TicketShopController extends Controller
         return Inertia::render('public/events', ['events' => $list->execute()]);
     }
 
-    public function show(string $event, GetTicketShopInteractor $shop): Response
+    public function show(Request $request, string $event, GetTicketShopInteractor $shop): Response
     {
-        return Inertia::render('public/buy-tickets', $shop->execute($event));
+        return Inertia::render('public/buy-tickets', $shop->execute($request->user(), $event));
     }
 
     public function order(Request $request, string $event, StartTicketOrderInteractor $start): HttpResponse
     {
-        $redirect = $start->execute($event, StartTicketOrderRequest::validateAndCreate($request->all()));
+        $redirect = $start->execute($request->user(), $event, StartTicketOrderRequest::validateAndCreate($request->all()));
 
         return Inertia::location($redirect->url);
     }

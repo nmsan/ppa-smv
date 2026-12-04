@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { categoryLabel, type MembershipPlan } from '@/types/membership';
 import { useForm, usePage } from '@inertiajs/react';
-import { BadgeCheck, Clock, HandCoins, HandHeart, LoaderCircle, Lock, Search, UserPlus } from 'lucide-react';
+import { BadgeCheck, Clock, HandCoins, HandHeart, LoaderCircle, Lock, Search, Ticket, UserPlus } from 'lucide-react';
 import { type ComponentProps, type FormEventHandler, useState } from 'react';
 
 interface Membership {
@@ -380,14 +380,79 @@ function GivingCard({ giving }: { giving: Giving }) {
     );
 }
 
+interface MyEvent {
+    id: string;
+    name: string;
+    venue: string | null;
+    starts_at: string;
+    upcoming: boolean;
+    tickets: { number: string; type: string; place: number; of: number; holder: string; status: 'valid' | 'admitted' | 'cancelled'; url: string }[];
+}
+
+const whenLabel = (value: string) =>
+    new Date(value.replace(' ', 'T')).toLocaleString('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+
+/** The member's tickets by event, each ticket a link to open, save or forward to its guest. */
+function MyTickets({ events }: { events: MyEvent[] }) {
+    if (events.length === 0) return null;
+
+    return (
+        <AccountCard className="space-y-5">
+            <div className="flex items-center gap-2">
+                <Ticket className="text-maroon-700 size-5" />
+                <h2 className="text-lg font-semibold">My tickets</h2>
+            </div>
+            {events.map((e) => (
+                <section key={e.id} className={cn('space-y-2', !e.upcoming && 'opacity-70')}>
+                    <div>
+                        <p className="font-semibold">{e.name}</p>
+                        <p className="text-muted-foreground text-sm">
+                            {whenLabel(e.starts_at)}
+                            {e.venue && ` · ${e.venue}`}
+                            {!e.upcoming && ' · past'}
+                        </p>
+                    </div>
+                    <ul className="divide-y rounded-lg border">
+                        {e.tickets.map((t) => (
+                            <li key={t.number} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                                <span>
+                                    <span className="font-mono font-semibold">{t.number}</span> · {t.type}
+                                    {t.of > 1 && ` ${t.place} of ${t.of}`} · {t.holder}
+                                    {t.status === 'admitted' && <span className="text-muted-foreground"> · used</span>}
+                                    {t.status === 'cancelled' && <span className="text-red-700"> · cancelled</span>}
+                                </span>
+                                {e.upcoming && t.status === 'valid' && (
+                                    <a href={t.url} className="text-maroon-700 font-semibold hover:underline">
+                                        Open ticket
+                                    </a>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ))}
+            <p className="text-muted-foreground text-xs">Forward each guest their own ticket link. Anyone with a link can use that ticket.</p>
+        </AccountCard>
+    );
+}
+
 export default function MyMembership({
     membership,
     giving,
     plans,
+    events,
 }: {
     membership: Membership | null;
     giving: Giving | null;
     plans: MembershipPlan[];
+    events: MyEvent[];
 }) {
     const subtitle = !membership
         ? 'Join the association, or link your existing membership.'
@@ -402,6 +467,7 @@ export default function MyMembership({
             <div className="space-y-6">
                 <FlashMessage />
                 {giving && <GivingCard giving={giving} />}
+                <MyTickets events={events} />
                 {membership ? <Details m={membership} /> : <Join plans={plans} />}
             </div>
         </AccountLayout>

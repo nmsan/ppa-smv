@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Events\UseCases\Concerns;
 
 use App\Events\UseCases\Exceptions\EventsException;
+use App\IAM\Entities\Models\User;
 use App\Membership\Entities\MembershipNumber;
 use App\Membership\Entities\Models\Member;
 use App\Membership\UseCases\Exceptions\MembershipException;
@@ -22,5 +23,11 @@ trait FindsCurrentMember
 
         return Member::query()->current()->where('membership_number', $number->value)->first()
             ?? throw EventsException::noMemberWithNumber($number->value);
+    }
+
+    /** The signed-in person's own membership, if it is in good standing. */
+    private function signedInMember(?User $user): ?Member
+    {
+        return $user === null ? null : Member::query()->current()->where('user_id', $user->id)->first();
     }
 }

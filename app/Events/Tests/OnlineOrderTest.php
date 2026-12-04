@@ -50,7 +50,7 @@ final class OnlineOrderTest extends TestCase
     /** @return array<string, string> what the fake gateway sends back */
     private function orderAndPay(PaymentOutcome $outcome = PaymentOutcome::Paid): array
     {
-        $redirect = app(StartTicketOrderInteractor::class)->execute($this->event->id, StartTicketOrderRequest::from([
+        $redirect = app(StartTicketOrderInteractor::class)->execute(null, $this->event->id, StartTicketOrderRequest::from([
             'buyer_name' => 'Ruwan Dias',
             'buyer_email' => 'ruwan@example.test',
             'lines' => [['ticket_type_id' => $this->couple->id, 'quantity' => 1]],

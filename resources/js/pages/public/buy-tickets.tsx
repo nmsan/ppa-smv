@@ -27,15 +27,22 @@ interface Props {
         sales_close_at: string | null;
     };
     ticket_types: ShopType[];
+    /** A signed-in buyer's own details, to save typing; null for visitors. */
+    buyer: { name: string; email: string | null; phone: string | null; membership_number: string | null } | null;
     online: boolean;
     hold_minutes: number;
 }
 
 const field = 'w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm';
 
-export default function BuyTickets({ event, ticket_types, online, hold_minutes }: Props) {
+export default function BuyTickets({ event, ticket_types, buyer, online, hold_minutes }: Props) {
     const [counts, setCounts] = useState<Record<string, number>>({});
-    const form = useForm({ buyer_name: '', buyer_email: '', buyer_phone: '', membership_number: '' });
+    const form = useForm({
+        buyer_name: buyer?.name ?? '',
+        buyer_email: buyer?.email ?? '',
+        buyer_phone: buyer?.phone ?? '',
+        membership_number: buyer?.membership_number ?? '',
+    });
     const chosen = ticket_types.map((t) => ({ type: t, quantity: counts[t.id] ?? 0 })).filter((l) => l.quantity > 0);
     const total = chosen.reduce((sum, l) => sum + l.type.price_cents * l.quantity, 0);
     const needsMember = chosen.some((l) => l.type.members_only);

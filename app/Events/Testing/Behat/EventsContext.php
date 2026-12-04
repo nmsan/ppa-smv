@@ -14,6 +14,7 @@ use App\Foundation\Entities\Money;
 use App\Foundation\Testing\Behat\ModuleContext;
 use App\IAM\Entities\Models\User;
 use App\IAM\Entities\Role;
+use App\Membership\Entities\Models\Member;
 use Behat\Gherkin\Node\TableNode;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Transport\ArrayTransport;
@@ -103,7 +104,8 @@ final class EventsContext extends ModuleContext
 
     /**
      * Each row is one sale of one ticket type, paid in cash. Columns: buyer,
-     * type (a ticket type's name), quantity (units), voided (a reason).
+     * type (a ticket type's name), quantity (units), voided (a reason),
+     * email, member (a membership number).
      *
      * @Given the following ticket sales exist for :event:
      */
@@ -112,7 +114,9 @@ final class EventsContext extends ModuleContext
         $event = $this->event($event);
         foreach ($sales->getHash() as $row) {
             $type = $event->ticketTypes()->where('name', $row['type'])->firstOrFail();
-            $sale = TicketSale::record($event, $row['buyer'], '0770000000', null, null, PaymentMethod::Cash, null, null,
+            $number = $this->blankToNull($row['member'] ?? null);
+            $member = $number === null ? null : Member::query()->where('membership_number', $number)->firstOrFail();
+            $sale = TicketSale::record($event, $row['buyer'], '0770000000', $this->blankToNull($row['email'] ?? null), $member, PaymentMethod::Cash, null, null,
                 [[$type, (int) ($this->blankToNull($row['quantity'] ?? null) ?? 1)]], $this->creator());
             $sale->save();
             foreach ($sale->issueTickets() as $i => $ticket) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Membership\IO\Http\Controllers;
 
+use App\Events\UseCases\ListMemberTicketsInteractor;
 use App\Foundation\IO\Http\Controllers\Controller;
 use App\Fundraising\UseCases\GetMemberGivingInteractor;
 use App\Membership\UseCases\ClaimRegisterRecordInteractor;
@@ -22,7 +23,7 @@ use Inertia\Response;
 /** "My membership": join, check approval, or keep your details up to date. One page for every stage. */
 class MyMembershipController extends Controller
 {
-    public function show(Request $request, GetMyMembershipInteractor $getMyMembership, GetMemberGivingInteractor $giving, ListMembershipPlansInteractor $plans): Response
+    public function show(Request $request, GetMyMembershipInteractor $getMyMembership, GetMemberGivingInteractor $giving, ListMembershipPlansInteractor $plans, ListMemberTicketsInteractor $tickets): Response
     {
         $membership = $getMyMembership->execute($request->user());
 
@@ -30,6 +31,8 @@ class MyMembershipController extends Controller
             'membership' => $membership,
             // What they have given, once the treasurer links their supporter account to their membership.
             'giving' => $membership ? $giving->execute($membership->id) : null,
+            // Tickets they bought, by event, to open or share before the day.
+            'events' => $membership ? $tickets->execute($membership->id) : [],
             // The plans someone can ask for, with today's fee.
             'plans' => $plans->execute(),
         ]);

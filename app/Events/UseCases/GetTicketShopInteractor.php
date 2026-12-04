@@ -7,18 +7,25 @@ namespace App\Events\UseCases;
 use App\Events\Entities\EventStatus;
 use App\Events\Entities\Models\Event;
 use App\Events\Entities\Models\TicketType;
+use App\Events\UseCases\Concerns\FindsCurrentMember;
 use App\Events\UseCases\Exceptions\EventsException;
 use App\Foundation\UseCases\Contracts\PaymentGateway;
+use App\IAM\Entities\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 
-/** The public page to buy an event's tickets. Draft events have none. */
+/**
+ * The public page to buy an event's tickets. Draft events have none. A
+ * signed-in buyer's details are filled in for them.
+ */
 final readonly class GetTicketShopInteractor
 {
+    use FindsCurrentMember;
+
     public function __construct(private TicketAvailability $availability, private PaymentGateway $gateway) {}
 
     /** @return array<string, mixed> */
-    public function execute(string $eventId): array
+    public function execute(?User $user, string $eventId): array
     {
         $event = Event::query()->find($eventId);
         if ($event === null || $event->status === EventStatus::Draft) {
@@ -59,8 +66,25 @@ final readonly class GetTicketShopInteractor
                     'available' => $available,
                 ];
             })->values()->all(),
+            'buyer' => $this->buyer($user),
             'online' => $this->gateway->enabled(),
             'hold_minutes' => (int) config('payments.hold_minutes'),
+        ];
+    }
+
+    /** @return ?array{name: string, email: ?string, phone: ?string, membership_number: ?string} */
+    private function buyer(?User $user): ?array
+    {
+        if ($user === null) {
+            return null;
+        }
+        $member = $this->signedInMember($user);
+
+        return [
+            'name' => $member->full_name ?? $user->name,
+            'email' => $member->email ?? $user->email,
+            'phone' => $member?->phone,
+            'membership_number' => $member?->membership_number,
         ];
     }
 }
