@@ -184,6 +184,21 @@ What the treasurer gets the most out of.
 - Expense categories as an enum to start with (Venue, Food, Sound & lights,
   Decorations, Printing, Prizes, Transport, Other).
 
+**Built (Dec 2026).** As planned, with these choices:
+- Income budget categories: Tickets, Sponsorships, Donations, Other. Only
+  ticket income has an actual figure for now (valid tickets, so voided sales
+  drop out); sponsorships and donations get theirs in phase 5.
+- An expense counts as soon as it is entered; the statement shows how much
+  is not verified yet. An expense the treasurer enters is verified at once.
+- Whoever manages the event can void an unverified expense (to fix their own
+  mistake); a verified one only the treasurer can void. A saved expense can
+  never be edited or deleted, enforced on the model.
+- Expenses can still be entered after the event is held or cancelled (bills
+  come later); the budget is fixed once the event is over.
+- Receipts (photo or PDF, up to 10 MB) are kept on the private disk behind
+  `ReceiptStore` and only downloaded through the app by those who manage the event.
+- "Download statement (PDF)" is left for phase 6 (reports).
+
 ### Phase 5: sponsors and donations, managed from the event (BR-10, BR-11)
 
 Decided 5 Dec 2026: sponsors and donations are linked to the event and can be

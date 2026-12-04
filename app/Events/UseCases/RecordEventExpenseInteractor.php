@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Events\UseCases;
+
+use App\Events\Entities\Models\EventExpense;
+use App\Events\UseCases\Concerns\FindsManagedEvent;
+use App\Events\UseCases\Contracts\ReceiptStore;
+use App\Events\UseCases\Requests\EventExpenseRequest;
+use App\IAM\Entities\Models\User;
+use Carbon\CarbonImmutable;
+
+/**
+ * Records money an event spent, with its receipt. Anyone who manages the
+ * event can, even after it is held or cancelled, because bills arrive after
+ * the day. It counts straight away and waits for the treasurer to verify it.
+ * An expense the treasurer enters is verified as it is entered.
+ */
+final readonly class RecordEventExpenseInteractor
+{
+    use FindsManagedEvent;
+
+    public function __construct(private EventAccess $access, private ReceiptStore $receipts) {}
+
+    public function execute(User $user, string $eventId, EventExpenseRequest $request): EventExpense
+    {
+        $event = $this->managedEvent($user, $eventId);
+        $now = CarbonImmutable::now();
+
+        $expense = new EventExpense([
+            'event_id' => $event->id,
+            'category' => $request->category,
+            'payee' => $request->payee,
+            'description' => $request->description,
+            'amount_cents' => $request->amount()->cents,
+            'spent_on' => $request->spentOn(),
+            'receipt_path' => $request->receipt === null ? null : $this->receipts->store($request->receipt, 'receipts/'.$event->id),
+            'entered_by' => $user->id,
+        ]);
+        if ($this->access->canVerifyExpenses($user)) {
+            $expense->verify($user, $now);
+        }
+        $expense->save();
+
+        return $expense;
+    }
+}

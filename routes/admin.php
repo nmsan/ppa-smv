@@ -2,6 +2,7 @@
 
 use App\Events\IO\Http\Controllers\EventCommitteeController;
 use App\Events\IO\Http\Controllers\EventController;
+use App\Events\IO\Http\Controllers\EventMoneyController;
 use App\Events\IO\Http\Controllers\EventTaskController;
 use App\Fundraising\IO\Http\Controllers\SupporterController;
 use App\IAM\IO\Http\Controllers\RoleController;
@@ -97,7 +98,7 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
         Route::post('{event}/sales', 'sell')->name('sales.store');
     });
 
-// An event's committee and its tasks. Same people as above: EventAccess::canManage decides per event.
+// An event's committee, its tasks and its money. Same people as above: EventAccess::canManage decides per event.
 Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
     ->prefix('admin/events/{event}')
     ->name('admin.events.')
@@ -115,6 +116,16 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
             Route::put('tasks/{task}/assignee', 'assign')->name('tasks.assign');
             Route::put('tasks/{task}/status', 'status')->name('tasks.status');
             Route::delete('tasks/{task}', 'destroy')->name('tasks.destroy');
+        });
+        Route::controller(EventMoneyController::class)->group(function () {
+            Route::get('money', 'index')->name('money');
+            Route::post('budget', 'addBudgetLine')->name('budget.store');
+            Route::put('budget/{line}', 'updateBudgetLine')->name('budget.update');
+            Route::delete('budget/{line}', 'deleteBudgetLine')->name('budget.destroy');
+            Route::post('expenses', 'recordExpense')->name('expenses.store');
+            Route::post('expenses/{expense}/verify', 'verifyExpense')->name('expenses.verify');
+            Route::post('expenses/{expense}/void', 'voidExpense')->name('expenses.void');
+            Route::get('expenses/{expense}/receipt', 'receipt')->name('expenses.receipt');
         });
     });
 

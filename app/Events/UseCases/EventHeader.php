@@ -53,6 +53,9 @@ final readonly class EventHeader
                 'sell' => $event->status === EventStatus::OnSale,
                 // The committee and its tasks: kept as a record once the event is over.
                 'organise' => ! $over,
+                // The budget is a plan, so it stops changing once the event is over; bills still arrive after.
+                'plan_budget' => ! $over,
+                'verify_expenses' => $this->access->canVerifyExpenses($user),
             ],
         ];
     }

@@ -296,6 +296,18 @@ class Event extends Model
         return $this->hasMany(EventCommitteeMember::class);
     }
 
+    /** @return HasMany<EventBudgetLine, $this> */
+    public function budgetLines(): HasMany
+    {
+        return $this->hasMany(EventBudgetLine::class);
+    }
+
+    /** @return HasMany<EventExpense, $this> */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(EventExpense::class);
+    }
+
     /** @return HasMany<EventTask, $this> */
     public function tasks(): HasMany
     {

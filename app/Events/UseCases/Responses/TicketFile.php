@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events\UseCases\Responses;
 
-/** A ticket picture or PDF, ready to download. */
+/** A file ready to download: a ticket picture or PDF, or an expense receipt. */
 final readonly class TicketFile
 {
     public function __construct(

@@ -46,6 +46,10 @@ export interface EventCan {
     sell: boolean;
     /** Change the committee and its tasks; false once the event is over. */
     organise: boolean;
+    /** Change the budget; false once the event is over. */
+    plan_budget: boolean;
+    /** The treasurer's check of each expense. */
+    verify_expenses: boolean;
 }
 
 export interface CommitteeRow {

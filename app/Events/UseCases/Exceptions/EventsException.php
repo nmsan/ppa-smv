@@ -312,4 +312,54 @@ final class EventsException extends ClientAwareException
     {
         return self::onField('title', 'Say what needs doing.');
     }
+
+    public static function expenseNeedsPayee(): self
+    {
+        return self::onField('payee', 'Say who was paid.');
+    }
+
+    public static function expenseNeedsAmount(): self
+    {
+        return self::onField('amount', 'Give the amount paid.');
+    }
+
+    public static function expenseIsFixed(): self
+    {
+        return new self('A saved expense cannot be changed. Void it with a reason and enter it again.');
+    }
+
+    public static function expenseNotFound(): self
+    {
+        return self::notFound('Expense not found.');
+    }
+
+    public static function expenseVoided(): self
+    {
+        return new self('This expense was voided.');
+    }
+
+    public static function onlyTreasurerVerifies(): self
+    {
+        return self::forbidden('Only the treasurer can verify expenses.');
+    }
+
+    public static function onlyTreasurerVoidsVerified(): self
+    {
+        return self::forbidden('This expense is verified, so only the treasurer can void it.');
+    }
+
+    public static function budgetLineNotFound(): self
+    {
+        return self::notFound('Budget line not found.');
+    }
+
+    public static function noReceipt(): self
+    {
+        return self::notFound('No receipt was attached to this expense.');
+    }
+
+    public static function expenseVoidNeedsReason(): self
+    {
+        return self::onField('reason', 'Say why this expense is voided.');
+    }
 }

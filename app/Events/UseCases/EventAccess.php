@@ -67,6 +67,12 @@ final class EventAccess
         return $this->seesAllEvents($user);
     }
 
+    /** Verifying expenses is the treasurer's check on the money spent (BR-010). */
+    public function canVerifyExpenses(User $user): bool
+    {
+        return $this->seesAllEvents($user);
+    }
+
     /** @return Builder<Event> */
     public function eventsShownTo(User $user): Builder
     {

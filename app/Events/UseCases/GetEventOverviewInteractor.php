@@ -103,6 +103,14 @@ final readonly class GetEventOverviewInteractor
                 'detail' => 'Past their date and not done. Check in with the people doing them.', 'tab' => 'tasks'];
         }
 
+        if ($can['verify_expenses']) {
+            $toVerify = $event->expenses()->counting()->whereNull('verified_at')->count();
+            if ($toVerify > 0) {
+                $needs[] = ['key' => 'verify_expenses', 'title' => $toVerify.' '.($toVerify === 1 ? 'expense' : 'expenses').' to verify',
+                    'detail' => 'Check each against its receipt.', 'tab' => 'money'];
+            }
+        }
+
         if ($can['mark_held']) {
             $needs[] = ['key' => 'held', 'title' => 'Mark the event as held', 'detail' => 'It has started. Marking it held keeps its records as they are.', 'tab' => null];
         }

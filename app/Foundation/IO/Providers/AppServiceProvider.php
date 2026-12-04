@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Foundation\IO\Providers;
 
 use App\Events\Entities\Models\Event;
+use App\Events\Entities\Models\EventBudgetLine;
 use App\Events\Entities\Models\EventCommitteeMember;
+use App\Events\Entities\Models\EventExpense;
 use App\Events\Entities\Models\EventTask;
 use App\Events\Entities\Models\Ticket;
 use App\Events\Entities\Models\TicketOrder;
@@ -13,8 +15,10 @@ use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\Models\TicketType;
 use App\Events\IO\Mail\LaravelEventNotifier;
 use App\Events\IO\Mail\LaravelTicketMailer;
+use App\Events\IO\Storage\PrivateDiskReceiptStore;
 use App\Events\IO\Tickets\DrawnTicketRenderer;
 use App\Events\UseCases\Contracts\EventNotifier;
+use App\Events\UseCases\Contracts\ReceiptStore;
 use App\Events\UseCases\Contracts\TicketMailer;
 use App\Events\UseCases\Contracts\TicketRenderer;
 use App\Foundation\IO\Payments\DisabledPaymentGateway;
@@ -55,6 +59,8 @@ class AppServiceProvider extends ServiceProvider
         'ticket_order' => TicketOrder::class,
         'event_committee_member' => EventCommitteeMember::class,
         'event_task' => EventTask::class,
+        'event_budget_line' => EventBudgetLine::class,
+        'event_expense' => EventExpense::class,
     ];
 
     /** Use-case contracts and the adapters that implement them. */
@@ -64,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
         TicketRenderer::class => DrawnTicketRenderer::class,
         TicketMailer::class => LaravelTicketMailer::class,
         EventNotifier::class => LaravelEventNotifier::class,
+        ReceiptStore::class => PrivateDiskReceiptStore::class,
     ];
 
     public function register(): void
