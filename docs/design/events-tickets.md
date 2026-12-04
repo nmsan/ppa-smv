@@ -138,7 +138,15 @@ follows the batch representative pattern: **a role plus a scope.**
 Committee members are not in the admin portal, so the scanner is a standalone
 page outside `/admin`: `GET /events/{event}/gate`, for super-admin, treasurer,
 committee-member and that event's admins. It opens only while the event is
-`on_sale` or `closed`, and only on the day of the event (to be confirmed).
+`on_sale` or `closed`, from the start of the event's day until noon the next
+day (`Event::gateIsOpen`), so a dance that runs past midnight keeps its gate.
+This window was chosen while building; the committee is still to confirm it.
+
+The scanner reads QR codes with the phone's back camera (`jsqr`, in the
+browser) and posts each code to `POST /events/{event}/gate/admit`. A guest
+without a phone is found by ticket number, name or phone; phones are
+searched but never shown. The admin event page links to the scanner, to
+share with the committee at the entrance.
 
 ## Rules (each gets a Behat scenario)
 

@@ -167,4 +167,39 @@ final class EventsException extends ClientAwareException
     {
         return new self('The email could not be sent. Try again later, or share the tickets on WhatsApp.');
     }
+
+    public static function cannotWorkGate(): self
+    {
+        return self::forbidden('You cannot work the gate of this event.');
+    }
+
+    public static function gateNotOpenYet(string $day): self
+    {
+        return new self("The gate opens on {$day}.");
+    }
+
+    public static function gateClosed(): self
+    {
+        return new self('The gate for this event has closed.');
+    }
+
+    public static function notATicket(): self
+    {
+        return new self('This is not one of our tickets.');
+    }
+
+    public static function wrongEvent(string $event): self
+    {
+        return new self("This ticket is for {$event}, not this event.");
+    }
+
+    public static function ticketCancelled(string $number): self
+    {
+        return new self("{$number} was cancelled. It does not let anyone in.");
+    }
+
+    public static function alreadyAdmitted(string $number, string $at, string $by): self
+    {
+        return new self("{$number} was already admitted at {$at} by {$by}.");
+    }
 }

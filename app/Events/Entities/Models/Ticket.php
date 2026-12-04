@@ -6,6 +6,7 @@ namespace App\Events\Entities\Models;
 
 use App\Events\UseCases\Exceptions\EventsException;
 use App\Foundation\Entities\Money;
+use App\IAM\Entities\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -32,6 +33,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property ?string $holder_name
  * @property ?CarbonImmutable $cancelled_at
  * @property ?CarbonImmutable $admitted_at
+ * @property ?int $admitted_by
  */
 class Ticket extends Model
 {
@@ -87,6 +89,20 @@ class Ticket extends Model
         $this->cancelled_at ??= CarbonImmutable::now();
     }
 
+    /** Lets its holder in, once. A second scan is refused with when and by whom, to catch a copied ticket. */
+    public function admit(User $by): void
+    {
+        if ($this->isCancelled()) {
+            throw EventsException::ticketCancelled($this->label());
+        }
+        if ($this->admitted_at !== null) {
+            throw EventsException::alreadyAdmitted($this->label(), $this->admitted_at->format('g:i a'), $this->admitter?->name ?? 'someone');
+        }
+
+        $this->admitted_at = CarbonImmutable::now();
+        $this->admitted_by = $by->id;
+    }
+
     public function isCancelled(): bool
     {
         return $this->cancelled_at !== null;
@@ -124,6 +140,12 @@ class Ticket extends Model
     public function sale(): BelongsTo
     {
         return $this->belongsTo(TicketSale::class, 'sale_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function admitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'admitted_by');
     }
 
     /** @return BelongsTo<TicketType, $this> */

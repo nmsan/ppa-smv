@@ -15,7 +15,7 @@ import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type EventDetails, type SaleRow, type TicketTypeRow, formatWhen, paymentLabel, statusLabel, whatsAppLink } from '@/types/events';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Ban, FileText, ImagePlus, LoaderCircle, Mail, MessageCircle, Pencil, Plus, Ticket, Trash2, X } from 'lucide-react';
+import { Ban, FileText, ImagePlus, LoaderCircle, Mail, MessageCircle, Pencil, Plus, ScanLine, Ticket, Trash2, X } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 interface Props {
@@ -534,6 +534,18 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                             <Button variant="outline" asChild>
                                 <a href={public_url} target="_blank" rel="noreferrer">
                                     Public ticket page
+                                </a>
+                            </Button>
+                        )}
+                        {event.status !== 'draft' && (
+                            <Button variant="outline" asChild>
+                                <a
+                                    href={route('events.gate', event.id)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    title="Share this link with the committee members at the entrance"
+                                >
+                                    <ScanLine className="size-4" /> Gate scanner
                                 </a>
                             </Button>
                         )}

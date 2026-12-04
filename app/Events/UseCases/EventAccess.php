@@ -43,6 +43,12 @@ final class EventAccess
         return $user->holds(Role::EventAdmin) && $event->admins()->whereKey($user->id)->exists();
     }
 
+    /** Scanning tickets at the entrance: the committee helps at every event, besides those who manage it. */
+    public function canWorkGate(User $user, Event $event): bool
+    {
+        return $user->holds(Role::CommitteeMember) || $this->canManage($user, $event);
+    }
+
     /** Voiding moves money, so it stays with the treasurer, as with contributions. */
     public function canVoidSales(User $user): bool
     {

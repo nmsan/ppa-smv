@@ -126,6 +126,41 @@ class Event extends Model
         }
     }
 
+    /**
+     * People are let in only from the start of the event's day until noon the
+     * next day, so a ticket cannot be used early and a dance that runs past
+     * midnight still has its gate. A draft event never opens.
+     */
+    public function gateIsOpen(DateTimeInterface $now): bool
+    {
+        return $this->status !== EventStatus::Draft
+            && $now >= $this->gateOpensAt()
+            && $now < $this->gateClosesAt();
+    }
+
+    public function ensureGateOpen(DateTimeInterface $now): void
+    {
+        if ($this->status === EventStatus::Draft) {
+            throw EventsException::eventNotFound();
+        }
+        if ($now < $this->gateOpensAt()) {
+            throw EventsException::gateNotOpenYet($this->gateOpensAt()->format('l j F'));
+        }
+        if ($now >= $this->gateClosesAt()) {
+            throw EventsException::gateClosed();
+        }
+    }
+
+    public function gateOpensAt(): CarbonImmutable
+    {
+        return $this->starts_at->startOfDay();
+    }
+
+    public function gateClosesAt(): CarbonImmutable
+    {
+        return $this->starts_at->startOfDay()->addDay()->setTime(12, 0);
+    }
+
     /** Puts new artwork on the tickets (null for the plain design). Returns the file it replaces, to delete. */
     public function useArtwork(?string $path): ?string
     {
