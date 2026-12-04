@@ -23,8 +23,7 @@ final readonly class DownloadSaleTicketsInteractor
         }
 
         $cards = $sale->tickets()->orderBy('number')->get()->map(fn ($t) => $this->cards->for($t))->values()->all();
-        $name = trim((string) preg_replace('/[^\pL\pN ,.()-]+/u', '', "{$sale->event->name} - {$sale->buyer_name}"));
 
-        return new TicketFile("{$name}.pdf", 'application/pdf', $this->renderer->pdf($cards));
+        return new TicketFile(TicketEmails::pdfName($sale), 'application/pdf', $this->renderer->pdf($cards));
     }
 }

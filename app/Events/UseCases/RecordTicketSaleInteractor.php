@@ -15,17 +15,18 @@ use Illuminate\Support\Facades\DB;
 /**
  * Records one buyer's payment and issues their tickets. The event row is locked
  * for the whole sale, so two sellers cannot both sell the last places and
- * ticket numbers never clash.
+ * ticket numbers never clash. The tickets are emailed once the sale is saved,
+ * when the buyer gave an email.
  */
 final readonly class RecordTicketSaleInteractor
 {
     use FindsCurrentMember, FindsManagedEvent;
 
-    public function __construct(private EventAccess $access, private TicketAvailability $availability) {}
+    public function __construct(private EventAccess $access, private TicketAvailability $availability, private TicketEmails $emails) {}
 
     public function execute(User $user, string $eventId, RecordTicketSaleRequest $request): TicketSale
     {
-        return DB::transaction(function () use ($user, $eventId, $request): TicketSale {
+        $sale = DB::transaction(function () use ($user, $eventId, $request): TicketSale {
             $event = $this->managedEvent($user, $eventId, lock: true);
             $event->ensureSelling(CarbonImmutable::now());
 
@@ -39,5 +40,11 @@ final readonly class RecordTicketSaleInteractor
 
             return $sale;
         });
+
+        if ($sale->buyer_email !== null) {
+            $this->emails->send($sale, $sale->buyer_email);
+        }
+
+        return $sale;
     }
 }

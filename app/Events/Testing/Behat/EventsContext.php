@@ -15,8 +15,12 @@ use App\IAM\Entities\Models\User;
 use App\IAM\Entities\Role;
 use Behat\Gherkin\Node\TableNode;
 use Carbon\CarbonImmutable;
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Assert;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
 
 /**
  * Events, ticket types and sales as they already are when a scenario starts.
@@ -129,6 +133,49 @@ final class EventsContext extends ModuleContext
         Assert::assertStringStartsWith($type, (string) $response->headers->get('Content-Type'));
         Assert::assertStringContainsString('filename="'.$filename.'"', (string) $response->headers->get('Content-Disposition'));
         Assert::assertNotSame('', $response->getContent());
+    }
+
+    /**
+     * Mail goes to Laravel's array mailer in scenarios, so what was sent can be read back.
+     *
+     * @Then an email with the tickets :numbers should have gone to :address
+     */
+    public function anEmailWithTheTicketsShouldHaveGoneTo(string $numbers, string $address): void
+    {
+        $sent = $this->sentEmails();
+        Assert::assertNotEmpty($sent, 'No email was sent.');
+        $email = end($sent);
+
+        Assert::assertSame([$address], array_map(fn (Address $a) => $a->getAddress(), $email->getTo()));
+        $attachments = $email->getAttachments();
+        Assert::assertCount(1, $attachments, 'The email should carry one PDF.');
+        Assert::assertSame('application/pdf', $attachments[0]->getContentType());
+        foreach ($this->listOf($numbers) as $number) {
+            Assert::assertStringContainsString($number, (string) $email->getHtmlBody());
+        }
+    }
+
+    /** @Then the email should link to :path */
+    public function theEmailShouldLinkTo(string $path): void
+    {
+        $sent = $this->sentEmails();
+        Assert::assertNotEmpty($sent, 'No email was sent.');
+        Assert::assertStringContainsString($path, (string) end($sent)->getHtmlBody());
+    }
+
+    /** @Then no email should have been sent */
+    public function noEmailShouldHaveBeenSent(): void
+    {
+        Assert::assertSame([], $this->sentEmails());
+    }
+
+    /** @return list<Email> */
+    private function sentEmails(): array
+    {
+        $transport = app('mail.manager')->mailer()->getSymfonyTransport();
+        Assert::assertInstanceOf(ArrayTransport::class, $transport);
+
+        return $transport->messages()->map(fn (SentMessage $m) => $m->getOriginalMessage())->values()->all();
     }
 
     private function event(string $name): Event

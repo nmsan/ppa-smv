@@ -152,4 +152,19 @@ final class EventsException extends ClientAwareException
     {
         return self::onField('reason', 'Give a reason for voiding the sale.');
     }
+
+    public static function needsEmail(): self
+    {
+        return self::onField('email', 'Give an email to send the tickets to.');
+    }
+
+    public static function voidedSaleNotSent(): self
+    {
+        return new self('This sale is voided, so its tickets are cancelled.');
+    }
+
+    public static function emailNotSent(): self
+    {
+        return new self('The email could not be sent. Try again later, or share the tickets on WhatsApp.');
+    }
 }

@@ -16,9 +16,11 @@ use App\Events\UseCases\RecordTicketSaleInteractor;
 use App\Events\UseCases\Requests\AppointEventAdminsRequest;
 use App\Events\UseCases\Requests\EventDetailsRequest;
 use App\Events\UseCases\Requests\RecordTicketSaleRequest;
+use App\Events\UseCases\Requests\SendSaleTicketsRequest;
 use App\Events\UseCases\Requests\TicketArtworkRequest;
 use App\Events\UseCases\Requests\TicketTypeRequest;
 use App\Events\UseCases\Requests\VoidTicketSaleRequest;
+use App\Events\UseCases\SendSaleTicketsInteractor;
 use App\Events\UseCases\UpdateEventInteractor;
 use App\Events\UseCases\UpdateTicketTypeInteractor;
 use App\Events\UseCases\UploadTicketArtworkInteractor;
@@ -105,6 +107,13 @@ class EventController extends Controller
         $void->execute($request->user(), $sale, VoidTicketSaleRequest::validateAndCreate($request->all()));
 
         return back()->with('success', 'Sale voided. Its tickets are cancelled.');
+    }
+
+    public function sendTickets(Request $request, string $sale, SendSaleTicketsInteractor $send): RedirectResponse
+    {
+        $to = $send->execute($request->user(), $sale, SendSaleTicketsRequest::validateAndCreate($request->all()));
+
+        return back()->with('success', "Tickets emailed to {$to}.");
     }
 
     public function artwork(Request $request, string $event, UploadTicketArtworkInteractor $upload): RedirectResponse

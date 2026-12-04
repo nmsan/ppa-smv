@@ -80,6 +80,7 @@ final readonly class GetEventInteractor
                 'total_cents' => $s->total_cents,
                 'sold_at' => $s->created_at->format('Y-m-d H:i'),
                 'sold_by' => $s->seller?->name,
+                'tickets_sent_at' => $s->tickets_sent_at?->format('Y-m-d H:i'),
                 'voided' => $s->isVoided(),
                 'void_reason' => $s->void_reason,
                 'tickets' => $tickets->where('sale_id', $s->id)->map(fn (Ticket $t) => [

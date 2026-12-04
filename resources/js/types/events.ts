@@ -62,6 +62,7 @@ export interface SaleRow {
     total_cents: number;
     sold_at: string;
     sold_by: string | null;
+    tickets_sent_at: string | null;
     voided: boolean;
     void_reason: string | null;
     tickets: SaleTicket[];

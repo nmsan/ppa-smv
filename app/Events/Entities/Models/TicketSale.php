@@ -36,13 +36,15 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property ?int $sold_by
  * @property ?CarbonImmutable $voided_at
  * @property ?string $void_reason
+ * @property ?CarbonImmutable $tickets_sent_at
  * @property CarbonImmutable $created_at
  */
 class TicketSale extends Model
 {
     use HasUlids, LogsActivity;
 
-    private const VOID_FIELDS = ['voided_at', 'voided_by', 'void_reason', 'updated_at'];
+    /** What may change after a sale is recorded: voiding it, and noting when its tickets were emailed. */
+    private const CHANGEABLE = ['voided_at', 'voided_by', 'void_reason', 'tickets_sent_at', 'updated_at'];
 
     protected $guarded = [];
 
@@ -55,6 +57,7 @@ class TicketSale extends Model
             'payment_method' => PaymentMethod::class,
             'total_cents' => 'integer',
             'voided_at' => 'immutable_datetime',
+            'tickets_sent_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
         ];
     }
@@ -62,7 +65,7 @@ class TicketSale extends Model
     protected static function booted(): void
     {
         static::updating(function (self $sale): void {
-            if (array_diff(array_keys($sale->getDirty()), self::VOID_FIELDS) !== [] || $sale->getOriginal('voided_at') !== null) {
+            if (array_diff(array_keys($sale->getDirty()), self::CHANGEABLE) !== [] || $sale->getOriginal('voided_at') !== null) {
                 throw EventsException::salesAreFixed();
             }
         });
@@ -157,6 +160,11 @@ class TicketSale extends Model
             $ticket->cancel();
             $ticket->save();
         }
+    }
+
+    public function markTicketsSent(): void
+    {
+        $this->tickets_sent_at = CarbonImmutable::now();
     }
 
     public function isVoided(): bool

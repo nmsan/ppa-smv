@@ -19,18 +19,20 @@ use Illuminate\Support\Facades\DB;
  * Settles an online order from what the gateway sent back. The buyer's return
  * and the gateway's own notice can both arrive, in either order, so settling
  * is done once: a settled order is returned as it is. Tickets are issued only
- * for a verified payment of the full amount.
+ * for a verified payment of the full amount, and emailed with a link back
+ * to the order once it is settled.
  */
 final readonly class ConfirmTicketPaymentInteractor
 {
-    public function __construct(private PaymentGateway $gateway, private TicketAvailability $availability) {}
+    public function __construct(private PaymentGateway $gateway, private TicketAvailability $availability, private TicketEmails $emails) {}
 
     /** @param  array<string, mixed>  $data  what the gateway sent */
     public function execute(array $data): TicketOrder
     {
         $result = $this->gateway->confirm($data);
 
-        return DB::transaction(function () use ($result): TicketOrder {
+        $issued = false;
+        $order = DB::transaction(function () use ($result, &$issued): TicketOrder {
             $order = TicketOrder::query()->lockForUpdate()->find($result->orderId);
             if ($order === null || $order->payment_reference !== $result->reference) {
                 throw PaymentException::unverified();
@@ -66,9 +68,17 @@ final readonly class ConfirmTicketPaymentInteractor
             $sale->issueTickets();
             $order->markPaid($sale);
             $order->save();
+            $issued = true;
 
             return $order;
         });
+
+        // Only the call that issued the tickets emails them, not a repeat of the same result.
+        if ($issued && $order->buyer_email !== null) {
+            $this->emails->send($order->sale, $order->buyer_email, url('/orders/'.$order->code));
+        }
+
+        return $order;
     }
 
     /**

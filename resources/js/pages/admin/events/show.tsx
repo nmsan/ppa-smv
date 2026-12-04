@@ -15,7 +15,7 @@ import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type EventDetails, type SaleRow, type TicketTypeRow, formatWhen, paymentLabel, statusLabel, whatsAppLink } from '@/types/events';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Ban, FileText, ImagePlus, LoaderCircle, MessageCircle, Pencil, Plus, Ticket, Trash2, X } from 'lucide-react';
+import { Ban, FileText, ImagePlus, LoaderCircle, Mail, MessageCircle, Pencil, Plus, Ticket, Trash2, X } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 interface Props {
@@ -397,6 +397,41 @@ function VoidSale({ sale }: { sale: SaleRow }) {
     );
 }
 
+/** Emails a sale's tickets again, to the address it was sold with or a corrected one. */
+function EmailSale({ sale }: { sale: SaleRow }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ email: sale.buyer_email ?? '' });
+
+    return (
+        <>
+            <Button variant="ghost" size="sm" onClick={() => setOpen(true)} aria-label={`Email the tickets to ${sale.buyer_name}`}>
+                <Mail className="size-4" /> Email
+            </Button>
+            <ConfirmDialog
+                open={open}
+                onOpenChange={setOpen}
+                title={`Email the tickets to ${sale.buyer_name}`}
+                description={`All ${sale.tickets.length} ${sale.tickets.length === 1 ? 'ticket' : 'tickets'} as a PDF, with a link to each. A corrected address is used for this email only.`}
+                confirmLabel="Send email"
+                processing={form.processing}
+                onConfirm={() => form.post(route('admin.events.sales.send', sale.id), { preserveScroll: true, onSuccess: () => setOpen(false) })}
+            >
+                <div className="grid gap-2">
+                    <Label htmlFor={`email-${sale.id}`}>Email</Label>
+                    <Input
+                        id={`email-${sale.id}`}
+                        type="email"
+                        value={form.data.email}
+                        onChange={(e) => form.setData('email', e.target.value)}
+                        placeholder="buyer@example.com"
+                    />
+                    <InputError message={form.errors.email ?? (form.errors as Record<string, string>).form} />
+                </div>
+            </ConfirmDialog>
+        </>
+    );
+}
+
 function Admins({ eventId, admins }: { eventId: string; admins: Props['admins'] }) {
     const form = useForm({ email: '' });
     const { errors } = usePage().props as { errors: Record<string, string> };
@@ -656,6 +691,9 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                                                 {formatWhen(s.sold_at)}
                                                 {` · ${s.sold_by ?? 'bought online'}`}
                                             </div>
+                                            {s.tickets_sent_at && (
+                                                <div className="text-muted-foreground">Emailed {formatWhen(s.tickets_sent_at)}</div>
+                                            )}
                                         </td>
                                         <td
                                             className={cn(
@@ -686,6 +724,7 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                                                             <FileText className="size-4" /> PDF
                                                         </a>
                                                     </Button>
+                                                    <EmailSale sale={s} />
                                                     {can.void_sales && <VoidSale sale={s} />}
                                                 </>
                                             )}
