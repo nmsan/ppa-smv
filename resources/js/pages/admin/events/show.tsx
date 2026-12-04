@@ -24,6 +24,7 @@ interface Props {
     summary: { people_sold: number; places_left: number | null; income_cents: number; sales: number; admitted: number };
     sales: SaleRow[];
     admins: { id: number; name: string; email: string }[];
+    public_url: string;
     can: { appoint_admins: boolean; void_sales: boolean };
 }
 
@@ -321,11 +322,13 @@ function SellDialog({ eventId, types, onClose }: { eventId: string; types: Ticke
                                 value={form.data.payment_method}
                                 onChange={(e) => form.setData('payment_method', e.target.value)}
                             >
-                                {Object.entries(paymentLabel).map(([value, label]) => (
-                                    <option key={value} value={value}>
-                                        {label}
-                                    </option>
-                                ))}
+                                {Object.entries(paymentLabel)
+                                    .filter(([value]) => value !== 'online')
+                                    .map(([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    ))}
                             </select>
                         </div>
                         <div className="grid gap-2 sm:col-span-2">
@@ -447,7 +450,7 @@ function Admins({ eventId, admins }: { eventId: string; admins: Props['admins'] 
     );
 }
 
-export default function EventShow({ event, ticket_types, summary, sales, admins, can }: Props) {
+export default function EventShow({ event, ticket_types, summary, sales, admins, public_url, can }: Props) {
     const [editing, setEditing] = useState(false);
     const [typeOpen, setTypeOpen] = useState<TicketTypeRow | 'new' | null>(null);
     const [selling, setSelling] = useState(false);
@@ -490,6 +493,13 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                                 onClick={() => statusForm.post(route('admin.events.open', event.id), { preserveScroll: true })}
                             >
                                 Open sales
+                            </Button>
+                        )}
+                        {event.status !== 'draft' && (
+                            <Button variant="outline" asChild>
+                                <a href={public_url} target="_blank" rel="noreferrer">
+                                    Public ticket page
+                                </a>
                             </Button>
                         )}
                         <Button onClick={() => setSelling(true)} disabled={event.status !== 'on_sale'}>
@@ -644,7 +654,7 @@ export default function EventShow({ event, ticket_types, summary, sales, admins,
                                             {s.reference && <div className="text-muted-foreground">{s.reference}</div>}
                                             <div className="text-muted-foreground">
                                                 {formatWhen(s.sold_at)}
-                                                {s.sold_by && ` · ${s.sold_by}`}
+                                                {` · ${s.sold_by ?? 'bought online'}`}
                                             </div>
                                         </td>
                                         <td

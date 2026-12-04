@@ -31,6 +31,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin-portal' => EnsureAdminPortalAccess::class,
         ]);
 
+        // The payment gateway posts here from its own servers, without a CSRF token; the result is verified instead.
+        $middleware->validateCsrfTokens(except: ['payments/notify']);
+
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

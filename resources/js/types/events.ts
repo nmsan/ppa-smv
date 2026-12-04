@@ -56,7 +56,7 @@ export interface SaleRow {
     buyer_phone: string | null;
     buyer_email: string | null;
     member_number: string | null;
-    payment_method: 'cash' | 'bank_transfer' | 'other';
+    payment_method: 'cash' | 'bank_transfer' | 'other' | 'online';
     reference: string | null;
     note: string | null;
     total_cents: number;
@@ -77,6 +77,7 @@ export const paymentLabel: Record<SaleRow['payment_method'], string> = {
     cash: 'Cash',
     bank_transfer: 'Bank transfer',
     other: 'Other',
+    online: 'Online',
 };
 
 /** "2027-03-15 19:00" → "Mon 15 Mar 2027, 7:00 pm" */

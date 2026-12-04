@@ -36,7 +36,8 @@ final class RecordTicketSaleRequest extends Data
             'buyer_phone' => ['nullable', 'required_without:buyer_email', 'string', 'max:30'],
             'buyer_email' => ['nullable', 'email', 'max:150'],
             'membership_number' => ['nullable', 'string', 'max:20'],
-            'payment_method' => ['required', Rule::enum(PaymentMethod::class)],
+            // Online payments come only from the gateway, never typed in by a seller.
+            'payment_method' => ['required', Rule::enum(PaymentMethod::class)->except([PaymentMethod::Online])],
             'reference' => ['nullable', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:255'],
             'lines' => ['required', 'array', 'min:1', 'max:20'],

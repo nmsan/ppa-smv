@@ -70,7 +70,8 @@ class TicketSale extends Model
     }
 
     /**
-     * The total is worked out from the ticket types' current prices; nobody types it.
+     * The total is worked out from the ticket types' prices; nobody types it.
+     * $soldBy is null for a sale paid online.
      *
      * @param  list<array{TicketType, int}>  $lines  each ticket type with the units bought
      */
@@ -84,7 +85,7 @@ class TicketSale extends Model
         ?string $reference,
         ?string $note,
         array $lines,
-        User $soldBy,
+        ?User $soldBy,
     ): self {
         $blank = fn (?string $v) => $v === null || trim($v) === '' ? null : trim($v);
         $total = Money::zero();
@@ -102,7 +103,7 @@ class TicketSale extends Model
             'reference' => $blank($reference),
             'note' => $blank($note),
             'total_cents' => $total->cents,
-            'sold_by' => $soldBy->id,
+            'sold_by' => $soldBy?->id,
         ]);
         $sale->lines = $lines;
 

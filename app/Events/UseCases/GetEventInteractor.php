@@ -95,6 +95,7 @@ final readonly class GetEventInteractor
             ])->values()->all(),
             'admins' => $event->admins()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
                 ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email])->values()->all(),
+            'public_url' => url('/events/'.$event->id.'/tickets'),
             'can' => [
                 'appoint_admins' => $this->access->canCreateEvents($user),
                 'void_sales' => $this->access->canVoidSales($user),

@@ -6,12 +6,16 @@ namespace App\Foundation\IO\Providers;
 
 use App\Events\Entities\Models\Event;
 use App\Events\Entities\Models\Ticket;
+use App\Events\Entities\Models\TicketOrder;
 use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\Models\TicketType;
 use App\Events\IO\Tickets\DrawnTicketRenderer;
 use App\Events\UseCases\Contracts\TicketRenderer;
+use App\Foundation\IO\Payments\DisabledPaymentGateway;
+use App\Foundation\IO\Payments\FakePaymentGateway;
 use App\Foundation\IO\Storage\PublicDiskImageStore;
 use App\Foundation\UseCases\Contracts\ImageStore;
+use App\Foundation\UseCases\Contracts\PaymentGateway;
 use App\Fundraising\Entities\Models\Contribution;
 use App\Fundraising\Entities\Models\FundraisingEvent;
 use App\Fundraising\Entities\Models\Supporter;
@@ -42,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
         'ticket_type' => TicketType::class,
         'ticket_sale' => TicketSale::class,
         'ticket' => Ticket::class,
+        'ticket_order' => TicketOrder::class,
     ];
 
     /** Use-case contracts and the adapters that implement them. */
@@ -50,6 +55,16 @@ class AppServiceProvider extends ServiceProvider
         Notifier::class => LogNotifier::class,
         TicketRenderer::class => DrawnTicketRenderer::class,
     ];
+
+    public function register(): void
+    {
+        // The fake gateway hands out tickets without money moving, so it is used
+        // only in development and tests, whatever the configuration says.
+        $this->app->singleton(PaymentGateway::class, fn ($app) => match (true) {
+            config('payments.gateway') === 'fake' && $app->environment('local', 'testing') => new FakePaymentGateway,
+            default => new DisabledPaymentGateway,
+        });
+    }
 
     public function boot(): void
     {
