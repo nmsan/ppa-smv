@@ -7,6 +7,7 @@ namespace App\Events\UseCases;
 use App\Events\Entities\Models\Event;
 use App\Events\UseCases\Concerns\FindsManagedEvent;
 use App\IAM\Entities\Models\User;
+use Carbon\CarbonImmutable;
 
 final readonly class OpenTicketSalesInteractor
 {
@@ -17,7 +18,7 @@ final readonly class OpenTicketSalesInteractor
     public function execute(User $user, string $eventId): Event
     {
         $event = $this->managedEvent($user, $eventId);
-        $event->openSales();
+        $event->openSales(CarbonImmutable::now());
         $event->save();
 
         return $event;

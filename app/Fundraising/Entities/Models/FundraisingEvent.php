@@ -57,6 +57,16 @@ class FundraisingEvent extends Model
         return $this->hasMany(Contribution::class, 'event_id');
     }
 
+    public function packages(): HasMany
+    {
+        return $this->hasMany(SponsorshipPackage::class);
+    }
+
+    public function pledges(): HasMany
+    {
+        return $this->hasMany(SponsorshipPledge::class);
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('finance')->logAll()->logOnlyDirty();

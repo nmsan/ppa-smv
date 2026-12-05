@@ -24,6 +24,7 @@ final readonly class UploadTicketArtworkInteractor
     public function execute(User $user, string $eventId, TicketArtworkRequest $request): ?string
     {
         $event = $this->managedEvent($user, $eventId);
+        $event->ensureNotOver();
         $owner = $request->ticketTypeId === null
             ? $event
             : ($event->ticketTypes()->whereKey($request->ticketTypeId)->first() ?? throw EventsException::ticketTypeNotFound());

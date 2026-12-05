@@ -24,7 +24,7 @@ Feature: Naming the guests on each ticket
 
   Scenario: The seller names the guests on a sale
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "PUT" "/admin/events/sales/{sale.ruwan}/names" with:
       | names.0.ticket_id | {ticket.ruwan.2.id} |
       | names.0.name      | Nadeesha  Dias |
@@ -36,7 +36,7 @@ Feature: Naming the guests on each ticket
 
   Scenario: Clearing a guest's name puts the buyer's name back
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "PUT" "/admin/events/sales/{sale.ruwan}/names" with:
       | names.0.ticket_id | {ticket.ruwan.2.id} |
       | names.0.name      | Nadeesha Dias |
@@ -72,7 +72,7 @@ Feature: Naming the guests on each ticket
 
   Scenario: The gate finds a guest by their own name
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     And I send the form to "PUT" "/admin/events/sales/{sale.ruwan}/names" with:
       | names.0.ticket_id | {ticket.ruwan.2.id} |
       | names.0.name      | Nadeesha Dias |

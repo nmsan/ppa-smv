@@ -88,6 +88,51 @@ final class EventsException extends ClientAwareException
         return new self('Add a ticket type that is on sale before opening sales.');
     }
 
+    public static function needsVenueToOpen(): self
+    {
+        return new self('Add the venue before opening sales.');
+    }
+
+    public static function startedAlready(): self
+    {
+        return new self('The event has already started. Change its date before opening sales.');
+    }
+
+    public static function eventIsOver(string $status): self
+    {
+        return new self('This event is '.mb_strtolower($status).', so it can no longer be changed.');
+    }
+
+    public static function cancelNeedsReason(): self
+    {
+        return self::onField('reason', 'Say why the event is cancelled. Ticket holders are told.');
+    }
+
+    public static function onlyTreasurerCancels(): self
+    {
+        return self::forbidden('Only the treasurer can cancel an event.');
+    }
+
+    public static function cannotMarkHeld(string $status): self
+    {
+        return new self('A '.mb_strtolower($status).' event cannot be marked as held. Only an event that sold tickets can.');
+    }
+
+    public static function notStartedYet(): self
+    {
+        return new self('The event has not started yet.');
+    }
+
+    public static function eventCancelled(): self
+    {
+        return new self('This event was cancelled.');
+    }
+
+    public static function membersEvent(): self
+    {
+        return self::forbidden('This event is for members. Sign in with your member account to see it.');
+    }
+
     public static function alreadyOnSale(): self
     {
         return new self('Tickets are already on sale.');
@@ -226,5 +271,185 @@ final class EventsException extends ClientAwareException
     public static function cancelledTicketKeepsName(string $number): self
     {
         return new self("{$number} was cancelled, so its name cannot change.");
+    }
+
+    public static function memberNotFound(): self
+    {
+        return self::onField('member_id', 'Pick a current member from the list.');
+    }
+
+    public static function alreadyOnCommittee(string $name): self
+    {
+        return self::onField('member_id', "{$name} is already on this event's committee.");
+    }
+
+    public static function committeeMemberNotFound(): self
+    {
+        return self::notFound('That person is not on this event\'s committee.');
+    }
+
+    public static function notOnCommittee(): self
+    {
+        return self::onField('assignee_id', 'Give the task to someone on this event\'s committee.');
+    }
+
+    public static function taskNotFound(): self
+    {
+        return self::notFound('Task not found.');
+    }
+
+    public static function doneTaskStays(): self
+    {
+        return new self('This task is done, so it is kept as a record. Reopen it first if it was ticked by mistake.');
+    }
+
+    public static function notYourTask(): self
+    {
+        return self::forbidden('This task is not yours. Ask the event\'s admins to give it to you.');
+    }
+
+    public static function taskNeedsTitle(): self
+    {
+        return self::onField('title', 'Say what needs doing.');
+    }
+
+    public static function expenseNeedsPayee(): self
+    {
+        return self::onField('payee', 'Say who was paid.');
+    }
+
+    public static function expenseNeedsAmount(): self
+    {
+        return self::onField('amount', 'Give the amount paid.');
+    }
+
+    public static function expenseIsFixed(): self
+    {
+        return new self('A saved expense cannot be changed. Void it with a reason and enter it again.');
+    }
+
+    public static function expenseNotFound(): self
+    {
+        return self::notFound('Expense not found.');
+    }
+
+    public static function expenseVoided(): self
+    {
+        return new self('This expense was voided.');
+    }
+
+    public static function onlyTreasurerVerifies(): self
+    {
+        return self::forbidden('Only the treasurer can verify expenses.');
+    }
+
+    public static function onlyTreasurerVoidsVerified(): self
+    {
+        return self::forbidden('This expense is verified, so only the treasurer can void it.');
+    }
+
+    public static function budgetLineNotFound(): self
+    {
+        return self::notFound('Budget line not found.');
+    }
+
+    public static function noReceipt(): self
+    {
+        return self::notFound('No receipt was attached to this expense.');
+    }
+
+    public static function expenseVoidNeedsReason(): self
+    {
+        return self::onField('reason', 'Say why this expense is voided.');
+    }
+
+    public static function supporterNotFound(): self
+    {
+        return self::onField('supporter_id', 'Pick the supporter from the list.');
+    }
+
+    public static function supporterExists(string $name): self
+    {
+        return self::onField('new_supporter_name', "{$name} is already a supporter. Pick them from the list.");
+    }
+
+    public static function packageNotFound(): self
+    {
+        return self::onField('package_id', 'Choose one of this event\'s packages.');
+    }
+
+    public static function pledgeNotFound(): self
+    {
+        return self::onField('pledge_id', 'Choose one of this sponsor\'s pledges for this event.');
+    }
+
+    public static function onlyTreasurerVoidsSupport(): self
+    {
+        return self::forbidden('Only the treasurer can void sponsorships, pledges and donations.');
+    }
+
+    public static function fundraisingEventTaken(string $event): self
+    {
+        return self::onField('fundraising_event_id', "That fundraising event belongs to {$event} already.");
+    }
+
+    public static function alreadyLinked(): self
+    {
+        return new self('This event already has its fundraising records. Sponsors and donations are recorded against them.');
+    }
+
+    public static function contributionNotForEvent(): self
+    {
+        return self::notFound('That contribution is not part of this event.');
+    }
+
+    public static function fundraisingEventNotFound(): self
+    {
+        return self::onField('fundraising_event_id', 'Choose a fundraising event from the list.');
+    }
+
+    public static function benefitNotFound(): self
+    {
+        return self::notFound('Benefit not found.');
+    }
+
+    public static function announceOnlyOnSale(): self
+    {
+        return new self('An event is announced when its tickets are on sale. Open sales first.');
+    }
+
+    public static function nobodyInBatch(int $batch): self
+    {
+        return self::onField('batch_key', "No member of the {$batch} batch has an email address.");
+    }
+
+    public static function reportNotFound(): self
+    {
+        return self::notFound('Report not found.');
+    }
+
+    public static function scheduleNeedsTitle(): self
+    {
+        return self::onField('title', 'Say what happens at this time.');
+    }
+
+    public static function scheduleItemNotFound(): self
+    {
+        return self::notFound('That line of the run sheet was not found.');
+    }
+
+    public static function documentNotFound(): self
+    {
+        return self::notFound('Document not found.');
+    }
+
+    public static function notYourDocument(): self
+    {
+        return self::forbidden('Only the person who added a document, or the treasurer, can remove it.');
+    }
+
+    public static function leadNotOnCommittee(): self
+    {
+        return self::onField('lead_id', 'Choose someone on this event\'s committee.');
     }
 }

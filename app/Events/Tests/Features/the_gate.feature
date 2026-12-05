@@ -165,5 +165,5 @@ Feature: Admitting people at the gate
     And I send the form to "POST" "/events/{event.dinner}/gate/admit" with:
       | code | {ticket.ruwan.1} |
     And I am signed in as "nimal@ppa.test"
-    When I visit "/admin/events/{event.dinner}"
+    When I visit "/admin/events/{event.dinner}/tickets"
     Then the page prop "summary.admitted" should be 1

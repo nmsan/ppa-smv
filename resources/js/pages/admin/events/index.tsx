@@ -6,16 +6,10 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import { type EventRow, formatWhen, statusLabel } from '@/types/events';
+import { type EventRow, formatWhen, statusClass, statusLabel } from '@/types/events';
 import { Head, Link } from '@inertiajs/react';
-import { Plus, Undo2 } from 'lucide-react';
+import { ChartColumn, Plus, Undo2 } from 'lucide-react';
 import { useState } from 'react';
-
-const statusClass: Record<EventRow['status'], string> = {
-    draft: 'bg-muted text-muted-foreground',
-    on_sale: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200',
-    closed: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-};
 
 interface Props {
     events: EventRow[];
@@ -32,11 +26,18 @@ export default function EventsIndex({ events, refunds_due, can }: Props) {
             <div className="space-y-8 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <HeadingSmall title="Events" description="Ticket types, sales and tickets for each event." />
-                    {can.create && (
-                        <Button onClick={() => setCreating(true)}>
-                            <Plus className="size-4" /> New event
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={route('admin.reports.events')}>
+                                <ChartColumn className="size-4" /> Events report
+                            </Link>
                         </Button>
-                    )}
+                        {can.create && (
+                            <Button onClick={() => setCreating(true)}>
+                                <Plus className="size-4" /> New event
+                            </Button>
+                        )}
+                    </div>
                 </div>
                 <FlashMessage />
                 {refunds_due !== null && refunds_due > 0 && (

@@ -18,7 +18,8 @@ final readonly class GetPublicBoardInteractor
     /** @return list<array{name: string, avatar: ?string, note: ?string, total_cents: int, events: list<array{name: string, cents: int}>, first_received: ?string}> */
     public function execute(ContributionType $type): array
     {
-        $bySupporter = Contribution::query()->counting()->where('type', $type)->with('event:id,name')->get()->groupBy('supporter_id');
+        // Anonymous gifts count in the treasurer's figures, never on the public board.
+        $bySupporter = Contribution::query()->counting()->where('type', $type)->where('anonymous', false)->with('event:id,name')->get()->groupBy('supporter_id');
         $general = GetSupporterAccountInteractor::GENERAL[$type->value];
 
         return Supporter::query()->with('member:id,batch_key,user_id', 'member.user:id,avatar_path')->where('show_publicly', true)->get()

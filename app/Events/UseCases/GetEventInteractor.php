@@ -11,12 +11,12 @@ use App\Events\UseCases\Concerns\FindsManagedEvent;
 use App\IAM\Entities\Models\User;
 use Illuminate\Support\Facades\Storage;
 
-/** Everything on an event's page: its details, ticket types, figures, sales and admins. */
+/** The Tickets tab of an event's workspace: its ticket types, figures and sales. */
 final readonly class GetEventInteractor
 {
     use FindsManagedEvent;
 
-    public function __construct(private EventAccess $access) {}
+    public function __construct(private EventAccess $access, private EventHeader $header) {}
 
     /** @return array<string, mixed> */
     public function execute(User $user, string $eventId): array
@@ -30,17 +30,7 @@ final readonly class GetEventInteractor
         $peopleOf = $types->pluck('people', 'id');
 
         return [
-            'event' => [
-                'id' => $event->id,
-                'name' => $event->name,
-                'venue' => $event->venue,
-                'starts_at' => $event->starts_at->format('Y-m-d H:i'),
-                'description' => $event->description,
-                'status' => $event->status->value,
-                'sales_close_at' => $event->sales_close_at?->format('Y-m-d H:i'),
-                'capacity' => $event->capacity,
-                'artwork_url' => $this->artworkUrl($event->artwork_path),
-            ],
+            ...$this->header->for($user, $event),
             'ticket_types' => $types->map(function (TicketType $t) use ($valid): array {
                 $people = $valid->where('ticket_type_id', $t->id);
                 $units = intdiv($people->count(), $t->people);
@@ -95,13 +85,7 @@ final readonly class GetEventInteractor
                     'url' => url('/t/'.$t->code),
                 ])->values()->all(),
             ])->values()->all(),
-            'admins' => $event->admins()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
-                ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email])->values()->all(),
             'public_url' => url('/events/'.$event->id.'/tickets'),
-            'can' => [
-                'appoint_admins' => $this->access->canCreateEvents($user),
-                'void_sales' => $this->access->canVoidSales($user),
-            ],
         ];
     }
 

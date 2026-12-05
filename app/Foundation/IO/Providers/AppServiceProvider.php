@@ -5,12 +5,26 @@ declare(strict_types=1);
 namespace App\Foundation\IO\Providers;
 
 use App\Events\Entities\Models\Event;
+use App\Events\Entities\Models\EventBudgetLine;
+use App\Events\Entities\Models\EventCommitteeMember;
+use App\Events\Entities\Models\EventDocument;
+use App\Events\Entities\Models\EventExpense;
+use App\Events\Entities\Models\EventScheduleItem;
+use App\Events\Entities\Models\EventTask;
 use App\Events\Entities\Models\Ticket;
 use App\Events\Entities\Models\TicketOrder;
 use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\Models\TicketType;
+use App\Events\IO\Mail\LaravelEventNotifier;
 use App\Events\IO\Mail\LaravelTicketMailer;
+use App\Events\IO\Reports\DompdfEventPdfRenderer;
+use App\Events\IO\Storage\PrivateDiskDocumentStore;
+use App\Events\IO\Storage\PrivateDiskReceiptStore;
 use App\Events\IO\Tickets\DrawnTicketRenderer;
+use App\Events\UseCases\Contracts\DocumentStore;
+use App\Events\UseCases\Contracts\EventNotifier;
+use App\Events\UseCases\Contracts\EventPdfRenderer;
+use App\Events\UseCases\Contracts\ReceiptStore;
 use App\Events\UseCases\Contracts\TicketMailer;
 use App\Events\UseCases\Contracts\TicketRenderer;
 use App\Foundation\IO\Payments\DisabledPaymentGateway;
@@ -20,6 +34,9 @@ use App\Foundation\UseCases\Contracts\ImageStore;
 use App\Foundation\UseCases\Contracts\PaymentGateway;
 use App\Fundraising\Entities\Models\Contribution;
 use App\Fundraising\Entities\Models\FundraisingEvent;
+use App\Fundraising\Entities\Models\PledgeBenefit;
+use App\Fundraising\Entities\Models\SponsorshipPackage;
+use App\Fundraising\Entities\Models\SponsorshipPledge;
 use App\Fundraising\Entities\Models\Supporter;
 use App\IAM\Entities\Models\User;
 use App\Membership\Entities\Models\Member;
@@ -43,12 +60,21 @@ class AppServiceProvider extends ServiceProvider
         'supporter' => Supporter::class,
         'contribution' => Contribution::class,
         'fundraising_event' => FundraisingEvent::class,
+        'sponsorship_package' => SponsorshipPackage::class,
+        'sponsorship_pledge' => SponsorshipPledge::class,
+        'pledge_benefit' => PledgeBenefit::class,
         'content_entry' => ContentEntry::class,
         'event' => Event::class,
         'ticket_type' => TicketType::class,
         'ticket_sale' => TicketSale::class,
         'ticket' => Ticket::class,
         'ticket_order' => TicketOrder::class,
+        'event_committee_member' => EventCommitteeMember::class,
+        'event_task' => EventTask::class,
+        'event_budget_line' => EventBudgetLine::class,
+        'event_expense' => EventExpense::class,
+        'event_schedule_item' => EventScheduleItem::class,
+        'event_document' => EventDocument::class,
     ];
 
     /** Use-case contracts and the adapters that implement them. */
@@ -56,7 +82,11 @@ class AppServiceProvider extends ServiceProvider
         ImageStore::class => PublicDiskImageStore::class,
         Notifier::class => LogNotifier::class,
         TicketRenderer::class => DrawnTicketRenderer::class,
+        EventPdfRenderer::class => DompdfEventPdfRenderer::class,
+        DocumentStore::class => PrivateDiskDocumentStore::class,
         TicketMailer::class => LaravelTicketMailer::class,
+        EventNotifier::class => LaravelEventNotifier::class,
+        ReceiptStore::class => PrivateDiskReceiptStore::class,
     ];
 
     public function register(): void

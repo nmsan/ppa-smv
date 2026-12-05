@@ -6,17 +6,22 @@ namespace App\Events\IO\Http\Controllers;
 
 use App\Events\UseCases\AddTicketTypeInteractor;
 use App\Events\UseCases\AppointEventAdminsInteractor;
+use App\Events\UseCases\CancelEventInteractor;
 use App\Events\UseCases\CloseTicketSalesInteractor;
 use App\Events\UseCases\CreateEventInteractor;
 use App\Events\UseCases\DownloadSaleTicketsInteractor;
+use App\Events\UseCases\DuplicateEventInteractor;
 use App\Events\UseCases\GetEventInteractor;
+use App\Events\UseCases\GetEventOverviewInteractor;
 use App\Events\UseCases\ListEventsInteractor;
 use App\Events\UseCases\ListRefundsInteractor;
+use App\Events\UseCases\MarkEventHeldInteractor;
 use App\Events\UseCases\NameSaleGuestsInteractor;
 use App\Events\UseCases\OpenTicketSalesInteractor;
 use App\Events\UseCases\RecordRefundInteractor;
 use App\Events\UseCases\RecordTicketSaleInteractor;
 use App\Events\UseCases\Requests\AppointEventAdminsRequest;
+use App\Events\UseCases\Requests\CancelEventRequest;
 use App\Events\UseCases\Requests\EventDetailsRequest;
 use App\Events\UseCases\Requests\NameGuestsRequest;
 use App\Events\UseCases\Requests\RecordRefundRequest;
@@ -45,9 +50,15 @@ class EventController extends Controller
         return Inertia::render('admin/events/index', $list->execute($request->user()));
     }
 
-    public function show(Request $request, string $event, GetEventInteractor $get): Response
+    /** The workspace's Overview tab: how the event is doing and what needs doing. */
+    public function show(Request $request, string $event, GetEventOverviewInteractor $get): Response
     {
-        return Inertia::render('admin/events/show', $get->execute($request->user(), $event));
+        return Inertia::render('admin/events/overview', $get->execute($request->user(), $event));
+    }
+
+    public function tickets(Request $request, string $event, GetEventInteractor $get): Response
+    {
+        return Inertia::render('admin/events/tickets', $get->execute($request->user(), $event));
     }
 
     public function store(Request $request, CreateEventInteractor $create): RedirectResponse
@@ -76,6 +87,27 @@ class EventController extends Controller
         $close->execute($request->user(), $event);
 
         return back()->with('success', 'Ticket sales closed.');
+    }
+
+    public function cancel(Request $request, string $event, CancelEventInteractor $cancel): RedirectResponse
+    {
+        $cancel->execute($request->user(), $event, CancelEventRequest::validateAndCreate($request->all()));
+
+        return back()->with('success', 'Event cancelled. Ticket holders and the event admins have been told.');
+    }
+
+    public function held(Request $request, string $event, MarkEventHeldInteractor $mark): RedirectResponse
+    {
+        $mark->execute($request->user(), $event);
+
+        return back()->with('success', 'Marked as held.');
+    }
+
+    public function duplicate(Request $request, string $event, DuplicateEventInteractor $duplicate): RedirectResponse
+    {
+        $copy = $duplicate->execute($request->user(), $event);
+
+        return to_route('admin.events.show', $copy->id)->with('success', 'Copy made as a draft. Set its date before opening sales.');
     }
 
     public function admins(Request $request, string $event, AppointEventAdminsInteractor $appoint): RedirectResponse

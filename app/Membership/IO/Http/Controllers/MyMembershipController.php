@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Membership\IO\Http\Controllers;
 
 use App\Events\UseCases\ListMemberTicketsInteractor;
+use App\Events\UseCases\ListMyEventTasksInteractor;
+use App\Events\UseCases\Requests\TaskStatusRequest;
+use App\Events\UseCases\UpdateMyTaskStatusInteractor;
 use App\Foundation\IO\Http\Controllers\Controller;
 use App\Fundraising\UseCases\GetMemberGivingInteractor;
 use App\Membership\UseCases\ClaimRegisterRecordInteractor;
@@ -23,7 +26,7 @@ use Inertia\Response;
 /** "My membership": join, check approval, or keep your details up to date. One page for every stage. */
 class MyMembershipController extends Controller
 {
-    public function show(Request $request, GetMyMembershipInteractor $getMyMembership, GetMemberGivingInteractor $giving, ListMembershipPlansInteractor $plans, ListMemberTicketsInteractor $tickets): Response
+    public function show(Request $request, GetMyMembershipInteractor $getMyMembership, GetMemberGivingInteractor $giving, ListMembershipPlansInteractor $plans, ListMemberTicketsInteractor $tickets, ListMyEventTasksInteractor $tasks): Response
     {
         $membership = $getMyMembership->execute($request->user());
 
@@ -33,6 +36,9 @@ class MyMembershipController extends Controller
             'giving' => $membership ? $giving->execute($membership->id) : null,
             // Tickets they bought, by event, to open or share before the day.
             'events' => $membership ? $tickets->execute($membership->id) : [],
+            // Work given to them on event committees; empty when they are on none.
+            'event_tasks' => $membership ? $tasks->execute($membership->id) : [],
+            'today' => now()->toDateString(),
             // The plans someone can ask for, with today's fee.
             'plans' => $plans->execute(),
         ]);
@@ -50,6 +56,17 @@ class MyMembershipController extends Controller
         $updateMyDetails->execute($request->user(), UpdateMyDetailsRequest::validateAndCreate($request->all()));
 
         return to_route('my-membership')->with('success', 'Your details are saved.');
+    }
+
+    public function taskStatus(Request $request, string $task, UpdateMyTaskStatusInteractor $update): RedirectResponse
+    {
+        $saved = $update->execute($request->user(), $task, TaskStatusRequest::validateAndCreate($request->all()));
+
+        return back()->with('success', match ($saved->status->value) {
+            'done' => 'Marked done.',
+            'doing' => 'Marked as started.',
+            default => 'Moved back to to do.',
+        });
     }
 
     public function claim(Request $request, ClaimRegisterRecordInteractor $claim): RedirectResponse

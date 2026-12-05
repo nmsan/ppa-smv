@@ -29,6 +29,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property ?CarbonImmutable $received_on
  * @property ?CarbonImmutable $voided_at
  * @property ?string $void_reason
+ * @property ?string $pledge_id
+ * @property bool $anonymous
  */
 class Contribution extends Model
 {
@@ -45,6 +47,7 @@ class Contribution extends Model
             'amount_cents' => 'integer',
             'received_on' => 'immutable_date',
             'voided_at' => 'immutable_datetime',
+            'anonymous' => 'boolean',
         ];
     }
 
@@ -115,6 +118,27 @@ class Contribution extends Model
     public function scopeCounting(Builder $query): void
     {
         $query->whereNull('voided_at');
+    }
+
+    /**
+     * Counts this payment against a sponsor's pledge, and hides the giver's
+     * name in public when they asked. Only while the line is new: a saved
+     * line is never changed.
+     */
+    public function toward(?SponsorshipPledge $pledge, bool $anonymous = false): self
+    {
+        if ($pledge !== null && $pledge->supporter_id !== $this->supporter_id) {
+            throw FundraisingException::pledgeOfAnother();
+        }
+        $this->pledge_id = $pledge?->id;
+        $this->anonymous = $anonymous;
+
+        return $this;
+    }
+
+    public function pledge(): BelongsTo
+    {
+        return $this->belongsTo(SponsorshipPledge::class, 'pledge_id');
     }
 
     public function supporter(): BelongsTo

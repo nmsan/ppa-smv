@@ -6,10 +6,13 @@ namespace App\Events\Testing\Behat;
 
 use App\Events\Entities\EventStatus;
 use App\Events\Entities\Models\Event;
+use App\Events\Entities\Models\EventCommitteeMember;
+use App\Events\Entities\Models\EventTask;
 use App\Events\Entities\Models\TicketOrder;
 use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\Models\TicketType;
 use App\Events\Entities\PaymentMethod;
+use App\Events\Entities\TaskStatus;
 use App\Foundation\Entities\Money;
 use App\Foundation\Testing\Behat\ModuleContext;
 use App\IAM\Entities\Models\User;
@@ -18,8 +21,10 @@ use App\Membership\Entities\Models\Member;
 use Behat\Gherkin\Node\TableNode;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Assert;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
@@ -34,7 +39,7 @@ use Symfony\Component\Mime\Email;
 final class EventsContext extends ModuleContext
 {
     /**
-     * Columns: name, starts (date and time), venue, status (draft/on_sale/closed),
+     * Columns: name, starts (date and time), venue, status (draft/on_sale/closed/held/cancelled),
      * capacity, admins (login emails, comma separated). Only name is required.
      *
      * @Given the following events exist:
@@ -166,14 +171,92 @@ final class EventsContext extends ModuleContext
         }
     }
 
+    /**
+     * Columns: member (full name of an existing member), responsibility, coordinator (yes).
+     * Remembered as {committee.kamal}.
+     *
+     * @Given the event :event has this committee:
+     */
+    public function theEventHasThisCommittee(string $event, TableNode $people): void
+    {
+        $event = $this->event($event);
+        foreach ($people->getHash() as $row) {
+            $member = Member::query()->where('full_name', $row['member'])->firstOrFail();
+            $place = EventCommitteeMember::query()->create([
+                'event_id' => $event->id,
+                'member_id' => $member->id,
+                'responsibility' => $this->blankToNull($row['responsibility'] ?? null),
+                'is_coordinator' => ($row['coordinator'] ?? '') === 'yes',
+            ]);
+            $this->pages->remember('committee.'.$this->key($row['member']), $place->id);
+        }
+    }
+
+    /**
+     * Columns: title, for (a committee member's full name), due (date), priority, status (to_do/doing/done).
+     * Remembered by the title's first word: {task.confirm}.
+     *
+     * @Given the event :event has these tasks:
+     */
+    public function theEventHasTheseTasks(string $event, TableNode $tasks): void
+    {
+        $event = $this->event($event);
+        foreach ($tasks->getHash() as $row) {
+            $for = $this->blankToNull($row['for'] ?? null);
+            $status = TaskStatus::from($this->blankToNull($row['status'] ?? null) ?? 'to_do');
+            $task = EventTask::query()->create([
+                'event_id' => $event->id,
+                'title' => $row['title'],
+                'assignee_id' => $for === null ? null : EventCommitteeMember::query()->where('event_id', $event->id)
+                    ->whereHas('member', fn ($q) => $q->where('full_name', $for))->firstOrFail()->id,
+                'due_on' => $this->blankToNull($row['due'] ?? null),
+                'priority' => $this->blankToNull($row['priority'] ?? null) ?? 'normal',
+                'status' => $status,
+                'done_at' => $status === TaskStatus::Done ? CarbonImmutable::now() : null,
+            ]);
+            $this->pages->remember('task.'.$this->key($row['title']), $task->id);
+        }
+    }
+
+    /**
+     * The scheduled 07:00 run: event reminders and task reminders.
+     *
+     * @When the daily task reminders go out
+     * @When the daily reminders go out
+     */
+    public function theDailyTaskRemindersGoOut(): void
+    {
+        Artisan::call('events:send-due-notices');
+    }
+
     /** @Then I should get a :type file called :filename */
     public function iShouldGetAFileCalled(string $type, string $filename): void
     {
         $response = $this->pages->page();
         Assert::assertSame(200, $response->getStatusCode(), $this->pages->describePage());
         Assert::assertStringStartsWith($type, (string) $response->headers->get('Content-Type'));
-        Assert::assertStringContainsString('filename="'.$filename.'"', (string) $response->headers->get('Content-Disposition'));
-        Assert::assertNotSame('', $response->getContent());
+        // Symfony quotes the name only when it has to; either form names the same file.
+        Assert::assertMatchesRegularExpression('/filename="?'.preg_quote($filename, '/').'"?(;|$)/', (string) $response->headers->get('Content-Disposition'));
+        Assert::assertNotSame('', $this->downloaded());
+    }
+
+    /** @Then the download should contain :text */
+    public function theDownloadShouldContain(string $text): void
+    {
+        Assert::assertStringContainsString($this->pages->fill($text), $this->downloaded());
+    }
+
+    /** @Then the download should not contain :text */
+    public function theDownloadShouldNotContain(string $text): void
+    {
+        Assert::assertStringNotContainsString($this->pages->fill($text), $this->downloaded());
+    }
+
+    private function downloaded(): string
+    {
+        $response = $this->pages->page();
+
+        return $response->baseResponse instanceof StreamedResponse ? $response->streamedContent() : (string) $response->getContent();
     }
 
     /**
@@ -194,6 +277,21 @@ final class EventsContext extends ModuleContext
         foreach ($this->listOf($numbers) as $number) {
             Assert::assertStringContainsString($number, (string) $email->getHtmlBody());
         }
+    }
+
+    /** @Then an email :subject should have gone to :address */
+    public function anEmailShouldHaveGoneTo(string $subject, string $address): void
+    {
+        $matching = array_filter($this->sentEmails(), fn (Email $e) => $e->getSubject() === $subject
+            && in_array($address, array_map(fn (Address $a) => $a->getAddress(), $e->getTo()), true));
+        Assert::assertNotEmpty($matching, "No email \"{$subject}\" went to {$address}.");
+    }
+
+    /** @Then no email :subject should have been sent */
+    public function noEmailCalledShouldHaveBeenSent(string $subject): void
+    {
+        $matching = array_filter($this->sentEmails(), fn (Email $e) => $e->getSubject() === $subject);
+        Assert::assertSame([], $matching, "An email \"{$subject}\" was sent.");
     }
 
     /** @Then the email should link to :path */

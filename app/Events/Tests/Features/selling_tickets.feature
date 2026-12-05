@@ -23,7 +23,7 @@ Feature: Selling tickets
 
   Scenario: Selling two couple tickets issues four tickets
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name               | Ruwan Dias    |
       | buyer_phone              | 0771234567    |
@@ -40,7 +40,7 @@ Feature: Selling tickets
 
   Scenario: A members-only ticket needs the buyer's membership number
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Ruwan Dias    |
       | buyer_phone            | 0771234567    |
@@ -51,7 +51,7 @@ Feature: Selling tickets
 
   Scenario: A member buys a member ticket
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Kasun Perera  |
       | buyer_email            | kasun@example.test |
@@ -65,7 +65,7 @@ Feature: Selling tickets
 
   Scenario: A sale needs a phone number or an email to send the tickets to
     Given I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Ruwan Dias    |
       | payment_method         | cash          |
@@ -78,7 +78,7 @@ Feature: Selling tickets
       | buyer          | type      | quantity |
       | Lanka Hardware | VIP table | 1        |
     And I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Ruwan Dias       |
       | buyer_phone            | 0771234567       |
@@ -93,7 +93,7 @@ Feature: Selling tickets
       | buyer      | type   | quantity |
       | Ruwan Dias | Couple | 2        |
     And I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Amali Jayasuriya |
       | buyer_phone            | 0711234567       |
@@ -110,7 +110,7 @@ Feature: Selling tickets
       | name     | price |
       | Entrance | 500   |
     And I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.cricket}"
+    And I am on "/admin/events/{event.cricket}/tickets"
     When I send the form to "POST" "/admin/events/{event.cricket}/sales" with:
       | buyer_name             | Ruwan Dias      |
       | buyer_phone            | 0771234567      |
@@ -122,7 +122,7 @@ Feature: Selling tickets
   Scenario: Tickets cannot be sold after the sales close date
     Given the event "Dinner dance 2027" stops selling on "2027-01-09 23:59"
     And I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Ruwan Dias    |
       | buyer_phone            | 0771234567    |
@@ -136,7 +136,7 @@ Feature: Selling tickets
       | buyer      | type   | quantity |
       | Ruwan Dias | Couple | 1        |
     And I am signed in as a treasurer
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "PUT" "/admin/events/{event.dinner}/ticket-types/{type.couple}" with:
       | name   | Couple |
       | price  | 18,000 |
@@ -151,7 +151,7 @@ Feature: Selling tickets
       | buyer      | type   | quantity |
       | Ruwan Dias | Couple | 1        |
     And I am signed in as a treasurer
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "PUT" "/admin/events/{event.dinner}/ticket-types/{type.couple}" with:
       | name   | Couple |
       | price  | 15,000 |
@@ -163,7 +163,7 @@ Feature: Selling tickets
       | buyer      | type   | quantity |
       | Ruwan Dias | Couple | 1        |
     And I am signed in as a treasurer
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/sales/{sale.ruwan}/void" with:
       | reason | Paid twice, refunded |
     Then I should see the message "Sale voided. Its tickets are cancelled."
@@ -177,7 +177,7 @@ Feature: Selling tickets
       | buyer      | type   | quantity |
       | Ruwan Dias | Couple | 1        |
     And I am signed in as "nimal@ppa.test"
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/sales/{sale.ruwan}/void" with:
       | reason | Paid twice |
     Then I should be refused
@@ -187,7 +187,7 @@ Feature: Selling tickets
       | buyer      | type   | quantity | voided     |
       | Ruwan Dias | Couple | 1        | Paid twice |
     And I am signed in as a treasurer
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/sales/{sale.ruwan}/void" with:
       | reason | Again |
     Then the form should have an error for "form" saying "already voided"

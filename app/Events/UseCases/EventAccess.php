@@ -55,8 +55,26 @@ final class EventAccess
         return $this->seesAllEvents($user);
     }
 
+    /** Cancelling leads to refunds, so it stays with the treasurer too. */
+    public function canCancel(User $user): bool
+    {
+        return $this->seesAllEvents($user);
+    }
+
     /** Refunding late online payments moves money too. */
     public function canRefund(User $user): bool
+    {
+        return $this->seesAllEvents($user);
+    }
+
+    /** Verifying expenses is the treasurer's check on the money spent (BR-010). */
+    public function canVerifyExpenses(User $user): bool
+    {
+        return $this->seesAllEvents($user);
+    }
+
+    /** Voiding a sponsorship, donation or pledge moves money, as with contributions in Fundraising. */
+    public function canVoidSupport(User $user): bool
     {
         return $this->seesAllEvents($user);
     }

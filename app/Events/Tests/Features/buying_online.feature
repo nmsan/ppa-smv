@@ -123,7 +123,7 @@ Feature: Buying tickets online
       | lines.0.ticket_type_id | {type.couple}      |
       | lines.0.quantity       | 1                  |
     And I am signed in as a treasurer
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     And I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Amali Jayasuriya |
       | buyer_phone            | 0711234567       |
@@ -143,7 +143,7 @@ Feature: Buying tickets online
       | lines.0.quantity       | 1                  |
     And it is "2027-01-10 10:20"
     And I am signed in as a treasurer
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     And I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Amali Jayasuriya |
       | buyer_phone            | 0711234567       |
@@ -164,14 +164,14 @@ Feature: Buying tickets online
     And I send the form to "POST" "/fake-gateway/{payment}" with:
       | outcome | paid |
     And I am signed in as a treasurer
-    And I visit "/admin/events/{event.dinner}"
+    And I visit "/admin/events/{event.dinner}/tickets"
     Then the page prop "sales.0.payment_method" should be "online"
     And the page prop "sales.0.sold_by" should be null
     And the page prop "public_url" should contain "/events/"
 
   Scenario: A seller cannot record a sale as paid online
     Given I am signed in as a treasurer
-    And I am on "/admin/events/{event.dinner}"
+    And I am on "/admin/events/{event.dinner}/tickets"
     When I send the form to "POST" "/admin/events/{event.dinner}/sales" with:
       | buyer_name             | Ruwan Dias    |
       | buyer_phone            | 0771234567    |

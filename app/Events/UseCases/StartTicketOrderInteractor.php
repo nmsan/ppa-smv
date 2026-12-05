@@ -42,6 +42,9 @@ final readonly class StartTicketOrderInteractor
                 throw EventsException::eventNotFound();
             }
             $event->ensureSelling(CarbonImmutable::now());
+            if ($event->isMembersOnly() && $this->signedInMember($user) === null) {
+                throw EventsException::membersEvent();
+            }
 
             $member = $request->membershipNumber === null ? $this->signedInMember($user) : $this->currentMember($request->membershipNumber);
             $lines = $this->availability->linesFor($event, $request->unitsByType(), $member);

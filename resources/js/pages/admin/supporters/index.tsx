@@ -39,6 +39,8 @@ interface EventRow {
     sponsorship_cents: number;
     donation_cents: number;
     supporters: number;
+    /** The event it is run from, when sponsors and donations are recorded on the event's page. */
+    linked_event: { id: string; name: string } | null;
 }
 
 type Tab = 'all' | 'sponsors' | 'donors';
@@ -322,7 +324,17 @@ export default function SupportersIndex({ supporters, events }: { supporters: Su
                             <tbody>
                                 {events.map((e) => (
                                     <tr key={e.id} className="border-t">
-                                        <td className="px-4 py-2 font-medium">{e.name}</td>
+                                        <td className="px-4 py-2 font-medium">
+                                            {e.name}
+                                            {e.linked_event && (
+                                                <Link
+                                                    href={route('admin.events.sponsors', e.linked_event.id)}
+                                                    className="text-primary block text-xs font-normal hover:underline"
+                                                >
+                                                    Linked to event: {e.linked_event.name}
+                                                </Link>
+                                            )}
+                                        </td>
                                         <td className="px-4 py-2 whitespace-nowrap">{formatDate(e.held_on)}</td>
                                         <td className="px-4 py-2 tabular-nums">{e.supporters}</td>
                                         <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(e.sponsorship_cents)}</td>
