@@ -13,7 +13,7 @@ interface Need {
     key: string;
     title: string;
     detail: string;
-    tab: 'tickets' | 'refunds' | 'tasks' | 'money' | null;
+    tab: 'tickets' | 'refunds' | 'tasks' | 'money' | 'notices' | null;
 }
 
 interface NoticeRow {
@@ -151,7 +151,9 @@ export default function EventOverview({ event, can, summary, needs, notices, adm
                 ? route('admin.events.tasks', event.id)
                 : n.tab === 'money'
                   ? route('admin.events.money', event.id)
-                  : null;
+                  : n.tab === 'notices'
+                    ? route('admin.events.notices', event.id)
+                    : null;
     const live = event.status !== 'draft';
 
     return (

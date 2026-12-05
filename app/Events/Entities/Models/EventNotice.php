@@ -38,6 +38,14 @@ class EventNotice extends Model
 
     public const TASK_OVERDUE = 'task_overdue';
 
+    public const THANKS = 'thanks';
+
+    public const EXPENSE_TO_VERIFY = 'expense_to_verify';
+
+    public const ANNOUNCED = 'announced';
+
+    public const REMINDER = 'reminder';
+
     /** Notices about the event itself, shown on its Overview; task notices belong to the Tasks tab. */
     public const EVENT_WIDE = [self::CANCELLED, self::RESCHEDULED];
 

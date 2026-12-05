@@ -150,7 +150,8 @@ final class PageContext implements Context
     public function iSendTheFormWith(string $method, string $uri, TableNode $fields): void
     {
         $data = [];
-        foreach ($fields->getRowsHash() as $field => $value) {
+        // getRows, not getRowsHash: a hash would keep only the last "field[]" row.
+        foreach ($fields->getRows() as [$field, $value]) {
             $value = $this->fill((string) $value);
             $value = match (true) {
                 str_starts_with($value, '@image:') => UploadedFile::fake()->image(substr($value, 7)),

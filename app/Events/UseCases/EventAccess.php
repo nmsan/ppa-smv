@@ -73,6 +73,12 @@ final class EventAccess
         return $this->seesAllEvents($user);
     }
 
+    /** Voiding a sponsorship, donation or pledge moves money, as with contributions in Fundraising. */
+    public function canVoidSupport(User $user): bool
+    {
+        return $this->seesAllEvents($user);
+    }
+
     /** @return Builder<Event> */
     public function eventsShownTo(User $user): Builder
     {

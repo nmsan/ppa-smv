@@ -549,7 +549,7 @@ export default function EventMoney({ event, can, statement, budget, expenses, ca
                     title="Income"
                     side={statement.income}
                     kind="income"
-                    note="Tickets count from sales still valid. Sponsorships and donations will come from the event's fundraising once they are linked."
+                    note="Tickets count from sales still valid. Sponsorships and donations are those recorded on the Sponsors tab."
                 />
                 <SideTable title="Expenses" side={statement.expenses} kind="expense" />
             </div>

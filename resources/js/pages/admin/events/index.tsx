@@ -8,7 +8,7 @@ import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type EventRow, formatWhen, statusClass, statusLabel } from '@/types/events';
 import { Head, Link } from '@inertiajs/react';
-import { Plus, Undo2 } from 'lucide-react';
+import { ChartColumn, Plus, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface Props {
@@ -26,11 +26,18 @@ export default function EventsIndex({ events, refunds_due, can }: Props) {
             <div className="space-y-8 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <HeadingSmall title="Events" description="Ticket types, sales and tickets for each event." />
-                    {can.create && (
-                        <Button onClick={() => setCreating(true)}>
-                            <Plus className="size-4" /> New event
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={route('admin.reports.events')}>
+                                <ChartColumn className="size-4" /> Events report
+                            </Link>
                         </Button>
-                    )}
+                        {can.create && (
+                            <Button onClick={() => setCreating(true)}>
+                                <Plus className="size-4" /> New event
+                            </Button>
+                        )}
+                    </div>
                 </div>
                 <FlashMessage />
                 {refunds_due !== null && refunds_due > 0 && (

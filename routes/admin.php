@@ -2,7 +2,12 @@
 
 use App\Events\IO\Http\Controllers\EventCommitteeController;
 use App\Events\IO\Http\Controllers\EventController;
+use App\Events\IO\Http\Controllers\EventDocumentController;
 use App\Events\IO\Http\Controllers\EventMoneyController;
+use App\Events\IO\Http\Controllers\EventNoticesController;
+use App\Events\IO\Http\Controllers\EventReportController;
+use App\Events\IO\Http\Controllers\EventRunSheetController;
+use App\Events\IO\Http\Controllers\EventSupportController;
 use App\Events\IO\Http\Controllers\EventTaskController;
 use App\Fundraising\IO\Http\Controllers\SupporterController;
 use App\IAM\IO\Http\Controllers\RoleController;
@@ -10,6 +15,7 @@ use App\Membership\IO\Http\Controllers\ApplicantController;
 use App\Membership\IO\Http\Controllers\MemberController;
 use App\Membership\IO\Http\Controllers\MembershipPaymentController;
 use App\Membership\IO\Http\Controllers\MembershipPlanController;
+use App\Reporting\IO\Http\Controllers\EventsReportController;
 use App\Website\IO\Http\Controllers\ContentController;
 use Illuminate\Support\Facades\Route;
 
@@ -98,7 +104,7 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
         Route::post('{event}/sales', 'sell')->name('sales.store');
     });
 
-// An event's committee, its tasks and its money. Same people as above: EventAccess::canManage decides per event.
+// An event's committee, tasks, money, sponsors and donations. Same people as above: EventAccess::canManage decides per event.
 Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
     ->prefix('admin/events/{event}')
     ->name('admin.events.')
@@ -127,6 +133,51 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
             Route::post('expenses/{expense}/void', 'voidExpense')->name('expenses.void');
             Route::get('expenses/{expense}/receipt', 'receipt')->name('expenses.receipt');
         });
+        Route::controller(EventSupportController::class)->group(function () {
+            Route::get('sponsors', 'index')->name('sponsors');
+            Route::post('fundraising', 'link')->name('fundraising.link');
+            Route::post('packages', 'addPackage')->name('packages.store');
+            Route::put('packages/{package}', 'updatePackage')->name('packages.update');
+            Route::delete('packages/{package}', 'deletePackage')->name('packages.destroy');
+            Route::post('pledges', 'pledge')->name('pledges.store');
+            Route::post('pledges/{pledge}/void', 'voidPledge')->name('pledges.void');
+            Route::put('benefits/{benefit}', 'benefit')->name('benefits.update');
+            Route::post('contributions', 'contribute')->name('contributions.store');
+            Route::post('contributions/{contribution}/void', 'voidContribution')->name('contributions.void');
+        });
+        Route::controller(EventRunSheetController::class)->group(function () {
+            Route::get('run-sheet', 'index')->name('run-sheet');
+            Route::get('run-sheet.pdf', 'pdf')->name('run-sheet.pdf');
+            Route::post('run-sheet', 'store')->name('run-sheet.store');
+            Route::put('run-sheet/{item}', 'update')->name('run-sheet.update');
+            Route::delete('run-sheet/{item}', 'destroy')->name('run-sheet.destroy');
+        });
+        Route::controller(EventDocumentController::class)->group(function () {
+            Route::get('documents', 'index')->name('documents');
+            Route::post('documents', 'store')->name('documents.store');
+            Route::get('documents/{document}', 'download')->name('documents.download');
+            Route::delete('documents/{document}', 'destroy')->name('documents.destroy');
+        });
+        Route::controller(EventNoticesController::class)->group(function () {
+            Route::get('notices', 'index')->name('notices');
+            Route::post('announce', 'announce')->name('announce');
+        });
+        Route::controller(EventReportController::class)->group(function () {
+            Route::get('reports', 'index')->name('reports');
+            Route::get('reports/statement.pdf', 'statement')->name('reports.statement');
+            Route::get('reports/{report}.csv', 'export')->name('reports.export')
+                ->whereIn('report', ['participants', 'no-shows', 'sales', 'expenses', 'sponsors']);
+        });
+    });
+
+// Events side by side. Event admins see only their own events (EventAccess::eventsShownTo).
+Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
+    ->prefix('admin/reports')
+    ->name('admin.reports.')
+    ->controller(EventsReportController::class)
+    ->group(function () {
+        Route::get('events', 'index')->name('events');
+        Route::get('events.csv', 'export')->name('events.export');
     });
 
 // The earlier address, kept so bookmarks still work.

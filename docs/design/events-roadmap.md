@@ -256,6 +256,26 @@ don't change, except for the link back and the new fields.
 
 **Behat:** `event_sponsors.feature`, `event_donations.feature`, `sponsorship_pledges.feature`.
 
+**Built (Dec 2026).** As planned, with these choices:
+- The event is linked from its Sponsors tab ("Link a fundraising event",
+  treasurer and super-admin only), not when it is created. The first
+  sponsorship, pledge or package recorded from the event takes over an
+  unlinked fundraising event with the same name, or creates one.
+- The event's admins can record sponsorships, donations, packages and
+  pledges and tick benefits; only the treasurer and super-admin void.
+- Typing a new supporter name that already exists is refused, so the same
+  sponsor is not added twice; pick them from the search instead.
+- A thank-you email goes to the supporter when a contribution is recorded
+  (a tick box, on by default); supporters without an email are skipped.
+  It is logged like other event notices, so it is never sent twice.
+- Anonymous gifts count in every total and show their name to the
+  committee, but are left off the public sponsors and donors pages.
+- A pledge, like a contribution, is never edited: void it and record it again.
+- The statement now shows sponsorship and donation actuals, and
+  "outstanding" includes pledges not yet paid.
+- Not done: an agreement file on a pledge (left for the documents work in phase 7).
+- There is no member email opt-out yet, so notices go to everyone with an email.
+
 ### Phase 6: notifications and reports (BR-13, BR-14)
 
 Required (5 Dec 2026). Notices are built in two steps: the sending
@@ -336,21 +356,69 @@ and the treasurer see all events. An event admin sees only their own events.
 
 **Behat:** `event_notices.feature`, `event_reminders.feature`, `event_reports.feature`.
 
+**Built (Dec 2026).** As planned, with these choices:
+- **Notices tab**: every notice sent about the event, newest first, with how
+  many it reached and, for those it did not, their phone number to call.
+  "Not reached" filters to the failures. The Overview's "not reached" need
+  now links here.
+- **Announce**: from the Notices tab while sales are open, by whoever
+  manages the event (not only the person who opened sales). Choose all
+  members or one batch, add a line, see the email and how many it will
+  reach, then confirm in a dialog; the server refuses it unconfirmed. Goes to
+  members in good standing with an email. Each member is told once per
+  event, whatever audience it was sent to.
+- **Reminders** run in the daily 07:00 command (not hourly), so "on the
+  day" arrives in the morning. They go to buyers of sales that still count,
+  once per email; not to event admins.
+- **Expense to verify** goes to every login with the treasurer role.
+- **Reports tab**: tickets by type, payment method and day; who came,
+  no-shows (only once the event has started) and arrivals by hour;
+  payments, pending online orders and refunds; income and expenses with the
+  result; sponsorship and benefits given; tasks by person.
+- **Downloads** (CSV, opening in Excel): participants, no-shows, sales,
+  expenses, sponsors and donations. Names only; cells that look like
+  formulas are kept as text. The statement PDF has budget against actual,
+  the result, what is still to come in and the sponsorship summary.
+- **Events report** (`/admin/reports/events`, linked from the Events list):
+  events in a date range (this year by default) with people, came, income,
+  expenses and result; coming up; year by year (events held, came, net
+  raised by held events); CSV download. Cancelled events are listed but not
+  counted. An event admin sees only their own events.
+- Not done: dashboard tiles for events, and SMS. A member email opt-out
+  still does not exist.
+
 ### Phase 7: run sheet (rest of BR-03)
 
 - `event_schedule_items`: time, item, which committee member (the timetable for the day).
 - Documents use the attachments from phase 2.
 
+**Built (Dec 2026).**
+- **Run sheet tab**: lines with a start time, an optional end time, what
+  happens, notes and who on the event committee looks after it. Lines more
+  than six hours before the start count as after midnight, so they sort to
+  the end. "Print (PDF)" gives a sheet with tick boxes and the committee's
+  phone numbers, for the committee only. The run sheet is fixed once the
+  event is held or cancelled, like the committee and tasks.
+- **Documents tab** (the attachments moved here from phase 2): poster,
+  agreement, quotation, minutes, photo or other; PDF, photos and Office
+  files up to 20 MB, kept on the private disk behind `DocumentStore` and
+  downloaded only by the treasurer and the event's admins. Documents can
+  be added after the event. Whoever added a document, or the treasurer,
+  can remove it; the activity log keeps the record.
+- A pledge's agreement goes on the Documents tab as an "Agreement"; it is
+  not linked to the pledge itself.
+- **Behat:** `event_run_sheet.feature`, `event_documents.feature`.
+
 ## 4. Suggested order and size
 
-| Phase | Value | Size |
-|---|---|---|
-| 2 Lifecycle | Cancel and mark held, categories, visibility, duplicate | S |
-| 3 Event committee and tasks | Hand out work for each event and follow it up | M |
-| 4 Budget and expenses | Treasurer's transparency goal (BO-05) | M |
-| 5 Sponsors and donations on the event | Manage support from the event page, on top of Fundraising's records | M |
-| 6 Notifications and reports | Required. Sending machinery comes in phase 2; each phase adds its notices; phase 6 adds announcements, reminders and all reports | M–L |
-| 7 Run sheet | Nice to have | S |
+| Phase | Value | Size | Status |
+|---|---|---|---|
+| 2 Lifecycle | Cancel and mark held, categories, visibility, duplicate | S | Built |
+| 3 Event committee and tasks | Hand out work for each event and follow it up | M | Built |
+| 4 Budget and expenses | Treasurer's transparency goal (BO-05) | M | Built |
+| 5 Sponsors and donations on the event | Manage support from the event page, on top of Fundraising's records | M | Built |
+| 6 Notifications and reports | Required. Sending machinery comes in phase 2; each phase adds its notices; phase 6 adds announcements, reminders and all reports | M–L | Built |
+| 7 Run sheet and documents | Nice to have | S | Built |
 
 ## 5. Open questions for the committee (BRD §11), with recommendations
 

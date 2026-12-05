@@ -362,4 +362,94 @@ final class EventsException extends ClientAwareException
     {
         return self::onField('reason', 'Say why this expense is voided.');
     }
+
+    public static function supporterNotFound(): self
+    {
+        return self::onField('supporter_id', 'Pick the supporter from the list.');
+    }
+
+    public static function supporterExists(string $name): self
+    {
+        return self::onField('new_supporter_name', "{$name} is already a supporter. Pick them from the list.");
+    }
+
+    public static function packageNotFound(): self
+    {
+        return self::onField('package_id', 'Choose one of this event\'s packages.');
+    }
+
+    public static function pledgeNotFound(): self
+    {
+        return self::onField('pledge_id', 'Choose one of this sponsor\'s pledges for this event.');
+    }
+
+    public static function onlyTreasurerVoidsSupport(): self
+    {
+        return self::forbidden('Only the treasurer can void sponsorships, pledges and donations.');
+    }
+
+    public static function fundraisingEventTaken(string $event): self
+    {
+        return self::onField('fundraising_event_id', "That fundraising event belongs to {$event} already.");
+    }
+
+    public static function alreadyLinked(): self
+    {
+        return new self('This event already has its fundraising records. Sponsors and donations are recorded against them.');
+    }
+
+    public static function contributionNotForEvent(): self
+    {
+        return self::notFound('That contribution is not part of this event.');
+    }
+
+    public static function fundraisingEventNotFound(): self
+    {
+        return self::onField('fundraising_event_id', 'Choose a fundraising event from the list.');
+    }
+
+    public static function benefitNotFound(): self
+    {
+        return self::notFound('Benefit not found.');
+    }
+
+    public static function announceOnlyOnSale(): self
+    {
+        return new self('An event is announced when its tickets are on sale. Open sales first.');
+    }
+
+    public static function nobodyInBatch(int $batch): self
+    {
+        return self::onField('batch_key', "No member of the {$batch} batch has an email address.");
+    }
+
+    public static function reportNotFound(): self
+    {
+        return self::notFound('Report not found.');
+    }
+
+    public static function scheduleNeedsTitle(): self
+    {
+        return self::onField('title', 'Say what happens at this time.');
+    }
+
+    public static function scheduleItemNotFound(): self
+    {
+        return self::notFound('That line of the run sheet was not found.');
+    }
+
+    public static function documentNotFound(): self
+    {
+        return self::notFound('Document not found.');
+    }
+
+    public static function notYourDocument(): self
+    {
+        return self::forbidden('Only the person who added a document, or the treasurer, can remove it.');
+    }
+
+    public static function leadNotOnCommittee(): self
+    {
+        return self::onField('lead_id', 'Choose someone on this event\'s committee.');
+    }
 }

@@ -8,11 +8,13 @@ use App\Events\Entities\EventCategory;
 use App\Events\Entities\EventStatus;
 use App\Events\Entities\EventVisibility;
 use App\Events\UseCases\Exceptions\EventsException;
+use App\Fundraising\Entities\Models\FundraisingEvent;
 use App\IAM\Entities\Models\User;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -39,6 +41,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property ?int $cancelled_by
  * @property ?string $cancel_reason
  * @property ?CarbonImmutable $held_at
+ * @property ?string $fundraising_event_id
+ * @property-read ?FundraisingEvent $fundraisingEvent
  */
 class Event extends Model
 {
@@ -296,6 +300,12 @@ class Event extends Model
         return $this->hasMany(EventCommitteeMember::class);
     }
 
+    /** Where its sponsorships and donations are recorded: one set of records with Fundraising. */
+    public function fundraisingEvent(): BelongsTo
+    {
+        return $this->belongsTo(FundraisingEvent::class);
+    }
+
     /** @return HasMany<EventBudgetLine, $this> */
     public function budgetLines(): HasMany
     {
@@ -306,6 +316,18 @@ class Event extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(EventExpense::class);
+    }
+
+    /** @return HasMany<EventScheduleItem, $this> */
+    public function scheduleItems(): HasMany
+    {
+        return $this->hasMany(EventScheduleItem::class);
+    }
+
+    /** @return HasMany<EventDocument, $this> */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(EventDocument::class);
     }
 
     /** @return HasMany<EventTask, $this> */

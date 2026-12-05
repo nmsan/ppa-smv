@@ -94,7 +94,7 @@ final readonly class GetEventOverviewInteractor
         $failed = EventNotice::query()->where('event_id', $event->id)->whereIn('kind', EventNotice::EVENT_WIDE)->whereNull('sent_at')->count();
         if ($failed > 0) {
             $needs[] = ['key' => 'notices', 'title' => $failed.' '.($failed === 1 ? 'person was' : 'people were').' not reached',
-                'detail' => 'Their email failed or they have none. Call them: the numbers are under Notices below.', 'tab' => null];
+                'detail' => 'Their email failed or they have none. Call them: the numbers are on the Notices tab.', 'tab' => 'notices'];
         }
 
         $overdue = $event->tasks()->open()->whereDate('due_on', '<', CarbonImmutable::today()->toDateString())->count();

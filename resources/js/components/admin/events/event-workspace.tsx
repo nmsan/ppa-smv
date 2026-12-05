@@ -12,14 +12,19 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { MoreHorizontal } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
-export type EventTab = 'overview' | 'tickets' | 'committee' | 'tasks' | 'money';
+export type EventTab = 'overview' | 'tickets' | 'committee' | 'tasks' | 'money' | 'sponsors' | 'run-sheet' | 'documents' | 'notices' | 'reports';
 
 const tabs: { key: EventTab; label: string; route: string }[] = [
     { key: 'overview', label: 'Overview', route: 'admin.events.show' },
     { key: 'tickets', label: 'Tickets', route: 'admin.events.tickets' },
     { key: 'committee', label: 'Committee', route: 'admin.events.committee' },
     { key: 'tasks', label: 'Tasks', route: 'admin.events.tasks' },
+    { key: 'run-sheet', label: 'Run sheet', route: 'admin.events.run-sheet' },
     { key: 'money', label: 'Money', route: 'admin.events.money' },
+    { key: 'sponsors', label: 'Sponsors', route: 'admin.events.sponsors' },
+    { key: 'documents', label: 'Documents', route: 'admin.events.documents' },
+    { key: 'notices', label: 'Notices', route: 'admin.events.notices' },
+    { key: 'reports', label: 'Reports', route: 'admin.events.reports' },
 ];
 
 /** Cancelling tells every ticket holder, so it asks for the reason they will read. */

@@ -12,6 +12,10 @@ use App\Events\Entities\Models\EventBudgetLine;
 use App\Events\Entities\Models\EventExpense;
 use App\Events\Entities\Models\Ticket;
 use App\Events\Entities\Models\TicketOrder;
+use App\Fundraising\Entities\ContributionType;
+use App\Fundraising\Entities\Models\Contribution;
+use App\Fundraising\Entities\Models\PledgeBenefit;
+use App\Fundraising\Entities\Models\SponsorshipPledge;
 use Illuminate\Support\Collection;
 
 /**
@@ -20,11 +24,11 @@ use Illuminate\Support\Collection;
  * category, and the result (surplus or deficit).
  *
  * Actual ticket income is the price of tickets still valid, so voided and
- * refunded sales drop out. Sponsorships and donations will come from the
- * event's fundraising contributions once the two are linked (roadmap phase
- * 5); until then they show their budget only. Expenses count from the moment
- * they are entered; those the treasurer has not verified yet are shown apart.
- * Outstanding is what online buyers are still paying for.
+ * refunded sales drop out. Sponsorships and donations are the contributions
+ * recorded against the event's fundraising event, voided ones left out.
+ * Expenses count from the moment they are entered; those the treasurer has
+ * not verified yet are shown apart. Outstanding is what online buyers are
+ * still paying for and what sponsors have pledged but not yet paid.
  */
 final class EventStatement
 {
@@ -36,8 +40,12 @@ final class EventStatement
         /** @var Collection<int, EventExpense> $expenses */
         $expenses = EventExpense::query()->where('event_id', $event->id)->counting()->get(['category', 'amount_cents', 'verified_at']);
 
+        $given = $event->fundraising_event_id === null ? collect() : Contribution::query()
+            ->where('event_id', $event->fundraising_event_id)->counting()->get(['type', 'amount_cents']);
         $incomeActual = [
             IncomeCategory::Tickets->value => (int) Ticket::query()->where('event_id', $event->id)->valid()->sum('price_cents'),
+            IncomeCategory::Sponsorships->value => (int) $given->where('type', ContributionType::Sponsorship)->sum('amount_cents'),
+            IncomeCategory::Donations->value => (int) $given->where('type', ContributionType::Donation)->sum('amount_cents'),
         ];
         $income = $this->side(BudgetKind::Income, IncomeCategory::cases(), $budget, $incomeActual, []);
 
@@ -51,7 +59,10 @@ final class EventStatement
         }
         $spending = $this->side(BudgetKind::Expense, ExpenseCategory::cases(), $budget, $spentActual, $unverified);
 
-        $outstanding = (int) TicketOrder::query()->where('event_id', $event->id)->holding()->sum('total_cents');
+        $orders = (int) TicketOrder::query()->where('event_id', $event->id)->holding()->sum('total_cents');
+        $pledges = $event->fundraising_event_id === null ? 0 : (int) SponsorshipPledge::query()
+            ->where('fundraising_event_id', $event->fundraising_event_id)->counting()->get()
+            ->sum(fn (SponsorshipPledge $p) => $p->outstanding()->cents);
 
         return [
             'income' => $income,
@@ -60,7 +71,36 @@ final class EventStatement
                 'budget_cents' => $income['budget_cents'] - $spending['budget_cents'],
                 'actual_cents' => $income['actual_cents'] - $spending['actual_cents'],
             ],
-            'outstanding_cents' => $outstanding,
+            'outstanding_cents' => $orders + $pledges,
+            'outstanding' => ['orders_cents' => $orders, 'pledges_cents' => $pledges],
+        ];
+    }
+
+    /**
+     * Sponsorship and donations in one line each, with benefits promised and given.
+     *
+     * @return array<string, int>
+     */
+    public function support(Event $event): array
+    {
+        if ($event->fundraising_event_id === null) {
+            return ['pledged_cents' => 0, 'sponsorship_cents' => 0, 'owed_cents' => 0, 'donation_cents' => 0, 'sponsors' => 0, 'donors' => 0, 'benefits' => 0, 'benefits_given' => 0];
+        }
+        $given = Contribution::query()->where('event_id', $event->fundraising_event_id)->counting()->get(['type', 'amount_cents', 'supporter_id']);
+        $pledges = SponsorshipPledge::query()->where('fundraising_event_id', $event->fundraising_event_id)->counting()->get();
+        $benefits = PledgeBenefit::query()->whereIn('pledge_id', $pledges->pluck('id'))->get(['delivered_at']);
+        $sponsorships = $given->where('type', ContributionType::Sponsorship);
+        $donations = $given->where('type', ContributionType::Donation);
+
+        return [
+            'pledged_cents' => (int) $pledges->sum('amount_cents'),
+            'sponsorship_cents' => (int) $sponsorships->sum('amount_cents'),
+            'owed_cents' => (int) $pledges->sum(fn (SponsorshipPledge $p) => $p->outstanding()->cents),
+            'donation_cents' => (int) $donations->sum('amount_cents'),
+            'sponsors' => $sponsorships->pluck('supporter_id')->merge($pledges->pluck('supporter_id'))->unique()->count(),
+            'donors' => $donations->pluck('supporter_id')->unique()->count(),
+            'benefits' => $benefits->count(),
+            'benefits_given' => $benefits->whereNotNull('delivered_at')->count(),
         ];
     }
 

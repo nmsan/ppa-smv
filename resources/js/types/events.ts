@@ -50,6 +50,7 @@ export interface EventCan {
     plan_budget: boolean;
     /** The treasurer's check of each expense. */
     verify_expenses: boolean;
+    announce: boolean;
 }
 
 export interface CommitteeRow {

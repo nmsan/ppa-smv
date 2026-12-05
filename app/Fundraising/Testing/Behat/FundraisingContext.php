@@ -24,7 +24,7 @@ final class FundraisingContext extends ModuleContext
 {
     /**
      * Columns: name, kind (business/individual), member (a membership number),
-     * shown (yes/no), note (the public note). Only name is required.
+     * shown (yes/no), note (the public note), email. Only name is required.
      *
      * @Given the following supporters exist:
      */
@@ -36,6 +36,7 @@ final class FundraisingContext extends ModuleContext
 
             $supporter = Supporter::open($row['name'], SupporterKind::from($this->blankToNull($row['kind'] ?? null) ?? 'business'), [
                 'public_note' => $this->blankToNull($row['note'] ?? null),
+                'email' => $this->blankToNull($row['email'] ?? null),
                 'show_publicly' => ($row['shown'] ?? 'yes') !== 'no',
             ], $member);
             $supporter->save();

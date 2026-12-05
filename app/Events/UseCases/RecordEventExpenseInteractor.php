@@ -21,7 +21,7 @@ final readonly class RecordEventExpenseInteractor
 {
     use FindsManagedEvent;
 
-    public function __construct(private EventAccess $access, private ReceiptStore $receipts) {}
+    public function __construct(private EventAccess $access, private ReceiptStore $receipts, private EventNotices $notices) {}
 
     public function execute(User $user, string $eventId, EventExpenseRequest $request): EventExpense
     {
@@ -42,6 +42,10 @@ final readonly class RecordEventExpenseInteractor
             $expense->verify($user, $now);
         }
         $expense->save();
+
+        if (! $expense->isVerified()) {
+            $this->notices->expenseToVerify($expense);
+        }
 
         return $expense;
     }

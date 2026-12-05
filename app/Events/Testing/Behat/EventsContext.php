@@ -24,6 +24,7 @@ use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Assert;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
@@ -217,7 +218,12 @@ final class EventsContext extends ModuleContext
         }
     }
 
-    /** @When the daily task reminders go out */
+    /**
+     * The scheduled 07:00 run: event reminders and task reminders.
+     *
+     * @When the daily task reminders go out
+     * @When the daily reminders go out
+     */
     public function theDailyTaskRemindersGoOut(): void
     {
         Artisan::call('events:send-due-notices');
@@ -229,8 +235,28 @@ final class EventsContext extends ModuleContext
         $response = $this->pages->page();
         Assert::assertSame(200, $response->getStatusCode(), $this->pages->describePage());
         Assert::assertStringStartsWith($type, (string) $response->headers->get('Content-Type'));
-        Assert::assertStringContainsString('filename="'.$filename.'"', (string) $response->headers->get('Content-Disposition'));
-        Assert::assertNotSame('', $response->getContent());
+        // Symfony quotes the name only when it has to; either form names the same file.
+        Assert::assertMatchesRegularExpression('/filename="?'.preg_quote($filename, '/').'"?(;|$)/', (string) $response->headers->get('Content-Disposition'));
+        Assert::assertNotSame('', $this->downloaded());
+    }
+
+    /** @Then the download should contain :text */
+    public function theDownloadShouldContain(string $text): void
+    {
+        Assert::assertStringContainsString($this->pages->fill($text), $this->downloaded());
+    }
+
+    /** @Then the download should not contain :text */
+    public function theDownloadShouldNotContain(string $text): void
+    {
+        Assert::assertStringNotContainsString($this->pages->fill($text), $this->downloaded());
+    }
+
+    private function downloaded(): string
+    {
+        $response = $this->pages->page();
+
+        return $response->baseResponse instanceof StreamedResponse ? $response->streamedContent() : (string) $response->getContent();
     }
 
     /**
@@ -259,6 +285,13 @@ final class EventsContext extends ModuleContext
         $matching = array_filter($this->sentEmails(), fn (Email $e) => $e->getSubject() === $subject
             && in_array($address, array_map(fn (Address $a) => $a->getAddress(), $e->getTo()), true));
         Assert::assertNotEmpty($matching, "No email \"{$subject}\" went to {$address}.");
+    }
+
+    /** @Then no email :subject should have been sent */
+    public function noEmailCalledShouldHaveBeenSent(string $subject): void
+    {
+        $matching = array_filter($this->sentEmails(), fn (Email $e) => $e->getSubject() === $subject);
+        Assert::assertSame([], $matching, "An email \"{$subject}\" was sent.");
     }
 
     /** @Then the email should link to :path */
