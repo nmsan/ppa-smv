@@ -14,6 +14,8 @@ enum Role: string
     case CommitteeMember = 'committee-member';
     /** Looks after the particular events they are appointed to (Events\UseCases\EventAccess). */
     case EventAdmin = 'event-admin';
+    /** The second person on the books: signs off what the treasurer enters (Accounts\UseCases\AccountsAccess). */
+    case FinanceReviewer = 'finance-reviewer';
     case Member = 'member';
 
     /**
@@ -25,7 +27,7 @@ enum Role: string
      */
     public static function adminPortal(): array
     {
-        return [self::SuperAdmin, self::MembershipSecretary, self::BatchRepresentative, self::Treasurer, self::ContentEditor, self::EventAdmin];
+        return [self::SuperAdmin, self::MembershipSecretary, self::BatchRepresentative, self::Treasurer, self::ContentEditor, self::EventAdmin, self::FinanceReviewer];
     }
 
     /**

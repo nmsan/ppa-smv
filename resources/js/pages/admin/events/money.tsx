@@ -8,8 +8,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type EventCan, type EventDetails, shortDate } from '@/types/events';
-import { router, useForm, usePage } from '@inertiajs/react';
-import { Camera, CheckCircle2, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { BookOpenCheck, Camera, CheckCircle2, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 type Kind = 'income' | 'expense';
@@ -523,9 +523,16 @@ export default function EventMoney({ event, can, statement, budget, expenses, ca
             tab="money"
             hideFormError={adding || Boolean(errors.reason)}
             action={
-                <Button onClick={() => setAdding(true)}>
-                    <Plus className="size-4" /> Add expense
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" asChild>
+                        <Link href={route('admin.accounts.events.show', event.id)}>
+                            <BookOpenCheck className="size-4" /> The books
+                        </Link>
+                    </Button>
+                    <Button onClick={() => setAdding(true)}>
+                        <Plus className="size-4" /> Add expense
+                    </Button>
+                </div>
             }
         >
             <section aria-label="Statement" className="admin-panel flex flex-wrap divide-x-0 rounded-xl border sm:divide-x">

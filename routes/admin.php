@@ -1,5 +1,8 @@
 <?php
 
+use App\Accounts\IO\Http\Controllers\AccountsController;
+use App\Accounts\IO\Http\Controllers\AccountsSetupController;
+use App\Accounts\IO\Http\Controllers\EventFundController;
 use App\Events\IO\Http\Controllers\EventCommitteeController;
 use App\Events\IO\Http\Controllers\EventController;
 use App\Events\IO\Http\Controllers\EventDocumentController;
@@ -178,6 +181,46 @@ Route::middleware(['auth', 'role:super-admin|treasurer|event-admin'])
     ->group(function () {
         Route::get('events', 'index')->name('events');
         Route::get('events.csv', 'export')->name('events.export');
+    });
+
+// The association's books (docs/design/accounts-plan.md). Who may keep or only see them is decided by Accounts\UseCases\AccountsAccess.
+Route::middleware(['auth', 'role:super-admin|treasurer|finance-reviewer'])
+    ->prefix('admin/accounts')
+    ->name('admin.accounts.')
+    ->group(function () {
+        Route::controller(AccountsController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('books/{account}', 'book')->name('books.show');
+            Route::get('books/{account}/book.pdf', 'bookPdf')->name('books.pdf');
+            Route::get('entries/{entry}', 'entry')->name('entries.show');
+            Route::get('entries/{entry}/evidence', 'evidence')->name('entries.evidence');
+            Route::get('entries/{entry}/receipt.pdf', 'receiptPdf')->name('entries.receipt');
+            Route::get('trial-balance', 'trialBalance')->name('trial-balance');
+            Route::post('receipts', 'receive')->name('receipts.store');
+            Route::post('payments', 'pay')->name('payments.store');
+            Route::post('transfers', 'transfer')->name('transfers.store');
+            Route::post('fund-transfers', 'fundTransfer')->name('fund-transfers.store');
+            Route::post('adjustments', 'adjust')->name('adjustments.store');
+            Route::post('entries/{entry}/reverse', 'reverse')->name('entries.reverse');
+            Route::post('entries/{entry}/sign-off', 'signOff')->name('entries.sign-off');
+        });
+        Route::controller(AccountsSetupController::class)->group(function () {
+            Route::get('setup', 'index')->name('setup');
+            Route::post('opening', 'opening')->name('opening.store');
+            Route::post('money-accounts', 'addAccount')->name('money-accounts.store');
+            Route::put('money-accounts/{account}', 'updateAccount')->name('money-accounts.update');
+            Route::post('restricted-funds', 'addFund')->name('restricted-funds.store');
+        });
+    });
+
+// An event's fund. Those who manage the event see it too (AccountsAccess::canSeeEventFund).
+Route::middleware(['auth', 'role:super-admin|treasurer|finance-reviewer|event-admin'])
+    ->prefix('admin/accounts/events/{event}')
+    ->name('admin.accounts.events.')
+    ->controller(EventFundController::class)
+    ->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::get('fund.pdf', 'pdf')->name('pdf');
     });
 
 // The earlier address, kept so bookmarks still work.

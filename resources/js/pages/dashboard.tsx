@@ -53,6 +53,7 @@ const roleNames: Record<string, string> = {
     'membership-secretary': 'Membership secretaries',
     'batch-representative': 'Batch representatives',
     treasurer: 'Treasurers',
+    'finance-reviewer': 'Finance reviewers',
     'content-editor': 'Content editors',
     'committee-member': 'Committee members',
     member: 'Members',

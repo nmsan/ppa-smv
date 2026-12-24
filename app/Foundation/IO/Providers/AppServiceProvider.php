@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Foundation\IO\Providers;
 
+use App\Accounts\Entities\Models\Fund;
+use App\Accounts\Entities\Models\JournalEntry;
+use App\Accounts\Entities\Models\JournalLine;
+use App\Accounts\Entities\Models\LedgerAccount;
+use App\Accounts\IO\Reports\DompdfAccountsPdfRenderer;
+use App\Accounts\UseCases\Contracts\AccountsPdfRenderer;
 use App\Events\Entities\Models\Event;
 use App\Events\Entities\Models\EventBudgetLine;
 use App\Events\Entities\Models\EventCommitteeMember;
@@ -75,6 +81,10 @@ class AppServiceProvider extends ServiceProvider
         'event_expense' => EventExpense::class,
         'event_schedule_item' => EventScheduleItem::class,
         'event_document' => EventDocument::class,
+        'ledger_account' => LedgerAccount::class,
+        'fund' => Fund::class,
+        'journal_entry' => JournalEntry::class,
+        'journal_line' => JournalLine::class,
     ];
 
     /** Use-case contracts and the adapters that implement them. */
@@ -87,6 +97,7 @@ class AppServiceProvider extends ServiceProvider
         TicketMailer::class => LaravelTicketMailer::class,
         EventNotifier::class => LaravelEventNotifier::class,
         ReceiptStore::class => PrivateDiskReceiptStore::class,
+        AccountsPdfRenderer::class => DompdfAccountsPdfRenderer::class,
     ];
 
     public function register(): void

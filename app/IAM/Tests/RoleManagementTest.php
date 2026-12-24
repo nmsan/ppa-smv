@@ -40,7 +40,7 @@ final class RoleManagementTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/roles')->assertInertia(fn (Assert $page) => $page
             ->component('admin/roles/index')
             ->where('roles', fn ($roles) => collect($roles)->pluck('name')->sort()->values()->all() === [
-                'batch-representative', 'committee-member', 'content-editor', 'event-admin', 'membership-secretary', 'treasurer',
+                'batch-representative', 'committee-member', 'content-editor', 'event-admin', 'finance-reviewer', 'membership-secretary', 'treasurer',
             ])
             ->where('roles', fn ($roles) => collect($roles)->firstWhere('name', 'treasurer')['holders'][0]['email'] === 'nimal@example.test')
             ->where('roles', fn ($roles) => collect($roles)->firstWhere('name', 'committee-member')['label'] === 'Committee member'));

@@ -20,6 +20,9 @@
         <testsuite name="Events">
             <directory>app/Events/Tests</directory>
         </testsuite>
+        <testsuite name="Accounts">
+            <directory>app/Accounts/Tests</directory>
+        </testsuite>
         <testsuite name="Website">
             <directory>app/Website/Tests</directory>
         </testsuite>

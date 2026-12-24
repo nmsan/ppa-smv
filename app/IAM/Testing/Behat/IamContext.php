@@ -35,7 +35,7 @@ final class IamContext extends ModuleContext
     /**
      * A login made on the spot, for scenarios where who it is does not matter.
      *
-     * @Given /^I am signed in as an? (super admin|membership secretary|batch representative|treasurer|content editor|committee member|member)$/
+     * @Given /^I am signed in as an? (super admin|membership secretary|batch representative|treasurer|finance reviewer|content editor|committee member|member)$/
      */
     public function iAmSignedInWithRole(string $role): void
     {

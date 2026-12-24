@@ -3,7 +3,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, Globe, HandCoins, IdCard, LayoutGrid, ReceiptText, ShieldCheck, Tags, UserCheck, Users } from 'lucide-react';
+import { BookOpenCheck, CalendarDays, Globe, HandCoins, IdCard, LayoutGrid, ReceiptText, ShieldCheck, Tags, UserCheck, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -56,6 +56,16 @@ const treasurerNavItems: NavItem[] = [
     },
 ];
 
+const accountsRoles = ['super-admin', 'treasurer', 'finance-reviewer'];
+
+const accountsNavItems: NavItem[] = [
+    {
+        title: 'Accounts',
+        url: '/admin/accounts',
+        icon: BookOpenCheck,
+    },
+];
+
 const eventRoles = ['super-admin', 'treasurer', 'event-admin'];
 
 const eventNavItems: NavItem[] = [
@@ -88,10 +98,12 @@ export function AppSidebar() {
     const canEditContent = auth.roles.some((role) => contentEditorRoles.includes(role));
     const canManageSponsors = auth.roles.some((role) => treasurerRoles.includes(role));
     const canManageEvents = auth.roles.some((role) => eventRoles.includes(role));
+    const canSeeAccounts = auth.roles.some((role) => accountsRoles.includes(role));
     const navItems = [
         ...mainNavItems,
         ...(canReview ? adminNavItems : []),
         ...(canManageSponsors ? treasurerNavItems : []),
+        ...(canSeeAccounts ? accountsNavItems : []),
         ...(canManageEvents ? eventNavItems : []),
         ...(canEditContent ? contentNavItems : []),
         ...(auth.roles.includes('super-admin') ? superAdminNavItems : []),

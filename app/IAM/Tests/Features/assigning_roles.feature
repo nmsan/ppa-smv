@@ -29,7 +29,7 @@ Feature: Giving people their offices
     Given I am signed in as a super admin
     When I visit "/admin/roles"
     Then I should see the "admin/roles/index" page
-    And the roles offered should be "batch-representative, committee-member, content-editor, event-admin, membership-secretary, treasurer"
+    And the roles offered should be "batch-representative, committee-member, content-editor, event-admin, finance-reviewer, membership-secretary, treasurer"
 
   Scenario: Only a super admin hands out offices
     Given I am signed in as a treasurer
