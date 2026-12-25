@@ -10,6 +10,7 @@ use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\JournalLine;
 use App\Accounts\Entities\Models\LedgerAccount;
+use App\Accounts\Entities\Models\SupplierAdvance;
 use App\Accounts\Entities\MoneyKind;
 use App\Accounts\UseCases\Exceptions\AccountsException;
 use App\Events\Entities\Models\Event;
@@ -17,6 +18,7 @@ use App\Events\Entities\Models\EventExpense;
 use App\Events\Entities\Models\TicketOrder;
 use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\PaymentMethod;
+use App\Foundation\Entities\Money;
 use App\Fundraising\Entities\ContributionType;
 use App\Fundraising\Entities\Models\Contribution;
 use App\IAM\Entities\Models\User;
@@ -38,7 +40,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class PlatformPostings
 {
-    public function __construct(private Books $books, private Ledger $ledger, private MoneyAccounts $money) {}
+    /** Starts the value of "Paid from" when the bill is set against an advance paid to the supplier earlier. */
+    public const FROM_ADVANCE = 'advance:';
+
+    public function __construct(private Books $books, private Ledger $ledger, private MoneyAccounts $money, private AccountsAccess $access, private OwnBalances $balances) {}
 
     public function isOpenOn(CarbonInterface $day): bool
     {
@@ -159,13 +164,56 @@ final readonly class PlatformPostings
             return null;
         }
 
+        if ($chosenAccount !== null && str_starts_with($chosenAccount, self::FROM_ADVANCE)) {
+            return $this->expenseFromAdvance($expense, $by, substr($chosenAccount, strlen(self::FROM_ADVANCE)));
+        }
+
         return $this->postExpense($expense, $by, $this->money->resolve($by, $chosenAccount, 'bank_transfer', 'paid_from_account_id'));
+    }
+
+    /**
+     * The band's bill, paid earlier in advances: the cost is spent in the
+     * event's fund and the advance goes down; no money moves today. Only up
+     * to what the advance holds: the rest is a separate expense paid now.
+     */
+    private function expenseFromAdvance(EventExpense $expense, User $by, string $advanceId): JournalEntry
+    {
+        if (! $this->access->canKeepBooks($by)) {
+            throw AccountsException::accountNotYours('paid_from_account_id');
+        }
+        $advance = SupplierAdvance::query()->with('fund')->lockForUpdate()->find($advanceId);
+        if ($advance === null || $advance->fund?->event_id !== $expense->event_id) {
+            throw AccountsException::advanceNotForThisEvent('paid_from_account_id');
+        }
+        $left = $this->balances->of($advance);
+        if ($expense->amount_cents > $left) {
+            throw AccountsException::moreThanAdvanceHolds(Money::fromCents(max(0, $left))->format(), 'paid_from_account_id');
+        }
+
+        return $this->ledger->post($by, new EntryDraft(
+            kind: EntryKind::Adjustment,
+            enteredOn: $expense->spent_on->startOfDay(),
+            description: ($expense->description ?: $expense->category->label().': '.$expense->event->name).", set against the advance to {$advance->supplier}",
+            lines: [
+                DraftLine::debit($this->expenseAccount($expense), $expense->amount_cents, Fund::forEvent($expense->event), null, $expense),
+                DraftLine::credit(LedgerAccount::byCode(SupplierAdvance::accountCode()), $expense->amount_cents, null, null, $advance),
+            ],
+            counterparty: $expense->payee,
+            evidencePath: $expense->receipt_path,
+            noEvidenceReason: $expense->receipt_path === null ? 'Entered on the event without a receipt' : null,
+            movesIfClosed: true,
+        ));
+    }
+
+    private function expenseAccount(EventExpense $expense): LedgerAccount
+    {
+        return LedgerAccount::query()->inGroup(AccountGroup::Expenditure)->where('expense_category', $expense->category)->first()
+            ?? LedgerAccount::byCode('other-expenses');
     }
 
     public function postExpense(EventExpense $expense, ?User $by, LedgerAccount $from): JournalEntry
     {
-        $account = LedgerAccount::query()->inGroup(AccountGroup::Expenditure)->where('expense_category', $expense->category)->first()
-            ?? LedgerAccount::byCode('other-expenses');
+        $account = $this->expenseAccount($expense);
 
         return $this->ledger->post($by, new EntryDraft(
             kind: EntryKind::Payment,

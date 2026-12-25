@@ -30,7 +30,7 @@ final readonly class GetEventMoneyInteractor
         return [
             ...$this->header->for($user, $event),
             // The account (and fund) pickers once the books are open; null until then.
-            'books' => $this->books->execute($user),
+            'books' => $this->books->execute($user, $event),
             'statement' => $this->statement->for($event),
             'budget' => EventBudgetLine::query()->where('event_id', $event->id)->orderBy('kind')->orderBy('category')->orderBy('created_at')->get()
                 ->map(fn (EventBudgetLine $l) => [

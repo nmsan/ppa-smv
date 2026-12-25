@@ -78,4 +78,6 @@ export interface BooksChoices {
     money_accounts: { id: string; name: string; kind: string }[];
     defaults: Record<string, string>;
     funds: { id: string; name: string; kind: string }[];
+    /** On an event's page, for the treasurer: advances to its suppliers that a bill can be paid from. */
+    advances?: { id: string; name: string; held_cents: number }[];
 }

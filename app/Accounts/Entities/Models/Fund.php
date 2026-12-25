@@ -89,6 +89,11 @@ class Fund extends Model
         return $this->kind === FundKind::Restricted;
     }
 
+    public function isGeneral(): bool
+    {
+        return $this->kind === FundKind::General;
+    }
+
     public function close(User $by, DateTimeInterface $now): void
     {
         $this->closed_at = CarbonImmutable::instance($now);

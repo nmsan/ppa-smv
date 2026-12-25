@@ -14,4 +14,12 @@ return [
      * The committee decides the amount (accounts-plan, open question 3).
      */
     'approval_limit' => env('ACCOUNTS_APPROVAL_LIMIT') === null || env('ACCOUNTS_APPROVAL_LIMIT') === '' ? null : (int) env('ACCOUNTS_APPROVAL_LIMIT'),
+
+    /*
+     * Equipment bought for at least this many rupees, and lasting more than
+     * a year, goes on the balance sheet; anything cheaper is spent when
+     * bought. Empty means the treasurer decides each time. The committee
+     * decides the amount (accounts-plan, open question 7).
+     */
+    'equipment_limit' => env('ACCOUNTS_EQUIPMENT_LIMIT') === null || env('ACCOUNTS_EQUIPMENT_LIMIT') === '' ? null : (int) env('ACCOUNTS_EQUIPMENT_LIMIT'),
 ];

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Accounts\UseCases;
 
+use App\Accounts\Entities\Models\EquipmentItem;
 use App\Accounts\Entities\Models\LedgerAccount;
+use App\Accounts\Entities\Models\Loan;
 use App\Accounts\Entities\Models\PaymentApproval;
+use App\Accounts\Entities\Models\SupplierAdvance;
 use App\IAM\Entities\Models\User;
 
 /** Payments above the limit waiting for the finance reviewer, and those decided lately. */
@@ -18,6 +21,12 @@ final readonly class GetPaymentApprovalsInteractor
     {
         $this->access->ensureCanSeeBooks($user);
         $accounts = LedgerAccount::query()->pluck('name', 'id');
+        $names = LedgerAccount::query()->pluck('name', 'code');
+        $purposeAccount = [
+            PaymentApproval::FOR_ADVANCE => $names[SupplierAdvance::accountCode()] ?? null,
+            PaymentApproval::FOR_LOAN => $names[Loan::accountCode()] ?? null,
+            PaymentApproval::FOR_EQUIPMENT => $names[EquipmentItem::accountCode()] ?? null,
+        ];
         $row = fn (PaymentApproval $a) => [
             'id' => $a->id,
             'entered_on' => $a->entered_on->toDateString(),
@@ -26,11 +35,14 @@ final readonly class GetPaymentApprovalsInteractor
             'amount_cents' => $a->amount_cents,
             'paid_from' => $accounts[$a->payload['money_account_id'] ?? ''] ?? null,
             'cheque_number' => $a->payload['cheque_number'] ?? null,
-            'lines' => array_map(fn (array $l) => [
-                'account' => $accounts[$l['account_id'] ?? ''] ?? null,
-                'amount' => $l['amount'] ?? null,
-                'memo' => $l['memo'] ?? null,
-            ], $a->payload['lines'] ?? []),
+            'lines' => $a->purpose === null
+                ? array_map(fn (array $l) => [
+                    'account' => $accounts[$l['account_id'] ?? ''] ?? null,
+                    'amount' => $l['amount'] ?? null,
+                    'memo' => $l['memo'] ?? null,
+                ], $a->payload['lines'] ?? [])
+                // An advance, a loan repaid or equipment bought is one line, to its own account.
+                : [['account' => $purposeAccount[$a->purpose] ?? null, 'amount' => $a->payload['amount'] ?? $a->payload['cost'] ?? null, 'memo' => $a->description]],
             'has_evidence' => $a->evidence_path !== null,
             'no_evidence_reason' => $a->payload['no_evidence_reason'] ?? null,
             'requested_by' => $a->requester?->name,

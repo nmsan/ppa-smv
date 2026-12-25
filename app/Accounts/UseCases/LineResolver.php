@@ -11,6 +11,7 @@ use App\Accounts\Entities\Models\LedgerAccount;
 use App\Accounts\UseCases\Exceptions\AccountsException;
 use App\Events\Entities\Models\Event;
 use App\Events\UseCases\Requests\MoneyInput;
+use App\Fundraising\Entities\Models\Supporter;
 
 /**
  * Turns what a form sent (account ids, fund or event ids, typed amounts) into
@@ -20,12 +21,21 @@ use App\Events\UseCases\Requests\MoneyInput;
  */
 final class LineResolver
 {
-    /** @param  list<AccountGroup>  $allowed */
-    public function account(string $id, array $allowed): LedgerAccount
+    /** Accounts kept one record at a time (who lent it, which supplier holds it, which camera), with the page that keeps them. */
+    public const OWN_PAGES = ['loans-received' => 'Loans', 'advances-paid' => 'Advances', 'equipment' => 'Equipment'];
+
+    /**
+     * @param  list<AccountGroup>  $allowed
+     * @param  list<string>  $ownPageAccountsAllowed  codes from OWN_PAGES this form may still use (a loan on the Receive form)
+     */
+    public function account(string $id, array $allowed, array $ownPageAccountsAllowed = []): LedgerAccount
     {
         $account = LedgerAccount::query()->find($id) ?? throw AccountsException::accountNotFound();
         if (! in_array($account->group, $allowed, true)) {
             throw AccountsException::accountNotAllowedHere($account->name);
+        }
+        if (isset(self::OWN_PAGES[$account->code]) && ! in_array($account->code, $ownPageAccountsAllowed, true)) {
+            throw AccountsException::keptOnItsOwnPage($account->name, self::OWN_PAGES[$account->code]);
         }
         if (! $account->active) {
             throw AccountsException::accountInactive('lines', $account->name);
@@ -77,5 +87,21 @@ final class LineResolver
         }
 
         return $cents;
+    }
+
+    public function supporter(?string $id): ?Supporter
+    {
+        return $id === null ? null : (Supporter::query()->find($id) ?? throw AccountsException::supporterNotFound());
+    }
+
+    /** What a loan, advance or gift is for: an event's fund, a fund chosen, or the general fund. */
+    public function purpose(?string $fundId, ?string $eventId): Fund
+    {
+        $fund = $this->fund(LedgerAccount::byCode('donations'), $fundId, $eventId);
+        if ($fund === null || $fund->isClosed()) {
+            throw AccountsException::fundNotAllowed();
+        }
+
+        return $fund;
     }
 }

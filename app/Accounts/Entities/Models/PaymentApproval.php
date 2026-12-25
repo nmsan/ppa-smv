@@ -20,6 +20,8 @@ use Spatie\Activitylog\Support\LogOptions;
  *
  * @property string $id
  * @property array<string, mixed> $payload
+ * @property ?string $purpose
+ * @property ?string $purpose_id
  * @property int $amount_cents
  * @property CarbonImmutable $entered_on
  * @property string $counterparty
@@ -39,6 +41,13 @@ use Spatie\Activitylog\Support\LogOptions;
 class PaymentApproval extends Model
 {
     use HasUlids, LogsActivity;
+
+    /** What the payment is for, when it did not come from the Pay form. */
+    public const FOR_ADVANCE = 'advance';
+
+    public const FOR_LOAN = 'loan';
+
+    public const FOR_EQUIPMENT = 'equipment';
 
     public const APPROVED = 'approved';
 

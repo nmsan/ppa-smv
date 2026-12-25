@@ -10,11 +10,14 @@ use App\Accounts\Entities\Models\BankReconciliation;
 use App\Accounts\Entities\Models\BankStatement;
 use App\Accounts\Entities\Models\CashCount;
 use App\Accounts\Entities\Models\CashHandover;
+use App\Accounts\Entities\Models\EquipmentItem;
 use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\JournalLine;
 use App\Accounts\Entities\Models\LedgerAccount;
+use App\Accounts\Entities\Models\Loan;
 use App\Accounts\Entities\Models\PaymentApproval;
+use App\Accounts\Entities\Models\SupplierAdvance;
 use App\Accounts\IO\Reports\DompdfAccountsPdfRenderer;
 use App\Accounts\IO\Statements\SpreadsheetStatementReader;
 use App\Accounts\UseCases\Contracts\AccountsPdfRenderer;
@@ -102,6 +105,9 @@ class AppServiceProvider extends ServiceProvider
         'bank_match' => BankMatch::class,
         'bank_reconciliation' => BankReconciliation::class,
         'payment_approval' => PaymentApproval::class,
+        'loan' => Loan::class,
+        'supplier_advance' => SupplierAdvance::class,
+        'equipment_item' => EquipmentItem::class,
         'membership_payment' => MembershipPayment::class,
     ];
 

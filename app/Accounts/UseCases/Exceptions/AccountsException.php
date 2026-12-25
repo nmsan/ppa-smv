@@ -449,4 +449,88 @@ final class AccountsException extends ClientAwareException
     {
         return self::onField('statement_balance', "The statement and the books differ by {$difference}. Check the statement balance, then look for what is missing on either side.");
     }
+
+    // Loans, advances, gifts in kind and equipment
+
+    public static function amountNeeded(string $field = 'amount'): self
+    {
+        return self::onField($field, 'Give an amount more than zero.');
+    }
+
+    public static function keptOnItsOwnPage(string $account, string $page): self
+    {
+        return self::onField('lines', "{$account} is kept on the {$page} page, so each one stays with who it belongs to. Enter it there.");
+    }
+
+    public static function openingNotThatMuch(string $account, string $left): self
+    {
+        return self::onField('in_opening', $left === 'Rs. 0.00'
+            ? "All of the opening balance of {$account} has already been given out. Check the opening position."
+            : "Only {$left} of the opening balance of {$account} is not yet given out.");
+    }
+
+    public static function loanNotFound(): self
+    {
+        return self::notFound('Loan not found.');
+    }
+
+    public static function repaysMoreThanOwed(string $owed): self
+    {
+        return self::onField('amount', "Only {$owed} is still owed on this loan.");
+    }
+
+    public static function loanNeedsLender(): self
+    {
+        return self::onField('lender', 'Say who lent the money.');
+    }
+
+    public static function advanceNotFound(): self
+    {
+        return self::notFound('Advance not found.');
+    }
+
+    public static function moreThanAdvanceHolds(string $left, string $field = 'amount'): self
+    {
+        return self::onField($field, "Only {$left} of this advance is left.");
+    }
+
+    public static function advanceForEvent(string $event): self
+    {
+        return new self("This advance is for {$event}. Enter the bill on the event, paid from this advance, so the event's accounts show it.");
+    }
+
+    public static function advanceNotForThisEvent(string $field): self
+    {
+        return self::onField($field, 'That advance is not for this event.');
+    }
+
+    public static function equipmentNotFound(): self
+    {
+        return self::notFound('Equipment not found.');
+    }
+
+    public static function belowEquipmentLimit(string $limit): self
+    {
+        return self::onField('cost', "Things costing less than {$limit} are spent when bought, not kept on the balance sheet. Pay for it on the Pay form and list it here as not on the balance sheet.");
+    }
+
+    public static function equipmentNeedsCost(): self
+    {
+        return self::onField('cost', 'Give what it cost.');
+    }
+
+    public static function alreadyDisposed(): self
+    {
+        return new self('That has already been disposed of.');
+    }
+
+    public static function giftNeedsGiver(): self
+    {
+        return self::onField('giver', 'Say who gave it.');
+    }
+
+    public static function supporterNotFound(): self
+    {
+        return self::onField('supporter_id', 'Supporter not found.');
+    }
 }

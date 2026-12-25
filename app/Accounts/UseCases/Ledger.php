@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Accounts\UseCases;
 
 use App\Accounts\Entities\EntryKind;
+use App\Accounts\Entities\Models\Concerns\KeepsOwnBalance;
 use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\JournalLine;
@@ -122,7 +123,8 @@ final readonly class Ledger
                 kind: EntryKind::Reversal,
                 enteredOn: $now->startOfDay(),
                 description: "Reversal of {$entry->number}: {$reason}",
-                lines: $entry->lines->map(fn (JournalLine $l) => new DraftLine($l->account, -$l->amount_cents, $l->fund, $l->memo))->values()->all(),
+                // A loan, advance or piece of equipment is named on the reversal too, so its balance comes back.
+                lines: $entry->lines->map(fn (JournalLine $l) => new DraftLine($l->account, -$l->amount_cents, $l->fund, $l->memo, $l->source instanceof KeepsOwnBalance ? $l->source : null))->values()->all(),
                 counterparty: $entry->counterparty,
                 reversesId: $entry->id,
             ));

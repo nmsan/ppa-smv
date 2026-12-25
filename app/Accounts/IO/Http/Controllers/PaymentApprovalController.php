@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Accounts\IO\Http\Controllers;
 
+use App\Accounts\Entities\Models\PaymentApproval;
 use App\Accounts\UseCases\ApprovePaymentInteractor;
 use App\Accounts\UseCases\DownloadApprovalEvidenceInteractor;
 use App\Accounts\UseCases\GetPaymentApprovalsInteractor;
 use App\Accounts\UseCases\RejectPaymentInteractor;
 use App\Accounts\UseCases\Requests\ReasonRequest;
 use App\Accounts\UseCases\WithdrawPaymentInteractor;
+use App\Foundation\Entities\Money;
 use App\Foundation\IO\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +22,12 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 /** Payments above the approval limit. Each action calls one interactor. */
 class PaymentApprovalController extends Controller
 {
+    /** What the treasurer is told when a payment goes to the reviewer instead of the books. */
+    public static function waiting(PaymentApproval $approval): string
+    {
+        return 'The payment of '.Money::fromCents($approval->amount_cents)->format().' is above the approval limit, so it waits for the finance reviewer before it is entered.';
+    }
+
     public function index(Request $request, GetPaymentApprovalsInteractor $get): Response
     {
         return Inertia::render('admin/accounts/approvals', $get->execute($request->user()));

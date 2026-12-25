@@ -12,7 +12,6 @@ use App\Accounts\Entities\Models\PaymentApproval;
 use App\Accounts\UseCases\Requests\PaymentRequest;
 use App\Events\Entities\ExpenseCategory;
 use App\Events\Entities\Models\EventExpense;
-use App\Events\UseCases\Contracts\ReceiptStore;
 use App\IAM\Entities\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -30,8 +29,7 @@ final readonly class RecordPaymentInteractor
         private AccountsAccess $access,
         private LineResolver $resolve,
         private Ledger $ledger,
-        private ReceiptStore $receipts,
-        private Periods $periods,
+        private PaymentApprovals $approvals,
     ) {}
 
     /** Posted at once, or, above the approval limit, kept waiting for the finance reviewer. */
@@ -46,32 +44,20 @@ final readonly class RecordPaymentInteractor
             $total += $this->resolve->cents($line['amount'] ?? null);
         }
 
-        $limit = config('accounts.approval_limit');
-        if ($limit !== null && $total > (int) $limit * 100) {
-            $this->periods->ensureOpen($request->enteredOn());
-            $evidence = $request->evidence === null ? null : $this->receipts->store($request->evidence, 'accounts/evidence');
-
-            return PaymentApproval::query()->create([
-                'payload' => [
-                    'entered_on' => $request->enteredOn,
-                    'money_account_id' => $request->moneyAccountId,
-                    'counterparty' => $request->counterparty,
-                    'description' => $request->description,
-                    'lines' => $request->lines,
-                    'cheque_number' => $request->chequeNumber,
-                    'reference' => $request->reference,
-                    'no_evidence_reason' => $request->noEvidenceReason,
-                ],
-                'amount_cents' => $total,
+        if ($this->approvals->needed($total)) {
+            return $this->approvals->request($user, null, null, [
                 'entered_on' => $request->enteredOn,
+                'money_account_id' => $request->moneyAccountId,
                 'counterparty' => $request->counterparty,
                 'description' => $request->description,
-                'evidence_path' => $evidence,
-                'requested_by' => $user->id,
-            ]);
+                'lines' => $request->lines,
+                'cheque_number' => $request->chequeNumber,
+                'reference' => $request->reference,
+                'no_evidence_reason' => $request->noEvidenceReason,
+            ], $total, $request->enteredOn(), $request->counterparty, $request->description, $request->evidence);
         }
 
-        $evidence = $request->evidence === null ? null : $this->receipts->store($request->evidence, 'accounts/evidence');
+        $evidence = $this->approvals->store($request->evidence);
 
         return $this->post($user, $request, $evidence);
     }

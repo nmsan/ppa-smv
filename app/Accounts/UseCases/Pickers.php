@@ -12,6 +12,7 @@ use App\Events\Entities\EventStatus;
 use App\Events\Entities\Models\Event;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * The choices the forms offer. Events stay on the list while planned or
@@ -25,10 +26,11 @@ final class Pickers
     public function all(): array
     {
         return [
-            'money_accounts' => $this->accounts(AccountGroup::Money),
-            'receive_accounts' => $this->accounts(AccountGroup::Income, AccountGroup::WeOwe, AccountGroup::OwedToUs),
-            'pay_accounts' => $this->accounts(AccountGroup::Expenditure, AccountGroup::WeOwe, AccountGroup::OwedToUs),
-            'all_accounts' => $this->accounts(...AccountGroup::cases()),
+            'money_accounts' => $this->accounts(AccountGroup::Money)->all(),
+            // Loans (other than one received with a deposit), advances and equipment are entered on their own pages.
+            'receive_accounts' => $this->accounts(AccountGroup::Income, AccountGroup::WeOwe, AccountGroup::OwedToUs)->reject(fn (array $a) => in_array($a['code'], ['advances-paid', 'equipment'], true))->values()->all(),
+            'pay_accounts' => $this->accounts(AccountGroup::Expenditure, AccountGroup::WeOwe, AccountGroup::OwedToUs)->reject(fn (array $a) => isset(LineResolver::OWN_PAGES[$a['code']]))->values()->all(),
+            'all_accounts' => $this->accounts(...AccountGroup::cases())->reject(fn (array $a) => isset(LineResolver::OWN_PAGES[$a['code']]))->values()->all(),
             'funds' => Fund::query()->open()->whereIn('kind', [FundKind::General, FundKind::Restricted])->orderBy('kind')->orderBy('name')->get()
                 ->map(fn (Fund $f) => ['id' => $f->id, 'name' => $f->name, 'kind' => $f->kind->value])->values()->all(),
             'events' => $this->events(),
@@ -36,12 +38,12 @@ final class Pickers
         ];
     }
 
-    /** @return list<array{id: string, name: string, group: string, kind: ?string, needs_fund: bool}> */
-    private function accounts(AccountGroup ...$groups): array
+    /** @return Collection<int, array{id: string, name: string, group: string, kind: ?string, needs_fund: bool}> */
+    private function accounts(AccountGroup ...$groups): Collection
     {
         return LedgerAccount::query()->active()->inGroup(...$groups)->get()
-            ->map(fn (LedgerAccount $a) => ['id' => $a->id, 'name' => $a->name, 'group' => $a->group->value, 'kind' => $a->kind?->value, 'needs_fund' => $a->group->needsFund()])
-            ->values()->all();
+            ->map(fn (LedgerAccount $a) => ['id' => $a->id, 'name' => $a->name, 'group' => $a->group->value, 'kind' => $a->kind?->value, 'needs_fund' => $a->group->needsFund(), 'code' => $a->code])
+            ->values();
     }
 
     /** @return list<array{id: string, name: string, date: string}> */

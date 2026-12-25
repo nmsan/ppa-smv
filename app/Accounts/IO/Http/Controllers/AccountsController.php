@@ -86,7 +86,7 @@ class AccountsController extends Controller
     {
         $entry = $record->execute($request->user(), PaymentRequest::validateAndCreate($request->all()));
         if ($entry instanceof PaymentApproval) {
-            return back()->with('success', 'The payment of '.self::amount($entry->amount_cents).' is above the approval limit, so it waits for the finance reviewer before it is entered.');
+            return back()->with('success', PaymentApprovalController::waiting($entry));
         }
 
         return back()->with('success', "Payment {$entry->number} for ".self::amount($entry->lines->where('amount_cents', '>', 0)->sum('amount_cents')).' recorded.');

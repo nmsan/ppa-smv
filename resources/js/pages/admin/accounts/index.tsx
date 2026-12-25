@@ -882,6 +882,19 @@ export default function AccountsIndex({
                     )}
                 </nav>
 
+                <nav aria-label="Registers" className="flex flex-wrap gap-2 text-sm">
+                    {[
+                        ['admin.accounts.loans.index', 'Loans'],
+                        ['admin.accounts.advances.index', 'Advances and agreed fees'],
+                        ['admin.accounts.gifts-in-kind.index', 'Gifts in kind'],
+                        ['admin.accounts.equipment.index', 'Equipment'],
+                    ].map(([name, label]) => (
+                        <Button key={name} size="sm" variant="outline" asChild>
+                            <Link href={route(name)}>{label}</Link>
+                        </Button>
+                    ))}
+                </nav>
+
                 {not_yet_in_books > 0 && (
                     <div className="admin-panel flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 p-4 text-sm">
                         <p>

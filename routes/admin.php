@@ -2,9 +2,13 @@
 
 use App\Accounts\IO\Http\Controllers\AccountsController;
 use App\Accounts\IO\Http\Controllers\AccountsSetupController;
+use App\Accounts\IO\Http\Controllers\AdvanceController;
 use App\Accounts\IO\Http\Controllers\BankController;
 use App\Accounts\IO\Http\Controllers\CashCountController;
+use App\Accounts\IO\Http\Controllers\EquipmentController;
 use App\Accounts\IO\Http\Controllers\EventFundController;
+use App\Accounts\IO\Http\Controllers\GiftInKindController;
+use App\Accounts\IO\Http\Controllers\LoanController;
 use App\Accounts\IO\Http\Controllers\MonthController;
 use App\Accounts\IO\Http\Controllers\MyCashController;
 use App\Accounts\IO\Http\Controllers\PaymentApprovalController;
@@ -245,6 +249,30 @@ Route::middleware(['auth', 'role:super-admin|treasurer|finance-reviewer'])
             Route::post('months/{month}/close', 'close')->name('months.close');
             Route::post('months/{month}/sign-off', 'signOff')->name('months.sign-off');
             Route::post('months/{month}/reopen', 'reopen')->name('months.reopen');
+        });
+        Route::controller(LoanController::class)->group(function () {
+            Route::get('loans', 'index')->name('loans.index');
+            Route::post('loans', 'store')->name('loans.store');
+            Route::post('loans/{loan}/repayments', 'repay')->name('loans.repay');
+            Route::post('loans/{loan}/forgive', 'forgive')->name('loans.forgive');
+        });
+        Route::controller(AdvanceController::class)->group(function () {
+            Route::get('advances', 'index')->name('advances.index');
+            Route::post('advances', 'store')->name('advances.store');
+            Route::get('advances/{advance}/agreement', 'agreement')->name('advances.agreement');
+            Route::post('advances/{advance}/payments', 'pay')->name('advances.pay');
+            Route::post('advances/{advance}/refunds', 'refund')->name('advances.refund');
+            Route::post('advances/{advance}/bills', 'settle')->name('advances.settle');
+        });
+        Route::controller(GiftInKindController::class)->group(function () {
+            Route::get('gifts-in-kind', 'index')->name('gifts-in-kind.index');
+            Route::post('gifts-in-kind', 'store')->name('gifts-in-kind.store');
+        });
+        Route::controller(EquipmentController::class)->group(function () {
+            Route::get('equipment', 'index')->name('equipment.index');
+            Route::post('equipment', 'store')->name('equipment.store');
+            Route::post('equipment/{item}/holder', 'handOver')->name('equipment.hand-over');
+            Route::post('equipment/{item}/disposal', 'dispose')->name('equipment.dispose');
         });
     });
 
