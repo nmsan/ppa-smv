@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Foundation\IO\Providers;
 
+use App\Accounts\Entities\Models\CashHandover;
 use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\JournalLine;
@@ -46,6 +47,7 @@ use App\Fundraising\Entities\Models\SponsorshipPledge;
 use App\Fundraising\Entities\Models\Supporter;
 use App\IAM\Entities\Models\User;
 use App\Membership\Entities\Models\Member;
+use App\Membership\Entities\Models\MembershipPayment;
 use App\Membership\IO\Notifications\LogNotifier;
 use App\Membership\UseCases\Contracts\Notifier;
 use App\Website\Entities\Models\ContentEntry;
@@ -85,6 +87,8 @@ class AppServiceProvider extends ServiceProvider
         'fund' => Fund::class,
         'journal_entry' => JournalEntry::class,
         'journal_line' => JournalLine::class,
+        'cash_handover' => CashHandover::class,
+        'membership_payment' => MembershipPayment::class,
     ];
 
     /** Use-case contracts and the adapters that implement them. */

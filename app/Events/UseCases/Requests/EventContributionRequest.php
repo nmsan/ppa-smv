@@ -37,6 +37,10 @@ final class EventContributionRequest extends Data
         public ?string $note = null,
         public bool $anonymous = false,
         public bool $sendThanks = true,
+        /** Where the money went, once the books are open; empty takes the suggestion. */
+        public ?string $moneyAccountId = null,
+        /** Whose money it is; empty means the event's fund. */
+        public ?string $fundId = null,
     ) {}
 
     public static function rules(): array
@@ -51,6 +55,8 @@ final class EventContributionRequest extends Data
             'note' => ['nullable', 'string', 'max:255'],
             'anonymous' => ['sometimes', 'boolean'],
             'send_thanks' => ['sometimes', 'boolean'],
+            'money_account_id' => ['nullable', 'string', 'max:40'],
+            'fund_id' => ['nullable', 'string', 'max:26'],
         ];
     }
 

@@ -1,3 +1,4 @@
+import { FundPicker, MoneyAccountPicker } from '@/components/accounts/books-pickers';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessage from '@/components/domain/flash-message';
 import FormErrorSummary, { focusFirstError } from '@/components/domain/form-error-summary';
@@ -11,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { type BooksChoices } from '@/types/accounts';
 import { Head, useForm } from '@inertiajs/react';
 import { BadgeCheck, Ban, Link2, LoaderCircle } from 'lucide-react';
 import { type FormEventHandler, type ReactNode, useState } from 'react';
@@ -70,7 +72,17 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
     );
 }
 
-function RecordContribution({ account, events, today }: { account: Account; events: EventOption[]; today: string }) {
+function RecordContribution({
+    account,
+    events,
+    today,
+    books,
+}: {
+    account: Account;
+    events: EventOption[];
+    today: string;
+    books: BooksChoices | null;
+}) {
     const form = useForm({
         type: account.supporter.kind === 'individual' ? 'donation' : 'sponsorship',
         amount: '',
@@ -79,6 +91,8 @@ function RecordContribution({ account, events, today }: { account: Account; even
         new_event: '',
         reference: '',
         note: '',
+        money_account_id: '',
+        fund_id: '',
     });
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -168,6 +182,24 @@ function RecordContribution({ account, events, today }: { account: Account; even
                 <Field id="reference2" label="Receipt or cheque number" error={form.errors.reference}>
                     <Input id="reference2" value={form.data.reference} onChange={(e) => form.setData('reference', e.target.value)} />
                 </Field>
+            )}
+            {books && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <MoneyAccountPicker
+                        books={books}
+                        method="bank_transfer"
+                        value={form.data.money_account_id}
+                        onChange={(v) => form.setData('money_account_id', v)}
+                        error={form.errors.money_account_id}
+                    />
+                    <FundPicker
+                        books={books}
+                        value={form.data.fund_id}
+                        onChange={(v) => form.setData('fund_id', v)}
+                        error={form.errors.fund_id}
+                        defaultLabel="Its event's fund, or the general fund"
+                    />
+                </div>
             )}
             <Field id="note" label="Note (optional)" error={form.errors.note}>
                 <Input id="note" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
@@ -356,7 +388,17 @@ function SupporterDetails({ account }: { account: Account }) {
     );
 }
 
-export default function SupporterAccount({ account, events, today }: { account: Account; events: EventOption[]; today: string }) {
+export default function SupporterAccount({
+    account,
+    events,
+    today,
+    books,
+}: {
+    account: Account;
+    events: EventOption[];
+    today: string;
+    books: BooksChoices | null;
+}) {
     const { supporter } = account;
 
     return (
@@ -425,7 +467,7 @@ export default function SupporterAccount({ account, events, today }: { account: 
                 </div>
 
                 <MemberLink account={account} />
-                <RecordContribution account={account} events={events} today={today} />
+                <RecordContribution account={account} events={events} today={today} books={books} />
 
                 <section className="space-y-3">
                     <h2 className="font-semibold">Account history</h2>

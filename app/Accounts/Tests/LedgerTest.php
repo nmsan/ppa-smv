@@ -40,9 +40,6 @@ use App\Events\Entities\Models\Event;
 use App\Events\Entities\Models\EventExpense;
 use App\Events\Testing\FakeReceiptStore;
 use App\Events\UseCases\Contracts\ReceiptStore;
-use App\Events\UseCases\Exceptions\EventsException;
-use App\Events\UseCases\Requests\VoidExpenseRequest;
-use App\Events\UseCases\VoidEventExpenseInteractor;
 use App\Foundation\Testing\TestCase;
 use App\IAM\Entities\Models\User;
 use App\IAM\Entities\Role;
@@ -254,13 +251,6 @@ final class LedgerTest extends TestCase
         $this->assertSame(-2_800_000, $page['book']['balance_cents']);
         $this->assertSame('Bank – ComBank Madampe', $page['book']['rows'][0]['via']);
         $this->assertSame(2_800_000, $page['event_statement']['expenses_cents']);
-
-        try {
-            app(VoidEventExpenseInteractor::class)->execute($this->treasurer, $event->id, $expense->id, VoidExpenseRequest::validateAndCreate(['reason' => 'Wrong']));
-            $this->fail('An expense paid through the books was voided on the event.');
-        } catch (EventsException $e) {
-            $this->assertStringContainsString($entry->number, $e->getMessage());
-        }
 
         app(ReverseJournalEntryInteractor::class)->execute($this->treasurer, $entry->id, ReverseEntryRequest::validateAndCreate(['reason' => 'Paid twice']));
         $this->assertTrue($expense->fresh()->isVoided());

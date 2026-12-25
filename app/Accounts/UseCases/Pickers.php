@@ -36,11 +36,11 @@ final class Pickers
         ];
     }
 
-    /** @return list<array{id: string, name: string, group: string, needs_fund: bool}> */
+    /** @return list<array{id: string, name: string, group: string, kind: ?string, needs_fund: bool}> */
     private function accounts(AccountGroup ...$groups): array
     {
         return LedgerAccount::query()->active()->inGroup(...$groups)->get()
-            ->map(fn (LedgerAccount $a) => ['id' => $a->id, 'name' => $a->name, 'group' => $a->group->value, 'needs_fund' => $a->group->needsFund()])
+            ->map(fn (LedgerAccount $a) => ['id' => $a->id, 'name' => $a->name, 'group' => $a->group->value, 'kind' => $a->kind?->value, 'needs_fund' => $a->group->needsFund()])
             ->values()->all();
     }
 

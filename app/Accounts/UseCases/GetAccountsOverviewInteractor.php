@@ -6,6 +6,7 @@ namespace App\Accounts\UseCases;
 
 use App\Accounts\Entities\AccountGroup;
 use App\Accounts\Entities\FinancialYear;
+use App\Accounts\Entities\Models\CashHandover;
 use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\LedgerAccount;
@@ -15,7 +16,7 @@ use Carbon\CarbonImmutable;
 /** The front page of the books: where the money is, whose it is, what is owed, the latest entries, and the forms' choices. */
 final readonly class GetAccountsOverviewInteractor
 {
-    public function __construct(private AccountsAccess $access, private Books $books, private Pickers $pickers) {}
+    public function __construct(private AccountsAccess $access, private Books $books, private Pickers $pickers, private CashHoldings $holdings, private PlatformBackfill $backfill) {}
 
     /** @return array<string, mixed> */
     public function execute(User $user): array
@@ -76,6 +77,12 @@ final readonly class GetAccountsOverviewInteractor
             'debts' => $debts,
             'funds' => $funds,
             'recent' => $recent,
+            'held_too_long' => $this->holdings->overdue(),
+            'handovers_waiting' => $this->access->canKeepBooks($user) ? CashHandover::query()->pending()->with(['from', 'to', 'starter:id,name'])->oldest()->get()
+                ->filter(fn (CashHandover $h) => $h->to->holder_id === null && $h->started_by !== $user->id)
+                ->map(fn (CashHandover $h) => ['id' => $h->id, 'from' => $h->from->name, 'to' => $h->to->name, 'amount_cents' => $h->amount_cents, 'handed_on' => $h->handed_on->toDateString(), 'started_by' => $h->starter?->name])
+                ->values()->all() : [],
+            'not_yet_in_books' => $opening === null ? 0 : array_sum($this->backfill->pending()),
             'options' => $this->pickers->all(),
         ];
     }

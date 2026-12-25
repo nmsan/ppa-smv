@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events\UseCases;
 
+use App\Accounts\UseCases\PlatformPostings;
 use App\Events\Entities\Models\Event;
 use App\Events\Entities\Models\TicketOrder;
 use App\Events\Entities\Models\TicketSale;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class ConfirmTicketPaymentInteractor
 {
-    public function __construct(private PaymentGateway $gateway, private TicketAvailability $availability, private TicketEmails $emails) {}
+    public function __construct(private PaymentGateway $gateway, private TicketAvailability $availability, private TicketEmails $emails, private PlatformPostings $postings) {}
 
     /** @param  array<string, mixed>  $data  what the gateway sent */
     public function execute(array $data): TicketOrder
@@ -63,6 +64,7 @@ final readonly class ConfirmTicketPaymentInteractor
             } catch (EventsException) {
                 $order->markNeedsRefund();
                 $order->save();
+                $this->postings->latePayment($order->setRelation('event', $event));
 
                 return $order;
             }
@@ -71,6 +73,7 @@ final readonly class ConfirmTicketPaymentInteractor
                 PaymentMethod::Online, $result->reference, null, $lines, null);
             $sale->save();
             $sale->issueTickets();
+            $this->postings->ticketSale($sale->setRelation('event', $event), null, null);
             $order->markPaid($sale);
             $order->save();
             $issued = true;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Membership\UseCases;
 
+use App\Accounts\UseCases\PlatformPostings;
 use App\Foundation\Entities\Money;
 use App\IAM\Entities\Models\User;
 use App\IAM\Entities\Role;
@@ -17,11 +18,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * An office bearer collected the fee (cash, bank transfer, cheque...) and the
- * treasurer records it. Recording it makes the membership active.
+ * treasurer records it. Recording it makes the membership active, and, once
+ * the books are open, enters it in them with the account it went to.
  */
 final readonly class RecordMembershipPaymentInteractor
 {
-    public function __construct(private Notifier $notifier) {}
+    public function __construct(private Notifier $notifier, private PlatformPostings $postings) {}
 
     public function execute(User $user, string $memberId, RecordMembershipPaymentRequest $request): Member
     {
@@ -41,6 +43,7 @@ final readonly class RecordMembershipPaymentInteractor
             $member->activate();
             $member->save();
             $payment->save();
+            $this->postings->fee($payment->setRelation('member', $member), $user, $request->moneyAccountId);
 
             return $member;
         });

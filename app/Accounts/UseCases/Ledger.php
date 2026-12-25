@@ -11,12 +11,16 @@ use App\Accounts\Entities\Models\JournalLine;
 use App\Accounts\Entities\Models\LedgerAccount;
 use App\Accounts\UseCases\Exceptions\AccountsException;
 use App\Events\Entities\Models\EventExpense;
+use App\Events\Entities\Models\TicketOrder;
+use App\Events\Entities\Models\TicketSale;
+use App\Fundraising\Entities\Models\Contribution;
 use App\IAM\Entities\Models\User;
+use App\Membership\Entities\Models\MembershipPayment;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The only way into the books. Every form, and later every other module,
+ * The only way into the books. Every form, and every other module,
  * posts through here, so the rules hold however an entry is made:
  *
  * - the lines balance, and only income, expenditure and fund lines carry a fund;
@@ -31,7 +35,8 @@ final readonly class Ledger
 {
     public function __construct(private Books $books, private JournalNumbers $numbers) {}
 
-    public function post(User $by, EntryDraft $draft): JournalEntry
+    /** $by is null only for what arrives on its own, such as an online payment confirmed by the gateway. */
+    public function post(?User $by, EntryDraft $draft): JournalEntry
     {
         $this->checkShape($draft);
 
@@ -56,7 +61,7 @@ final readonly class Ledger
                 'evidence_path' => $draft->evidencePath,
                 'no_evidence_reason' => $draft->noEvidenceReason,
                 'reverses_id' => $draft->reversesId,
-                'entered_by' => $by->id,
+                'entered_by' => $by?->id,
             ]);
 
             foreach ($draft->lines as $position => $line) {
@@ -81,8 +86,12 @@ final readonly class Ledger
     /**
      * Cancels an entry with a new one dated today, the mirror of the old, so the
      * history stays. Event expenses paid through the entry are voided with it.
+     *
+     * An entry made for a fee, a contribution or a ticket sale is reversed from
+     * there, by voiding that record, so the two never disagree; $fromSource
+     * says the call comes from that void.
      */
-    public function reverse(User $by, JournalEntry $entry, string $reason, CarbonImmutable $now): JournalEntry
+    public function reverse(User $by, JournalEntry $entry, string $reason, CarbonImmutable $now, bool $fromSource = false): JournalEntry
     {
         $reason = trim($reason);
         if ($reason === '') {
@@ -99,8 +108,11 @@ final readonly class Ledger
         }
 
         $entry->loadMissing('lines.account', 'lines.fund', 'lines.source');
+        if (! $fromSource) {
+            $this->ensureReversibleHere($entry);
+        }
 
-        return DB::transaction(function () use ($by, $entry, $reason, $now): JournalEntry {
+        return DB::transaction(function () use ($by, $entry, $reason, $now, $fromSource): JournalEntry {
             $reversal = $this->post($by, new EntryDraft(
                 kind: EntryKind::Reversal,
                 enteredOn: $now->startOfDay(),
@@ -110,7 +122,7 @@ final readonly class Ledger
                 reversesId: $entry->id,
             ));
 
-            foreach ($entry->lines as $line) {
+            foreach ($fromSource ? [] : $entry->lines as $line) {
                 if ($line->source instanceof EventExpense && ! $line->source->isVoided()) {
                     $line->source->void("Payment {$entry->number} reversed: {$reason}", $by, $now);
                     $line->source->save();
@@ -119,6 +131,19 @@ final readonly class Ledger
 
             return $reversal;
         });
+    }
+
+    private function ensureReversibleHere(JournalEntry $entry): void
+    {
+        foreach ($entry->lines as $line) {
+            match (true) {
+                $line->source instanceof MembershipPayment => throw AccountsException::feeCannotBeUndone(),
+                $line->source instanceof Contribution => throw AccountsException::reverseAtSource("the supporter's contribution"),
+                $line->source instanceof TicketSale => throw AccountsException::reverseAtSource("the event's ticket sales"),
+                $line->source instanceof TicketOrder => throw AccountsException::reverseAtSource("the event's online refunds"),
+                default => null,
+            };
+        }
     }
 
     private function checkShape(EntryDraft $draft): void

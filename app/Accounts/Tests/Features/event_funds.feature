@@ -3,7 +3,7 @@ Feature: Each event has its own fund
   deficit is always known. A new event can be chosen on the forms as soon
   as it is planned: its fund is made the first time money is received or
   paid for it. A bill paid for an event is also that event's expense, so it
-  is entered once; to take it back, the payment is reversed in the books.
+  is entered once; voiding it on the event reverses the payment.
   When the event is over, its balance goes to the general fund and the
   event's fund is closed.
 
@@ -47,7 +47,7 @@ Feature: Each event has its own fund
     And the page prop "book.rows" should have 1 item
     And the page prop "event_statement.expenses_cents" should be "2800000"
 
-  Scenario: An expense paid through the books is taken back by reversing the payment
+  Scenario: Voiding an expense paid through the books reverses the payment
     Given I am signed in as a treasurer
     And I am on "/admin/accounts"
     And I send the form to "POST" "/admin/accounts/payments" with:
@@ -63,9 +63,6 @@ Feature: Each event has its own fund
     When I visit "/admin/events/{event.wayo}/money"
     And I remember the page prop "expenses.0.id" as "expense"
     And I send the form to "POST" "/admin/events/{event.wayo}/expenses/{expense}/void" with:
-      | reason | Paid twice |
-    Then the form should have an error for "form" saying "This expense was paid through the books (V2025-0001). The treasurer reverses that payment in Accounts, and the expense is voided with it."
-    When I send the form to "POST" "/admin/accounts/entries/{entry.V2025-0001}/reverse" with:
       | reason | Paid twice |
     Then the event "WAYO with Sena" should have no expenses that count
     And the books should show "bank" at "295,195"

@@ -1,3 +1,4 @@
+import { MoneyAccountPicker } from '@/components/accounts/books-pickers';
 import EventWorkspace from '@/components/admin/events/event-workspace';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
@@ -7,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { type BooksChoices } from '@/types/accounts';
 import { type EventCan, type EventDetails, shortDate } from '@/types/events';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { BookOpenCheck, Camera, CheckCircle2, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -67,6 +69,7 @@ interface Props {
     budget: BudgetLine[];
     expenses: Expense[];
     categories: Record<Kind, { value: string; label: string }[]>;
+    books: BooksChoices | null;
 }
 
 /** "LKR 40,000" with a sign for differences: "+LKR 40,000", "−LKR 40,000". */
@@ -184,20 +187,32 @@ function AddExpense({
     categories,
     open,
     onOpenChange,
+    books,
 }: {
     eventId: string;
     categories: Props['categories']['expense'];
     open: boolean;
     onOpenChange: (o: boolean) => void;
+    /** Only for the treasurer, whose expenses are verified, and so entered in the books, as they are saved. */
+    books: BooksChoices | null;
 }) {
     const today = localToday();
-    const form = useForm<{ amount: string; category: string; payee: string; spent_on: string; description: string; receipt: File | null }>({
+    const form = useForm<{
+        amount: string;
+        category: string;
+        payee: string;
+        spent_on: string;
+        description: string;
+        receipt: File | null;
+        paid_from_account_id: string;
+    }>({
         amount: '',
         category: '',
         payee: '',
         spent_on: today,
         description: '',
         receipt: null,
+        paid_from_account_id: '',
     });
 
     return (
@@ -298,12 +313,48 @@ function AddExpense({
                         </label>
                         <InputError message={form.errors.receipt} />
                     </div>
+                    <MoneyAccountPicker
+                        books={books}
+                        method="bank_transfer"
+                        id="paid_from_account_id"
+                        label="Paid from"
+                        value={form.data.paid_from_account_id}
+                        onChange={(v) => form.setData('paid_from_account_id', v)}
+                        error={form.errors.paid_from_account_id}
+                    />
                     <Button type="submit" className="min-h-12" disabled={form.processing}>
                         Save expense
                     </Button>
                 </form>
             </SheetContent>
         </Sheet>
+    );
+}
+
+/** Verifying enters the expense in the books once they are open, so the treasurer says what paid it. */
+function VerifyExpense({ eventId, expense, books, onClose }: { eventId: string; expense: Expense; books: BooksChoices; onClose: () => void }) {
+    const form = useForm({ paid_from_account_id: '' });
+
+    return (
+        <ConfirmDialog
+            open
+            onOpenChange={(o) => !o && onClose()}
+            title={`Verify ${lkr(expense.amount_cents)} to ${expense.payee}`}
+            description="Check it against the receipt. Verifying enters it in the books as paid from the account below."
+            confirmLabel="Verify"
+            processing={form.processing}
+            onConfirm={() => form.post(route('admin.events.expenses.verify', [eventId, expense.id]), { preserveScroll: true, onSuccess: onClose })}
+        >
+            <MoneyAccountPicker
+                books={books}
+                method="bank_transfer"
+                id="verify-paid-from"
+                label="Paid from"
+                value={form.data.paid_from_account_id}
+                onChange={(v) => form.setData('paid_from_account_id', v)}
+                error={(form.errors as Record<string, string>).paid_from_account_id ?? (form.errors as Record<string, string>).form}
+            />
+        </ConfirmDialog>
     );
 }
 
@@ -509,10 +560,11 @@ function VoidExpense({ eventId, expense, onClose }: { eventId: string; expense: 
     );
 }
 
-export default function EventMoney({ event, can, statement, budget, expenses, categories }: Props) {
+export default function EventMoney({ event, can, statement, budget, expenses, categories, books }: Props) {
     const { errors } = usePage().props as { errors: Record<string, string> };
     const [adding, setAdding] = useState(false);
     const [voiding, setVoiding] = useState<Expense | null>(null);
+    const [verifying, setVerifying] = useState<Expense | null>(null);
     const today = localToday();
     const waiting = expenses.filter((e) => !e.verified && !e.voided);
 
@@ -599,7 +651,13 @@ export default function EventMoney({ event, can, statement, budget, expenses, ca
                                             <Button
                                                 size="sm"
                                                 onClick={() =>
-                                                    router.post(route('admin.events.expenses.verify', [event.id, x.id]), {}, { preserveScroll: true })
+                                                    books
+                                                        ? setVerifying(x)
+                                                        : router.post(
+                                                              route('admin.events.expenses.verify', [event.id, x.id]),
+                                                              {},
+                                                              { preserveScroll: true },
+                                                          )
                                                 }
                                             >
                                                 Verify
@@ -630,7 +688,14 @@ export default function EventMoney({ event, can, statement, budget, expenses, ca
 
             <BudgetEditor eventId={event.id} budget={budget} categories={categories} canPlan={can.plan_budget} />
 
-            <AddExpense eventId={event.id} categories={categories.expense} open={adding} onOpenChange={setAdding} />
+            <AddExpense
+                eventId={event.id}
+                categories={categories.expense}
+                open={adding}
+                onOpenChange={setAdding}
+                books={can.verify_expenses ? books : null}
+            />
+            {verifying && books && <VerifyExpense eventId={event.id} expense={verifying} books={books} onClose={() => setVerifying(null)} />}
             {voiding && <VoidExpense eventId={event.id} expense={voiding} onClose={() => setVoiding(null)} />}
         </EventWorkspace>
     );

@@ -26,7 +26,7 @@ final class MoneyAccountRequest extends Data
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'kind' => ['required', Rule::enum(MoneyKind::class)],
+            'kind' => ['required', Rule::enum(MoneyKind::class)->except([MoneyKind::Unplaced])],
             'details' => ['nullable', 'string', 'max:150'],
             'holder_id' => ['nullable', 'integer'],
             'active' => ['boolean'],

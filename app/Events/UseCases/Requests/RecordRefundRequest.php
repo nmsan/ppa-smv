@@ -15,6 +15,8 @@ final class RecordRefundRequest extends Data
     public function __construct(
         public string $reference,
         public ?string $note = null,
+        /** Where the refund was paid from, once the books are open; empty means the payment provider. */
+        public ?string $moneyAccountId = null,
     ) {}
 
     public static function rules(): array
@@ -22,6 +24,7 @@ final class RecordRefundRequest extends Data
         return [
             'reference' => ['required', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:255'],
+            'money_account_id' => ['nullable', 'string', 'max:40'],
         ];
     }
 

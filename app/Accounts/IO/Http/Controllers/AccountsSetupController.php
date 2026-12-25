@@ -6,6 +6,7 @@ namespace App\Accounts\IO\Http\Controllers;
 
 use App\Accounts\UseCases\AddMoneyAccountInteractor;
 use App\Accounts\UseCases\AddRestrictedFundInteractor;
+use App\Accounts\UseCases\BackfillPlatformRecordsInteractor;
 use App\Accounts\UseCases\GetAccountsSetupInteractor;
 use App\Accounts\UseCases\RecordOpeningPositionInteractor;
 use App\Accounts\UseCases\Requests\MoneyAccountRequest;
@@ -45,6 +46,15 @@ class AccountsSetupController extends Controller
         $saved = $update->execute($request->user(), $account, MoneyAccountRequest::validateAndCreate($request->all()));
 
         return back()->with('success', "{$saved->name} saved.");
+    }
+
+    public function backfill(Request $request, BackfillPlatformRecordsInteractor $backfill): RedirectResponse
+    {
+        $result = $backfill->execute($request->user());
+        $skipped = count($result['skipped']);
+
+        return back()->with('success', "{$result['posted']} records from the rest of the platform entered in To be placed."
+            .($skipped > 0 ? " {$skipped} could not be entered; ask the developer to run php artisan accounts:backfill to see why." : ''));
     }
 
     public function addFund(Request $request, AddRestrictedFundInteractor $add): RedirectResponse

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Membership\IO\Http\Controllers;
 
+use App\Accounts\UseCases\GetBooksChoicesInteractor;
 use App\Foundation\IO\Http\Controllers\Controller;
 use App\Membership\Entities\PaymentChannel;
 use App\Membership\UseCases\ListFeesToCollectInteractor;
@@ -22,7 +23,7 @@ use Inertia\Response;
  */
 class MembershipPaymentController extends Controller
 {
-    public function index(Request $request, ListFeesToCollectInteractor $fees, ListMembershipPlansInteractor $plans): Response
+    public function index(Request $request, ListFeesToCollectInteractor $fees, ListMembershipPlansInteractor $plans, GetBooksChoicesInteractor $books): Response
     {
         $search = trim((string) $request->query('search', ''));
 
@@ -32,6 +33,8 @@ class MembershipPaymentController extends Controller
             // Old register records have no agreed fee: the form suggests the plan's current fee instead.
             'plans' => $plans->execute(onlyOpen: false),
             'channels' => array_map(fn (PaymentChannel $c) => ['value' => $c->value, 'label' => $c->label()], PaymentChannel::cases()),
+            // Where the fee went, once the books are open; null until then.
+            'books' => $books->execute($request->user()),
         ]);
     }
 

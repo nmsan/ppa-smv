@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events\UseCases;
 
+use App\Accounts\UseCases\GetBooksChoicesInteractor;
 use App\Events\Entities\Models\Ticket;
 use App\Events\Entities\Models\TicketSale;
 use App\Events\Entities\Models\TicketType;
@@ -16,7 +17,7 @@ final readonly class GetEventInteractor
 {
     use FindsManagedEvent;
 
-    public function __construct(private EventAccess $access, private EventHeader $header) {}
+    public function __construct(private EventAccess $access, private EventHeader $header, private GetBooksChoicesInteractor $books) {}
 
     /** @return array<string, mixed> */
     public function execute(User $user, string $eventId): array
@@ -31,6 +32,8 @@ final readonly class GetEventInteractor
 
         return [
             ...$this->header->for($user, $event),
+            // The account (and fund) pickers once the books are open; null until then.
+            'books' => $this->books->execute($user),
             'ticket_types' => $types->map(function (TicketType $t) use ($valid): array {
                 $people = $valid->where('ticket_type_id', $t->id);
                 $units = intdiv($people->count(), $t->people);

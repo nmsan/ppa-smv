@@ -20,6 +20,8 @@ final class RecordMembershipPaymentRequest extends Data
         public string $receivedOn,
         public ?string $reference = null,
         public ?string $note = null,
+        /** Where the money went, once the books are open; empty takes the suggestion for the channel. */
+        public ?string $moneyAccountId = null,
     ) {}
 
     public static function rules(): array
@@ -30,6 +32,7 @@ final class RecordMembershipPaymentRequest extends Data
             'received_on' => ['required', 'date', 'before_or_equal:today'],
             'reference' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:255'],
+            'money_account_id' => ['nullable', 'string', 'max:40'],
         ];
     }
 

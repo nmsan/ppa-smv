@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Fundraising\IO\Http\Controllers;
 
+use App\Accounts\UseCases\GetBooksChoicesInteractor;
 use App\Foundation\IO\Http\Controllers\Controller;
 use App\Fundraising\UseCases\CreateSupporterInteractor;
 use App\Fundraising\UseCases\GetSupporterAccountInteractor;
@@ -35,12 +36,14 @@ class SupporterController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $supporter, GetSupporterAccountInteractor $account, ListFundraisingEventsInteractor $events): Response
+    public function show(Request $request, string $supporter, GetSupporterAccountInteractor $account, ListFundraisingEventsInteractor $events, GetBooksChoicesInteractor $books): Response
     {
         return Inertia::render('admin/supporters/show', [
             'account' => $account->execute($request->user(), $supporter),
             'events' => $events->execute($request->user()),
             'today' => now()->toDateString(),
+            // Where the money went and whose it is, once the books are open; null until then.
+            'books' => $books->execute($request->user()),
         ]);
     }
 

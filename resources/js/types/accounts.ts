@@ -4,6 +4,7 @@ export interface AccountOption {
     id: string;
     name: string;
     group: string;
+    kind: string | null;
     needs_fund: boolean;
 }
 
@@ -66,4 +67,15 @@ export function formatDate(iso: string) {
 export function typedCents(value: string) {
     const n = Number(value.replace(/,/g, ''));
     return Number.isFinite(n) ? Math.round(n * 100) : 0;
+}
+
+/**
+ * What other modules' money forms receive once the books are open (null until then):
+ * the accounts the person may record into, the suggestion per way of paying, and the funds.
+ */
+export interface BooksChoices {
+    opens_on: string;
+    money_accounts: { id: string; name: string; kind: string }[];
+    defaults: Record<string, string>;
+    funds: { id: string; name: string; kind: string }[];
 }

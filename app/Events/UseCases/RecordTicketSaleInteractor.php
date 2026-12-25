@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events\UseCases;
 
+use App\Accounts\UseCases\PlatformPostings;
 use App\Events\Entities\Models\TicketSale;
 use App\Events\UseCases\Concerns\FindsCurrentMember;
 use App\Events\UseCases\Concerns\FindsManagedEvent;
@@ -16,13 +17,14 @@ use Illuminate\Support\Facades\DB;
  * Records one buyer's payment and issues their tickets. The event row is locked
  * for the whole sale, so two sellers cannot both sell the last places and
  * ticket numbers never clash. The tickets are emailed once the sale is saved,
- * when the buyer gave an email.
+ * when the buyer gave an email. Once the books are open the money is entered
+ * in them, in the account it was taken into.
  */
 final readonly class RecordTicketSaleInteractor
 {
     use FindsCurrentMember, FindsManagedEvent;
 
-    public function __construct(private EventAccess $access, private TicketAvailability $availability, private TicketEmails $emails) {}
+    public function __construct(private EventAccess $access, private TicketAvailability $availability, private TicketEmails $emails, private PlatformPostings $postings) {}
 
     public function execute(User $user, string $eventId, RecordTicketSaleRequest $request): TicketSale
     {
@@ -37,6 +39,7 @@ final readonly class RecordTicketSaleInteractor
                 $request->paymentMethod, $request->reference, $request->note, $lines, $user);
             $sale->save();
             $sale->issueTickets();
+            $this->postings->ticketSale($sale->setRelation('event', $event), $user, $request->moneyAccountId);
 
             return $sale;
         });

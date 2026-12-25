@@ -1,3 +1,4 @@
+import { FundPicker, MoneyAccountPicker } from '@/components/accounts/books-pickers';
 import EventWorkspace from '@/components/admin/events/event-workspace';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
@@ -8,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { type BooksChoices } from '@/types/accounts';
 import { type EventCan, type EventDetails, shortDate } from '@/types/events';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { HandCoins, Link2, Lock, Package, Plus, Search, X } from 'lucide-react';
@@ -75,6 +77,7 @@ interface Props {
     supporter_search: string;
     supporters: Found[];
     can_void: boolean;
+    books: BooksChoices | null;
 }
 
 function localToday() {
@@ -288,6 +291,8 @@ function RecordSupport({ props, open, onOpenChange }: { props: Props; open: bool
         note: '',
         anonymous: false as boolean,
         send_thanks: true as boolean,
+        money_account_id: '',
+        fund_id: '',
     });
     const pledges = props.sponsors.filter((s) => s.pledge_id && !s.voided && s.supporter.id === form.data.supporter_id);
 
@@ -388,6 +393,20 @@ function RecordSupport({ props, open, onOpenChange }: { props: Props; open: bool
                         <Label htmlFor="support-reference">Receipt or cheque number (optional)</Label>
                         <Input id="support-reference" value={form.data.reference} onChange={(e) => form.setData('reference', e.target.value)} />
                     </div>
+                    <MoneyAccountPicker
+                        books={props.books}
+                        method="bank_transfer"
+                        value={form.data.money_account_id}
+                        onChange={(v) => form.setData('money_account_id', v)}
+                        error={form.errors.money_account_id}
+                    />
+                    <FundPicker
+                        books={props.books}
+                        value={form.data.fund_id}
+                        onChange={(v) => form.setData('fund_id', v)}
+                        error={form.errors.fund_id}
+                        defaultLabel="This event's fund"
+                    />
                     {form.data.type === 'donation' && (
                         <label className="flex items-start gap-2 text-sm">
                             <Checkbox

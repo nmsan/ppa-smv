@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events\UseCases;
 
+use App\Accounts\UseCases\GetBooksChoicesInteractor;
 use App\Events\Entities\BudgetKind;
 use App\Events\Entities\Models\EventBudgetLine;
 use App\Events\Entities\Models\EventExpense;
@@ -19,7 +20,7 @@ final readonly class GetEventMoneyInteractor
 {
     use FindsManagedEvent;
 
-    public function __construct(private EventAccess $access, private EventHeader $header, private EventStatement $statement) {}
+    public function __construct(private EventAccess $access, private EventHeader $header, private EventStatement $statement, private GetBooksChoicesInteractor $books) {}
 
     /** @return array<string, mixed> */
     public function execute(User $user, string $eventId): array
@@ -28,6 +29,8 @@ final readonly class GetEventMoneyInteractor
 
         return [
             ...$this->header->for($user, $event),
+            // The account (and fund) pickers once the books are open; null until then.
+            'books' => $this->books->execute($user),
             'statement' => $this->statement->for($event),
             'budget' => EventBudgetLine::query()->where('event_id', $event->id)->orderBy('kind')->orderBy('category')->orderBy('created_at')->get()
                 ->map(fn (EventBudgetLine $l) => [

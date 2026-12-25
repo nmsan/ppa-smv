@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events\UseCases;
 
+use App\Accounts\UseCases\GetBooksChoicesInteractor;
 use App\Events\Entities\Models\Event;
 use App\Events\UseCases\Concerns\FindsManagedEvent;
 use App\Fundraising\Entities\ContributionType;
@@ -27,7 +28,7 @@ final readonly class GetEventSupportInteractor
 {
     use FindsManagedEvent;
 
-    public function __construct(private EventAccess $access, private EventHeader $header) {}
+    public function __construct(private EventAccess $access, private EventHeader $header, private GetBooksChoicesInteractor $books) {}
 
     /** @return array<string, mixed> */
     public function execute(User $user, string $eventId, ?string $supporterSearch = null): array
@@ -52,6 +53,8 @@ final readonly class GetEventSupportInteractor
 
         return [
             ...$this->header->for($user, $event),
+            // The account (and fund) pickers once the books are open; null until then.
+            'books' => $this->books->execute($user),
             'linked' => $fundraisingId === null ? null : ['id' => $fundraisingId, 'name' => FundraisingEvent::query()->find($fundraisingId)?->name],
             'summary' => [
                 'pledged_cents' => $pledged,

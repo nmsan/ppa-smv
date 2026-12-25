@@ -358,11 +358,6 @@ final class EventsException extends ClientAwareException
         return self::notFound('No receipt was attached to this expense.');
     }
 
-    public static function expensePaidThroughBooks(string $number): self
-    {
-        return new self("This expense was paid through the books ({$number}). The treasurer reverses that payment in Accounts, and the expense is voided with it.");
-    }
-
     public static function expenseVoidNeedsReason(): self
     {
         return self::onField('reason', 'Say why this expense is voided.');

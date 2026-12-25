@@ -49,9 +49,12 @@ interface Props {
     funds: FundRow[];
     recent: EntrySummary[];
     options: FormOptions;
+    held_too_long: { id: string; name: string; holder: string | null; balance_cents: number; held_too_long_cents: number }[];
+    handovers_waiting: { id: string; from: string; to: string; amount_cents: number; handed_on: string; started_by: string | null }[];
+    not_yet_in_books: number;
 }
 
-type Dialogs = 'receive' | 'pay' | 'transfer' | 'fund-transfer' | 'adjust' | null;
+type Dialogs = 'receive' | 'pay' | 'transfer' | 'payout' | 'fund-transfer' | 'adjust' | null;
 
 function FormDialog({
     title,
@@ -418,6 +421,94 @@ function TransferDialog({ options, onClose }: { options: FormOptions; onClose: (
     );
 }
 
+function PayoutDialog({ options, onClose }: { options: FormOptions; onClose: () => void }) {
+    const banks = options.money_accounts.filter((a) => a.kind === 'bank');
+    const form = useForm({ entered_on: options.today, bank_account_id: banks[0]?.id ?? '', amount: '', fee: '', event_id: '', reference: '' });
+    const net = Math.max(
+        0,
+        Math.round(Number(form.data.amount.replace(/,/g, '') || 0) * 100) - Math.round(Number(form.data.fee.replace(/,/g, '') || 0) * 100),
+    );
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.post(route('admin.accounts.payouts.store'), { preserveScroll: true, onSuccess: onClose, onError: focusFirstError });
+    };
+
+    return (
+        <FormDialog
+            title="Payout from the payment provider"
+            description="The provider pays out what it held for online sales, less its fee. Enter the full amount and the fee separately, as its statement shows them."
+            onClose={onClose}
+            onSubmit={submit}
+            processing={form.processing}
+            errors={form.errors}
+            submitLabel="Record payout"
+        >
+            <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="amount" label="Amount paid out for (LKR)" error={form.errors.amount} hint="Before the fee.">
+                    <Input
+                        id="amount"
+                        inputMode="decimal"
+                        value={form.data.amount}
+                        onChange={(e) => form.setData('amount', e.target.value.replace(/[^\d.,]/g, ''))}
+                    />
+                </Field>
+                <Field id="fee" label="Provider's fee (LKR)" error={form.errors.fee}>
+                    <Input
+                        id="fee"
+                        inputMode="decimal"
+                        value={form.data.fee}
+                        onChange={(e) => form.setData('fee', e.target.value.replace(/[^\d.,]/g, ''))}
+                    />
+                </Field>
+                <Field id="bank_account_id" label="Paid into" error={form.errors.bank_account_id}>
+                    <MoneyAccountSelect
+                        id="bank_account_id"
+                        value={form.data.bank_account_id}
+                        onChange={(v) => form.setData('bank_account_id', v)}
+                        options={options}
+                    />
+                </Field>
+                <Field id="entered_on" label="Date it reached the bank" error={form.errors.entered_on}>
+                    <Input
+                        id="entered_on"
+                        type="date"
+                        max={options.today}
+                        value={form.data.entered_on}
+                        onChange={(e) => form.setData('entered_on', e.target.value)}
+                    />
+                </Field>
+                <Field id="event_id" label="Fee charged to" error={form.errors.event_id}>
+                    <select
+                        id="event_id"
+                        className={selectClass}
+                        value={form.data.event_id}
+                        onChange={(e) => form.setData('event_id', e.target.value)}
+                    >
+                        <option value="">General fund</option>
+                        {options.events.map((ev) => (
+                            <option key={ev.id} value={ev.id}>
+                                {ev.name} ({ev.date})
+                            </option>
+                        ))}
+                    </select>
+                </Field>
+                <Field id="reference" label="Reference" error={form.errors.reference}>
+                    <Input
+                        id="reference"
+                        placeholder="Payout or settlement no."
+                        value={form.data.reference}
+                        onChange={(e) => form.setData('reference', e.target.value)}
+                    />
+                </Field>
+            </div>
+            <p className="text-sm">
+                The bank should show <strong className="tabular-nums">{lkr(net, net % 100 !== 0)}</strong>.
+            </p>
+        </FormDialog>
+    );
+}
+
 function FundTransferDialog({ options, funds, onClose }: { options: FormOptions; funds: FundRow[]; onClose: () => void }) {
     const open = funds.filter((f) => !f.closed);
     const form = useForm({
@@ -628,7 +719,23 @@ function AdjustDialog({ options, onClose }: { options: FormOptions; onClose: () 
     );
 }
 
-export default function AccountsIndex({ can, financial_year, opening, money, money_total_cents, debts, funds, recent, options }: Props) {
+export default function AccountsIndex({
+    can,
+    financial_year,
+    opening,
+    money,
+    money_total_cents,
+    debts,
+    funds,
+    recent,
+    options,
+    held_too_long,
+    handovers_waiting,
+    not_yet_in_books,
+}: Props) {
+    const [busy, setBusy] = useState<string | null>(null);
+    const act = (url: string, id: string) =>
+        router.post(url, {}, { preserveScroll: true, onStart: () => setBusy(id), onFinish: () => setBusy(null) });
     const [dialog, setDialog] = useState<Dialogs>(null);
     const [signing, setSigning] = useState(false);
     const close = () => setDialog(null);
@@ -715,6 +822,9 @@ export default function AccountsIndex({ can, financial_year, opening, money, mon
                             <ArrowLeftRight className="size-4" />
                             Move money
                         </Button>
+                        <Button variant="outline" onClick={() => setDialog('payout')}>
+                            Provider payout
+                        </Button>
                         <Button variant="outline" onClick={() => setDialog('fund-transfer')}>
                             Move between funds
                         </Button>
@@ -722,6 +832,83 @@ export default function AccountsIndex({ can, financial_year, opening, money, mon
                             Adjustment
                         </Button>
                     </div>
+                )}
+
+                {not_yet_in_books > 0 && (
+                    <div className="admin-panel flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 p-4 text-sm">
+                        <p>
+                            {not_yet_in_books} {not_yet_in_books === 1 ? 'record' : 'records'} from the rest of the platform (fees, contributions,
+                            ticket sales, expenses) since the books opened {not_yet_in_books === 1 ? 'is' : 'are'} not in the books yet.
+                        </p>
+                        <Button size="sm" variant="outline" asChild>
+                            <Link href={route('admin.accounts.setup')}>Bring them in</Link>
+                        </Button>
+                    </div>
+                )}
+
+                {handovers_waiting.length > 0 && (
+                    <section className="space-y-3">
+                        <h2 className="text-sm font-semibold">Handovers waiting for you to confirm</h2>
+                        <div className="admin-panel overflow-x-auto rounded-lg border">
+                            <table className="w-full text-sm">
+                                <tbody>
+                                    {handovers_waiting.map((h) => (
+                                        <tr key={h.id} className="border-t first:border-t-0">
+                                            <td className="px-4 py-2">
+                                                {h.from} → {h.to}
+                                                <span className="text-muted-foreground block text-xs">
+                                                    {formatDate(h.handed_on)}
+                                                    {h.started_by && ` · noted by ${h.started_by}`}
+                                                </span>
+                                            </td>
+                                            <td className="px-4 py-2 text-right tabular-nums">{lkr(h.amount_cents, true)}</td>
+                                            <td className="px-4 py-2 text-right whitespace-nowrap">
+                                                <Button
+                                                    size="sm"
+                                                    disabled={busy === h.id}
+                                                    onClick={() => act(route('admin.my-cash.handovers.confirm', h.id), h.id)}
+                                                >
+                                                    Received
+                                                </Button>{' '}
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    disabled={busy === h.id}
+                                                    onClick={() => act(route('admin.my-cash.handovers.cancel', h.id), h.id)}
+                                                >
+                                                    Not received
+                                                </Button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                )}
+
+                {held_too_long.length > 0 && (
+                    <section className="space-y-3">
+                        <h2 className="text-sm font-semibold">Cash held for more than 14 days</h2>
+                        <div className="admin-panel overflow-x-auto rounded-lg border">
+                            <table className="w-full text-sm">
+                                <tbody>
+                                    {held_too_long.map((a) => (
+                                        <tr key={a.id} className="border-t first:border-t-0">
+                                            <td className="px-4 py-2">
+                                                {a.name}
+                                                <span className="text-muted-foreground block text-xs">Holds {lkr(a.balance_cents, true)} in all</span>
+                                            </td>
+                                            <td className="px-4 py-2 text-right font-medium text-amber-700 tabular-nums dark:text-amber-400">
+                                                {lkr(a.held_too_long_cents, true)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <p className="text-muted-foreground text-xs">Money collected more than 14 days ago and not yet handed over or banked.</p>
+                    </section>
                 )}
 
                 <div className="grid gap-6 lg:grid-cols-2">
@@ -837,6 +1024,7 @@ export default function AccountsIndex({ can, financial_year, opening, money, mon
                 {dialog === 'receive' && <ReceiveDialog options={options} onClose={close} />}
                 {dialog === 'pay' && <PayDialog options={options} onClose={close} />}
                 {dialog === 'transfer' && <TransferDialog options={options} onClose={close} />}
+                {dialog === 'payout' && <PayoutDialog options={options} onClose={close} />}
                 {dialog === 'fund-transfer' && <FundTransferDialog options={options} funds={funds} onClose={close} />}
                 {dialog === 'adjust' && <AdjustDialog options={options} onClose={close} />}
             </div>

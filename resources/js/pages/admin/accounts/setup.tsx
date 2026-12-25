@@ -12,7 +12,7 @@ import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
 import { type BreadcrumbItem } from '@/types';
 import { formatDate, typedCents } from '@/types/accounts';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { LoaderCircle, Plus } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
@@ -35,6 +35,7 @@ interface Props {
     holders: { id: number; name: string }[];
     opening: { id: string; number: string; opens_on: string; signed_off: boolean } | null;
     opening_accounts: { id: string; name: string; group: string; group_label: string }[];
+    not_yet_in_books: { fees: number; contributions: number; ticket_sales: number; expenses: number } | null;
     today: string;
 }
 
@@ -296,8 +297,20 @@ function OpeningForm({ accounts, funds, today }: { accounts: Props['opening_acco
     );
 }
 
-export default function AccountsSetup({ can_keep, money_accounts, restricted_funds, kinds, holders, opening, opening_accounts, today }: Props) {
+export default function AccountsSetup({
+    can_keep,
+    money_accounts,
+    restricted_funds,
+    kinds,
+    holders,
+    opening,
+    opening_accounts,
+    not_yet_in_books,
+    today,
+}: Props) {
     const [editing, setEditing] = useState<MoneyAccount | 'new' | null>(null);
+    const [bringing, setBringing] = useState(false);
+    const waiting = not_yet_in_books ? Object.values(not_yet_in_books).reduce((a, b) => a + b, 0) : 0;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -381,6 +394,43 @@ export default function AccountsSetup({ can_keep, money_accounts, restricted_fun
                         <p className="text-muted-foreground text-sm">The treasurer has not recorded the opening position yet.</p>
                     )}
                 </section>
+
+                {not_yet_in_books && (
+                    <section className="space-y-3">
+                        <h2 className="text-sm font-semibold">Money recorded elsewhere in the platform</h2>
+                        <p className="text-muted-foreground max-w-2xl text-sm">
+                            Fees, contributions, ticket sales and verified event expenses are entered in the books as they are recorded. Those
+                            recorded before that, since the books opened, are brought in here. Nobody noted which cash or bank they went to, so they
+                            go to To be placed (online sales to the payment provider); then move them to where they really are with Move money.
+                        </p>
+                        {waiting === 0 ? (
+                            <p className="text-sm">Everything since the books opened is in them.</p>
+                        ) : (
+                            <div className="flex flex-wrap items-center gap-4">
+                                <p className="text-sm">
+                                    Not yet in the books: {not_yet_in_books.fees} fees, {not_yet_in_books.contributions} contributions,{' '}
+                                    {not_yet_in_books.ticket_sales} ticket sales, {not_yet_in_books.expenses} expenses.
+                                </p>
+                                {can_keep && (
+                                    <Button
+                                        size="sm"
+                                        disabled={bringing}
+                                        onClick={() =>
+                                            router.post(
+                                                route('admin.accounts.backfill'),
+                                                {},
+                                                { preserveScroll: true, onStart: () => setBringing(true), onFinish: () => setBringing(false) },
+                                            )
+                                        }
+                                    >
+                                        {bringing && <LoaderCircle className="size-4 animate-spin" />}
+                                        Bring them in
+                                    </Button>
+                                )}
+                            </div>
+                        )}
+                    </section>
+                )}
 
                 {editing && (
                     <MoneyAccountDialog

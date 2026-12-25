@@ -14,12 +14,14 @@ use App\Accounts\UseCases\GetTrialBalanceInteractor;
 use App\Accounts\UseCases\RecordAdjustmentInteractor;
 use App\Accounts\UseCases\RecordFundTransferInteractor;
 use App\Accounts\UseCases\RecordPaymentInteractor;
+use App\Accounts\UseCases\RecordProviderPayoutInteractor;
 use App\Accounts\UseCases\RecordReceiptInteractor;
 use App\Accounts\UseCases\RecordTransferInteractor;
 use App\Accounts\UseCases\Requests\AdjustmentRequest;
 use App\Accounts\UseCases\Requests\FundTransferRequest;
 use App\Accounts\UseCases\Requests\MonthRequest;
 use App\Accounts\UseCases\Requests\PaymentRequest;
+use App\Accounts\UseCases\Requests\ProviderPayoutRequest;
 use App\Accounts\UseCases\Requests\ReceiptRequest;
 use App\Accounts\UseCases\Requests\ReverseEntryRequest;
 use App\Accounts\UseCases\Requests\TransferRequest;
@@ -91,6 +93,13 @@ class AccountsController extends Controller
         $entry = $record->execute($request->user(), TransferRequest::validateAndCreate($request->all()));
 
         return back()->with('success', "Transfer {$entry->number} recorded.");
+    }
+
+    public function payout(Request $request, RecordProviderPayoutInteractor $record): RedirectResponse
+    {
+        $entry = $record->execute($request->user(), ProviderPayoutRequest::validateAndCreate($request->all()));
+
+        return back()->with('success', "Payout {$entry->number} recorded.");
     }
 
     public function fundTransfer(Request $request, RecordFundTransferInteractor $record): RedirectResponse

@@ -27,6 +27,8 @@ final class RecordTicketSaleRequest extends Data
         public ?string $membershipNumber = null,
         public ?string $reference = null,
         public ?string $note = null,
+        /** Where the money went, once the books are open; empty takes the suggestion. */
+        public ?string $moneyAccountId = null,
     ) {}
 
     public static function rules(): array
@@ -40,6 +42,7 @@ final class RecordTicketSaleRequest extends Data
             'payment_method' => ['required', Rule::enum(PaymentMethod::class)->except([PaymentMethod::Online])],
             'reference' => ['nullable', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:255'],
+            'money_account_id' => ['nullable', 'string', 'max:40'],
             'lines' => ['required', 'array', 'min:1', 'max:20'],
             'lines.*.ticket_type_id' => ['required', 'string', 'distinct'],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:100'],

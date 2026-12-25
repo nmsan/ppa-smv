@@ -11,6 +11,7 @@ use App\Events\UseCases\GetEventMoneyInteractor;
 use App\Events\UseCases\RecordEventExpenseInteractor;
 use App\Events\UseCases\Requests\BudgetLineRequest;
 use App\Events\UseCases\Requests\EventExpenseRequest;
+use App\Events\UseCases\Requests\VerifyExpenseRequest;
 use App\Events\UseCases\Requests\VoidExpenseRequest;
 use App\Events\UseCases\UpdateBudgetLineInteractor;
 use App\Events\UseCases\VerifyEventExpenseInteractor;
@@ -64,7 +65,7 @@ class EventMoneyController extends Controller
 
     public function verifyExpense(Request $request, string $event, string $expense, VerifyEventExpenseInteractor $verify): RedirectResponse
     {
-        $verify->execute($request->user(), $event, $expense);
+        $verify->execute($request->user(), $event, $expense, VerifyExpenseRequest::validateAndCreate($request->all()));
 
         return back()->with('success', 'Expense verified.');
     }

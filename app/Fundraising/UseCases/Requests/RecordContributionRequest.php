@@ -26,6 +26,10 @@ final class RecordContributionRequest extends Data
         public ?string $newEvent = null,
         public ?string $reference = null,
         public ?string $note = null,
+        /** Where the money went, once the books are open; empty takes the suggestion. */
+        public ?string $moneyAccountId = null,
+        /** Whose money it is; empty means its event's fund, or the general fund. */
+        public ?string $fundId = null,
     ) {}
 
     public static function rules(): array
@@ -38,6 +42,8 @@ final class RecordContributionRequest extends Data
             'new_event' => ['nullable', 'required_if:event_id,new', 'string', 'max:150'],
             'reference' => ['nullable', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:255'],
+            'money_account_id' => ['nullable', 'string', 'max:40'],
+            'fund_id' => ['nullable', 'string', 'max:26'],
         ];
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Fundraising\UseCases;
 
+use App\Accounts\UseCases\PlatformPostings;
 use App\Foundation\Entities\Money;
 use App\Fundraising\Entities\Models\Contribution;
 use App\Fundraising\Entities\Models\FundraisingEvent;
@@ -15,10 +16,15 @@ use App\IAM\Entities\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
-/** Adds a payment to a supporter's account. A new event can be created on the way. */
+/**
+ * Adds a payment to a supporter's account. A new event can be created on the way.
+ * Once the books are open it is entered in them too, in the fund chosen.
+ */
 final readonly class RecordContributionInteractor
 {
     use RequiresTreasurer;
+
+    public function __construct(private PlatformPostings $postings) {}
 
     public function execute(User $user, string $supporterId, RecordContributionRequest $request): Contribution
     {
@@ -38,6 +44,7 @@ final readonly class RecordContributionInteractor
                 CarbonImmutable::parse($request->receivedOn), $request->reference, $request->note, $user,
             );
             $contribution->save();
+            $this->postings->contribution($contribution, $user, $request->moneyAccountId, $request->fundId);
 
             return $contribution;
         });

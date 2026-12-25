@@ -207,4 +207,64 @@ final class AccountsException extends ClientAwareException
     {
         return new self('The general fund is missing. Run the migrations again.');
     }
+
+    public static function accountNotYours(string $field): self
+    {
+        return self::onField($field, 'Choose your own cash or the bank: only the treasurer records money into other accounts.');
+    }
+
+    public static function fundNotAllowed(): self
+    {
+        return self::onField('fund_id', 'Choose the general fund or a fund for a set purpose.');
+    }
+
+    public static function reverseAtSource(string $where): self
+    {
+        return new self("This entry came from {$where}. Void it there and its entry is reversed with it.");
+    }
+
+    public static function feeCannotBeUndone(): self
+    {
+        return new self('A membership fee is not undone. If it went to the wrong account, move the money with a transfer.');
+    }
+
+    public static function payoutFeeTooLarge(): self
+    {
+        return self::onField('fee', 'The fee must be less than the amount paid out.');
+    }
+
+    public static function handoverNotFound(): self
+    {
+        return self::notFound('That handover could not be found.');
+    }
+
+    public static function notYourCash(): self
+    {
+        return self::forbidden('Only the person holding this cash can hand it over.');
+    }
+
+    public static function notYoursToConfirm(): self
+    {
+        return self::forbidden('Only the person receiving the money confirms the handover.');
+    }
+
+    public static function handoverDone(): self
+    {
+        return new self('This handover has already been confirmed or cancelled.');
+    }
+
+    public static function handToSameAccount(): self
+    {
+        return self::onField('to_account_id', 'Hand it to someone else, or to the bank.');
+    }
+
+    public static function handoverMoreThanHeld(string $held): self
+    {
+        return self::onField('amount', "You hold {$held}, less any handover still waiting. Hand over no more than that.");
+    }
+
+    public static function confirmOwnHandover(): self
+    {
+        return new self('The person receiving the money confirms it, not the one handing it over.');
+    }
 }

@@ -1,3 +1,4 @@
+import { MoneyAccountPicker } from '@/components/accounts/books-pickers';
 import FlashMessage from '@/components/domain/flash-message';
 import FormErrorSummary, { focusFirstError } from '@/components/domain/form-error-summary';
 import HeadingSmall from '@/components/heading-small';
@@ -9,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
 import { type BreadcrumbItem } from '@/types';
+import { type BooksChoices } from '@/types/accounts';
 import { categoryLabel, type MembershipPlan } from '@/types/membership';
 import { Head, router, useForm } from '@inertiajs/react';
 import { LoaderCircle, Phone, Search } from 'lucide-react';
@@ -47,6 +49,7 @@ interface Props {
     search: string;
     channels: { value: string; label: string }[];
     plans: MembershipPlan[];
+    books: BooksChoices | null;
 }
 
 function formatDate(iso: string) {
@@ -59,11 +62,13 @@ function RecordPayment({
     member,
     channels,
     currentFee,
+    books,
     onClose,
 }: {
     member: Awaiting;
     channels: Props['channels'];
     currentFee: number | null;
+    books: BooksChoices | null;
     onClose: () => void;
 }) {
     const suggested = member.fee_cents ?? currentFee;
@@ -73,6 +78,7 @@ function RecordPayment({
         received_on: today(),
         reference: '',
         note: '',
+        money_account_id: '',
     });
 
     const submit: FormEventHandler = (e) => {
@@ -128,6 +134,13 @@ function RecordPayment({
                             </select>
                             <InputError message={form.errors.channel} />
                         </div>
+                        <MoneyAccountPicker
+                            books={books}
+                            method={form.data.channel}
+                            value={form.data.money_account_id}
+                            onChange={(v) => form.setData('money_account_id', v)}
+                            error={form.errors.money_account_id}
+                        />
                         <div className="grid gap-2">
                             <Label htmlFor="received_on">Date received</Label>
                             <Input
@@ -176,7 +189,7 @@ function RecordPayment({
     );
 }
 
-export default function MembershipPayments({ awaiting, recent, search, channels, plans }: Props) {
+export default function MembershipPayments({ awaiting, recent, search, channels, plans, books }: Props) {
     const [selected, setSelected] = useState<Awaiting | null>(null);
     const [query, setQuery] = useState(search);
     const channelLabel = (v: string) => channels.find((c) => c.value === v)?.label ?? v;
@@ -313,6 +326,7 @@ export default function MembershipPayments({ awaiting, recent, search, channels,
                         member={selected}
                         channels={channels}
                         currentFee={plans.find((p) => p.category === selected.category)?.feeCents ?? null}
+                        books={books}
                         onClose={() => setSelected(null)}
                     />
                 )}

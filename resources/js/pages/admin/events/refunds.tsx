@@ -1,3 +1,4 @@
+import { MoneyAccountPicker } from '@/components/accounts/books-pickers';
 import SectionLabel from '@/components/admin/section-label';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessage from '@/components/domain/flash-message';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
+import { type BooksChoices } from '@/types/accounts';
 import { formatWhen } from '@/types/events';
 import { Head, useForm } from '@inertiajs/react';
 import { CheckCircle2 } from 'lucide-react';
@@ -29,9 +31,9 @@ interface RefundRow {
 }
 
 /** Records a refund made in the gateway's dashboard or at the bank. */
-function RecordRefund({ order }: { order: RefundRow }) {
+function RecordRefund({ order, books }: { order: RefundRow; books: BooksChoices | null }) {
     const [open, setOpen] = useState(false);
-    const form = useForm({ reference: '', note: '' });
+    const form = useForm({ reference: '', note: '', money_account_id: '' });
     const errors = form.errors as Record<string, string>;
 
     return (
@@ -70,13 +72,23 @@ function RecordRefund({ order }: { order: RefundRow }) {
                             placeholder="Refunded to the card"
                         />
                     </div>
+                    <MoneyAccountPicker
+                        books={books}
+                        method="bank_transfer"
+                        id={`money_account_id-${order.id}`}
+                        label="Paid back from"
+                        suggestion="Held by the payment provider"
+                        value={form.data.money_account_id}
+                        onChange={(v) => form.setData('money_account_id', v)}
+                        error={errors.money_account_id}
+                    />
                 </div>
             </ConfirmDialog>
         </>
     );
 }
 
-export default function Refunds({ due, refunded }: { due: RefundRow[]; refunded: RefundRow[] }) {
+export default function Refunds({ due, refunded, books }: { due: RefundRow[]; refunded: RefundRow[]; books: BooksChoices | null }) {
     return (
         <AppLayout
             breadcrumbs={[
@@ -132,7 +144,7 @@ export default function Refunds({ due, refunded }: { due: RefundRow[]; refunded:
                                                 {lkr(o.total_cents)}
                                             </td>
                                             <td className="px-2 py-1 text-right">
-                                                <RecordRefund order={o} />
+                                                <RecordRefund books={books} order={o} />
                                             </td>
                                         </tr>
                                     ))}

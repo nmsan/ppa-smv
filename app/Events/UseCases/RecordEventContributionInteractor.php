@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events\UseCases;
 
+use App\Accounts\UseCases\PlatformPostings;
 use App\Events\UseCases\Concerns\FindsEventSupport;
 use App\Events\UseCases\Concerns\FindsManagedEvent;
 use App\Events\UseCases\Exceptions\EventsException;
@@ -25,7 +26,7 @@ final readonly class RecordEventContributionInteractor
 {
     use FindsEventSupport, FindsManagedEvent;
 
-    public function __construct(private EventAccess $access, private EventNotices $notices) {}
+    public function __construct(private EventAccess $access, private EventNotices $notices, private PlatformPostings $postings) {}
 
     public function execute(User $user, string $eventId, EventContributionRequest $request): Contribution
     {
@@ -42,6 +43,7 @@ final readonly class RecordEventContributionInteractor
                 $request->receivedOn(), $request->reference, $request->note, $user)
                 ->toward($pledge, $request->anonymous);
             $contribution->save();
+            $this->postings->contribution($contribution, $user, $request->moneyAccountId, $request->fundId);
 
             return [$event, $contribution];
         });

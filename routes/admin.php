@@ -3,6 +3,7 @@
 use App\Accounts\IO\Http\Controllers\AccountsController;
 use App\Accounts\IO\Http\Controllers\AccountsSetupController;
 use App\Accounts\IO\Http\Controllers\EventFundController;
+use App\Accounts\IO\Http\Controllers\MyCashController;
 use App\Events\IO\Http\Controllers\EventCommitteeController;
 use App\Events\IO\Http\Controllers\EventController;
 use App\Events\IO\Http\Controllers\EventDocumentController;
@@ -199,6 +200,7 @@ Route::middleware(['auth', 'role:super-admin|treasurer|finance-reviewer'])
             Route::post('receipts', 'receive')->name('receipts.store');
             Route::post('payments', 'pay')->name('payments.store');
             Route::post('transfers', 'transfer')->name('transfers.store');
+            Route::post('payouts', 'payout')->name('payouts.store');
             Route::post('fund-transfers', 'fundTransfer')->name('fund-transfers.store');
             Route::post('adjustments', 'adjust')->name('adjustments.store');
             Route::post('entries/{entry}/reverse', 'reverse')->name('entries.reverse');
@@ -210,7 +212,21 @@ Route::middleware(['auth', 'role:super-admin|treasurer|finance-reviewer'])
             Route::post('money-accounts', 'addAccount')->name('money-accounts.store');
             Route::put('money-accounts/{account}', 'updateAccount')->name('money-accounts.update');
             Route::post('restricted-funds', 'addFund')->name('restricted-funds.store');
+            Route::post('backfill', 'backfill')->name('backfill');
         });
+    });
+
+// Cash a person holds for the association, and handing it over. Anyone in the admin portal may open it;
+// who may start, confirm or cancel a handover is decided by the interactors.
+Route::middleware(['auth', 'admin-portal'])
+    ->prefix('admin/my-cash')
+    ->name('admin.my-cash.')
+    ->controller(MyCashController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('handovers', 'start')->name('handovers.store');
+        Route::post('handovers/{handover}/confirm', 'confirm')->name('handovers.confirm');
+        Route::post('handovers/{handover}/cancel', 'cancel')->name('handovers.cancel');
     });
 
 // An event's fund. Those who manage the event see it too (AccountsAccess::canSeeEventFund).

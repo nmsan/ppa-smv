@@ -24,6 +24,7 @@ use App\Events\UseCases\RecordTicketSaleInteractor;
 use App\Events\UseCases\Requests\BudgetLineRequest;
 use App\Events\UseCases\Requests\EventExpenseRequest;
 use App\Events\UseCases\Requests\RecordTicketSaleRequest;
+use App\Events\UseCases\Requests\VerifyExpenseRequest;
 use App\Events\UseCases\Requests\VoidExpenseRequest;
 use App\Events\UseCases\Requests\VoidTicketSaleRequest;
 use App\Events\UseCases\VerifyEventExpenseInteractor;
@@ -157,7 +158,7 @@ final class EventMoneyTest extends TestCase
     {
         $expense = $this->spend('45,000');
 
-        app(VerifyEventExpenseInteractor::class)->execute($this->treasurer, $this->event->id, $expense->id);
+        app(VerifyEventExpenseInteractor::class)->execute($this->treasurer, $this->event->id, $expense->id, new VerifyExpenseRequest);
 
         $expense->refresh();
         $this->assertTrue($expense->isVerified());
@@ -171,7 +172,7 @@ final class EventMoneyTest extends TestCase
         $expense = $this->spend('45,000');
 
         $this->expectExceptionObject(EventsException::onlyTreasurerVerifies());
-        app(VerifyEventExpenseInteractor::class)->execute($this->admin, $this->event->id, $expense->id);
+        app(VerifyEventExpenseInteractor::class)->execute($this->admin, $this->event->id, $expense->id, new VerifyExpenseRequest);
     }
 
     #[Test]
@@ -191,7 +192,7 @@ final class EventMoneyTest extends TestCase
     public function when_an_event_admin_voids_a_verified_expense_then_it_is_refused(): void
     {
         $expense = $this->spend('45,000');
-        app(VerifyEventExpenseInteractor::class)->execute($this->treasurer, $this->event->id, $expense->id);
+        app(VerifyEventExpenseInteractor::class)->execute($this->treasurer, $this->event->id, $expense->id, new VerifyExpenseRequest);
 
         $this->expectExceptionObject(EventsException::onlyTreasurerVoidsVerified());
         app(VoidEventExpenseInteractor::class)->execute($this->admin, $this->event->id, $expense->id, VoidExpenseRequest::from(['reason' => 'Wrong']));

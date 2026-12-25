@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events\UseCases;
 
+use App\Accounts\UseCases\GetBooksChoicesInteractor;
 use App\Events\Entities\Models\TicketOrder;
 use App\Events\Entities\OrderStatus;
 use App\Events\UseCases\Exceptions\EventsException;
@@ -18,7 +19,7 @@ final readonly class ListRefundsInteractor
 {
     private const RECENT = 20;
 
-    public function __construct(private EventAccess $access) {}
+    public function __construct(private EventAccess $access, private GetBooksChoicesInteractor $books) {}
 
     /** @return array{due: list<array<string, mixed>>, refunded: list<array<string, mixed>>} */
     public function execute(User $user): array
@@ -30,6 +31,7 @@ final readonly class ListRefundsInteractor
         $base = fn () => TicketOrder::query()->with(['event:id,name', 'refunder:id,name']);
 
         return [
+            'books' => $this->books->execute($user),
             'due' => $base()->where('status', OrderStatus::NeedsRefund->value)->orderBy('paid_at')->orderBy('id')->get()
                 ->map($this->row(...))->values()->all(),
             'refunded' => $base()->where('status', OrderStatus::Refunded->value)->orderByDesc('refunded_at')->limit(self::RECENT)->get()

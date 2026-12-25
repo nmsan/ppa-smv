@@ -1,3 +1,4 @@
+import { MoneyAccountPicker } from '@/components/accounts/books-pickers';
 import EventWorkspace from '@/components/admin/events/event-workspace';
 import SectionLabel from '@/components/admin/section-label';
 import ConfirmDialog from '@/components/confirm-dialog';
@@ -10,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { type BooksChoices } from '@/types/accounts';
 import { type EventCan, type EventDetails, type SaleRow, type TicketTypeRow, formatWhen, paymentLabel, whatsAppLink } from '@/types/events';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { Ban, FileText, ImagePlus, LoaderCircle, Mail, MessageCircle, Pencil, Plus, Ticket, Trash2, Users } from 'lucide-react';
@@ -22,6 +24,7 @@ interface Props {
     summary: { people_sold: number; places_left: number | null; income_cents: number; sales: number; admitted: number };
     sales: SaleRow[];
     public_url: string;
+    books: BooksChoices | null;
 }
 
 const selectClass = 'border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm';
@@ -210,7 +213,17 @@ function TicketTypeDialog({ eventId, type, onClose }: { eventId: string; type?: 
     );
 }
 
-function SellDialog({ eventId, types, onClose }: { eventId: string; types: TicketTypeRow[]; onClose: () => void }) {
+function SellDialog({
+    eventId,
+    types,
+    books,
+    onClose,
+}: {
+    eventId: string;
+    types: TicketTypeRow[];
+    books: BooksChoices | null;
+    onClose: () => void;
+}) {
     const selling = types.filter((t) => t.on_sale);
     const [counts, setCounts] = useState<Record<string, string>>({});
     const form = useForm({
@@ -221,6 +234,7 @@ function SellDialog({ eventId, types, onClose }: { eventId: string; types: Ticke
         payment_method: 'cash',
         reference: '',
         note: '',
+        money_account_id: '',
     });
     const lines = selling.map((t) => ({ type: t, quantity: parseInt(counts[t.id] || '0', 10) || 0 })).filter((l) => l.quantity > 0);
     const total = lines.reduce((sum, l) => sum + l.type.price_cents * l.quantity, 0);
@@ -327,6 +341,13 @@ function SellDialog({ eventId, types, onClose }: { eventId: string; types: Ticke
                                     ))}
                             </select>
                         </div>
+                        <MoneyAccountPicker
+                            books={books}
+                            method={form.data.payment_method}
+                            value={form.data.money_account_id}
+                            onChange={(v) => form.setData('money_account_id', v)}
+                            error={form.errors.money_account_id}
+                        />
                         <div className="grid gap-2 sm:col-span-2">
                             <Label htmlFor="reference">Reference</Label>
                             <Input
@@ -490,7 +511,7 @@ function EmailSale({ sale }: { sale: SaleRow }) {
     );
 }
 
-export default function EventTickets({ event, can, ticket_types, summary, sales }: Props) {
+export default function EventTickets({ event, can, ticket_types, summary, sales, books }: Props) {
     const [typeOpen, setTypeOpen] = useState<TicketTypeRow | 'new' | null>(null);
     const [selling, setSelling] = useState(false);
 
@@ -696,7 +717,7 @@ export default function EventTickets({ event, can, ticket_types, summary, sales 
             </section>
 
             {typeOpen && <TicketTypeDialog eventId={event.id} type={typeOpen === 'new' ? undefined : typeOpen} onClose={() => setTypeOpen(null)} />}
-            {selling && <SellDialog eventId={event.id} types={ticket_types} onClose={() => setSelling(false)} />}
+            {selling && <SellDialog eventId={event.id} types={ticket_types} books={books} onClose={() => setSelling(false)} />}
         </EventWorkspace>
     );
 }

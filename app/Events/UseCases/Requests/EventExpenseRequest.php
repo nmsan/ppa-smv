@@ -24,6 +24,8 @@ final class EventExpenseRequest extends Data
         public string $spentOn,
         public ?string $description = null,
         public ?UploadedFile $receipt = null,
+        /** What paid it, when the treasurer enters it and the books are open; empty means the bank. */
+        public ?string $paidFromAccountId = null,
     ) {}
 
     public static function rules(): array
@@ -35,6 +37,7 @@ final class EventExpenseRequest extends Data
             'spent_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'description' => ['nullable', 'string', 'max:255'],
             'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,heic,pdf', 'max:10240'],
+            'paid_from_account_id' => ['nullable', 'string', 'max:40'],
         ];
     }
 

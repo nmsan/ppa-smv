@@ -3,7 +3,20 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpenCheck, CalendarDays, Globe, HandCoins, IdCard, LayoutGrid, ReceiptText, ShieldCheck, Tags, UserCheck, Users } from 'lucide-react';
+import {
+    BookOpenCheck,
+    CalendarDays,
+    Globe,
+    HandCoins,
+    IdCard,
+    LayoutGrid,
+    ReceiptText,
+    ShieldCheck,
+    Tags,
+    UserCheck,
+    Users,
+    Wallet,
+} from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -66,6 +79,15 @@ const accountsNavItems: NavItem[] = [
     },
 ];
 
+/** Anyone in the admin portal may take cash (at the gate, for a fee); the page is empty for those holding none. */
+const myCashNavItems: NavItem[] = [
+    {
+        title: 'My cash',
+        url: '/admin/my-cash',
+        icon: Wallet,
+    },
+];
+
 const eventRoles = ['super-admin', 'treasurer', 'event-admin'];
 
 const eventNavItems: NavItem[] = [
@@ -104,6 +126,7 @@ export function AppSidebar() {
         ...(canReview ? adminNavItems : []),
         ...(canManageSponsors ? treasurerNavItems : []),
         ...(canSeeAccounts ? accountsNavItems : []),
+        ...(auth.adminPortal ? myCashNavItems : []),
         ...(canManageEvents ? eventNavItems : []),
         ...(canEditContent ? contentNavItems : []),
         ...(auth.roles.includes('super-admin') ? superAdminNavItems : []),
