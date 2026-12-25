@@ -31,7 +31,7 @@ final readonly class CashHoldings
         $since = $today->subDays(self::DAYS);
         $recentIn = (int) JournalLine::query()
             ->where('ledger_account_id', $account->id)->where('amount_cents', '>', 0)
-            ->whereHas('entry', fn (Builder $q) => $q->where('entered_on', '>', $since->toDateString()))
+            ->whereHas('entry', fn (Builder $q) => $q->whereDate('entered_on', '>', $since->toDateString()))
             ->sum('amount_cents');
 
         return max(0, $this->books->balance($account) - $recentIn);

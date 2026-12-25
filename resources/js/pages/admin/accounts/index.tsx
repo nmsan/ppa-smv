@@ -52,6 +52,12 @@ interface Props {
     held_too_long: { id: string; name: string; holder: string | null; balance_cents: number; held_too_long_cents: number }[];
     handovers_waiting: { id: string; from: string; to: string; amount_cents: number; handed_on: string; started_by: string | null }[];
     not_yet_in_books: number;
+    controls: {
+        awaiting_approval: number;
+        to_sign_off: number;
+        statement_lines_unmatched: number;
+        next_month_to_close: { value: string; label: string } | null;
+    };
 }
 
 type Dialogs = 'receive' | 'pay' | 'transfer' | 'payout' | 'fund-transfer' | 'adjust' | null;
@@ -732,6 +738,7 @@ export default function AccountsIndex({
     held_too_long,
     handovers_waiting,
     not_yet_in_books,
+    controls,
 }: Props) {
     const [busy, setBusy] = useState<string | null>(null);
     const act = (url: string, id: string) =>
@@ -833,6 +840,47 @@ export default function AccountsIndex({
                         </Button>
                     </div>
                 )}
+
+                <nav aria-label="Checks" className="flex flex-wrap gap-2 text-sm">
+                    {money
+                        .filter((a) => a.kind === 'bank')
+                        .map((a) => (
+                            <Button key={a.id} size="sm" variant="outline" asChild>
+                                <Link href={route('admin.accounts.bank.show', a.id)}>
+                                    Statement: {a.name}
+                                    {controls.statement_lines_unmatched > 0 && (
+                                        <span className="rounded-full bg-amber-100 px-1.5 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                            {controls.statement_lines_unmatched} to match
+                                        </span>
+                                    )}
+                                </Link>
+                            </Button>
+                        ))}
+                    <Button size="sm" variant="outline" asChild>
+                        <Link href={route('admin.accounts.cash-counts.index')}>Cash counts</Link>
+                    </Button>
+                    <Button size="sm" variant="outline" asChild>
+                        <Link href={route('admin.accounts.months.index')}>
+                            Months
+                            {controls.next_month_to_close && (
+                                <span className="text-muted-foreground text-xs">{controls.next_month_to_close.label} to close</span>
+                            )}
+                        </Link>
+                    </Button>
+                    <Button size="sm" variant="outline" asChild>
+                        <Link href={route('admin.accounts.approvals.index')}>
+                            Payments to approve
+                            {controls.awaiting_approval > 0 && (
+                                <span className="rounded-full bg-amber-100 px-1.5 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                    {controls.awaiting_approval}
+                                </span>
+                            )}
+                        </Link>
+                    </Button>
+                    {can.sign_off && controls.to_sign_off > 0 && (
+                        <span className="text-muted-foreground self-center text-xs">{controls.to_sign_off} waiting for your sign-off</span>
+                    )}
+                </nav>
 
                 {not_yet_in_books > 0 && (
                     <div className="admin-panel flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 p-4 text-sm">

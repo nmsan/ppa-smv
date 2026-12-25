@@ -32,7 +32,7 @@ final readonly class CashBook
 
         $entries = JournalEntry::query()
             ->whereHas('lines', fn (Builder $q) => $q->where('ledger_account_id', $account->id))
-            ->whereBetween('entered_on', [$start->toDateString(), $end->toDateString()])
+            ->whereDate('entered_on', '>=', $start->toDateString())->whereDate('entered_on', '<=', $end->toDateString())
             ->with(['lines', 'reversal:id,reverses_id'])
             ->orderBy('entered_on')->orderBy('created_at')
             ->get();

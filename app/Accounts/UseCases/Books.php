@@ -30,7 +30,7 @@ final class Books
     {
         return (int) JournalLine::query()
             ->where('ledger_account_id', $account->id)
-            ->whereHas('entry', fn (Builder $q) => $q->where('entered_on', '<', $day->toDateString()))
+            ->whereHas('entry', fn (Builder $q) => $q->whereDate('entered_on', '<', $day->toDateString()))
             ->sum('amount_cents');
     }
 
@@ -39,7 +39,7 @@ final class Books
     {
         $query = JournalLine::query()->where('fund_id', $fund->id);
         if ($upTo !== null) {
-            $query->whereHas('entry', fn (Builder $q) => $q->where('entered_on', '<=', $upTo->toDateString()));
+            $query->whereHas('entry', fn (Builder $q) => $q->whereDate('entered_on', '<=', $upTo->toDateString()));
         }
 
         return -(int) $query->sum('amount_cents');
@@ -87,7 +87,7 @@ final class Books
     {
         $query = JournalLine::query()->where('ledger_account_id', $account->id);
         if ($upTo !== null) {
-            $query->whereHas('entry', fn (Builder $q) => $q->where('entered_on', '<=', $upTo->toDateString()));
+            $query->whereHas('entry', fn (Builder $q) => $q->whereDate('entered_on', '<=', $upTo->toDateString()));
         }
 
         return $query;

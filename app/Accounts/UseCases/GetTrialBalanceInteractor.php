@@ -27,7 +27,7 @@ final readonly class GetTrialBalanceInteractor
         $upTo = $request->start()->endOfMonth()->startOfDay();
 
         $sums = JournalLine::query()
-            ->whereHas('entry', fn (Builder $q) => $q->where('entered_on', '<=', $upTo->toDateString()))
+            ->whereHas('entry', fn (Builder $q) => $q->whereDate('entered_on', '<=', $upTo->toDateString()))
             ->groupBy('ledger_account_id')
             ->selectRaw('ledger_account_id, SUM(amount_cents) as total')
             ->pluck('total', 'ledger_account_id');

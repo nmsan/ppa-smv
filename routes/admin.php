@@ -2,8 +2,12 @@
 
 use App\Accounts\IO\Http\Controllers\AccountsController;
 use App\Accounts\IO\Http\Controllers\AccountsSetupController;
+use App\Accounts\IO\Http\Controllers\BankController;
+use App\Accounts\IO\Http\Controllers\CashCountController;
 use App\Accounts\IO\Http\Controllers\EventFundController;
+use App\Accounts\IO\Http\Controllers\MonthController;
 use App\Accounts\IO\Http\Controllers\MyCashController;
+use App\Accounts\IO\Http\Controllers\PaymentApprovalController;
 use App\Events\IO\Http\Controllers\EventCommitteeController;
 use App\Events\IO\Http\Controllers\EventController;
 use App\Events\IO\Http\Controllers\EventDocumentController;
@@ -213,6 +217,34 @@ Route::middleware(['auth', 'role:super-admin|treasurer|finance-reviewer'])
             Route::put('money-accounts/{account}', 'updateAccount')->name('money-accounts.update');
             Route::post('restricted-funds', 'addFund')->name('restricted-funds.store');
             Route::post('backfill', 'backfill')->name('backfill');
+        });
+        Route::controller(BankController::class)->group(function () {
+            Route::get('bank/{account}', 'show')->name('bank.show');
+            Route::post('bank/{account}/statements', 'upload')->name('bank.statements.store');
+            Route::post('bank/{account}/matches', 'match')->name('bank.matches.store');
+            Route::post('bank/{account}/in-opening', 'inOpening')->name('bank.in-opening');
+            Route::delete('bank/matches/{match}', 'unmatch')->name('bank.matches.destroy');
+            Route::post('bank/lines/{line}/entry', 'enterLine')->name('bank.lines.entry');
+            Route::post('bank/{account}/reconciliations/{month}', 'reconcile')->name('bank.reconcile');
+            Route::post('reconciliations/{reconciliation}/sign-off', 'signOffReconciliation')->name('reconciliations.sign-off');
+        });
+        Route::controller(CashCountController::class)->group(function () {
+            Route::get('cash-counts', 'index')->name('cash-counts.index');
+            Route::post('cash-counts', 'store')->name('cash-counts.store');
+            Route::post('cash-counts/{count}/sign-off', 'signOff')->name('cash-counts.sign-off');
+        });
+        Route::controller(PaymentApprovalController::class)->group(function () {
+            Route::get('approvals', 'index')->name('approvals.index');
+            Route::get('approvals/{approval}/evidence', 'evidence')->name('approvals.evidence');
+            Route::post('approvals/{approval}/approve', 'approve')->name('approvals.approve');
+            Route::post('approvals/{approval}/reject', 'reject')->name('approvals.reject');
+            Route::post('approvals/{approval}/withdraw', 'withdraw')->name('approvals.withdraw');
+        });
+        Route::controller(MonthController::class)->group(function () {
+            Route::get('months', 'index')->name('months.index');
+            Route::post('months/{month}/close', 'close')->name('months.close');
+            Route::post('months/{month}/sign-off', 'signOff')->name('months.sign-off');
+            Route::post('months/{month}/reopen', 'reopen')->name('months.reopen');
         });
     });
 

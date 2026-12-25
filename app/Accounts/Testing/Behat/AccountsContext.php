@@ -62,6 +62,16 @@ final class AccountsContext extends ModuleContext
         $this->rememberChart();
     }
 
+    /**
+     * The approval limit (accounts-plan, open question 3), in rupees, for this scenario.
+     *
+     * @Given payments above :amount need the finance reviewer's approval
+     */
+    public function paymentsAboveNeedApproval(string $amount): void
+    {
+        config(['accounts.approval_limit' => intdiv($this->cents($amount), 100)]);
+    }
+
     /** @Given there is a fund for :purpose */
     public function thereIsAFundFor(string $purpose): void
     {

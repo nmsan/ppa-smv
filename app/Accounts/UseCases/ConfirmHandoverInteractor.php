@@ -40,6 +40,7 @@ final readonly class ConfirmHandoverInteractor
                 lines: [DraftLine::debit($handover->to, $handover->amount_cents), DraftLine::credit($handover->from, $handover->amount_cents)],
                 counterparty: $handover->from->holder?->name,
                 reference: $handover->note,
+                movesIfClosed: true,
             ));
 
             $handover->forceFill(['confirmed_at' => CarbonImmutable::now(), 'confirmed_by' => $user->id, 'journal_entry_id' => $entry->id])->save();

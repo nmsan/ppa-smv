@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Accounts\IO\Http\Controllers;
 
+use App\Accounts\Entities\Models\PaymentApproval;
 use App\Accounts\UseCases\DownloadEntryEvidenceInteractor;
 use App\Accounts\UseCases\ExportCashBookPdfInteractor;
 use App\Accounts\UseCases\ExportReceiptPdfInteractor;
@@ -84,6 +85,9 @@ class AccountsController extends Controller
     public function pay(Request $request, RecordPaymentInteractor $record): RedirectResponse
     {
         $entry = $record->execute($request->user(), PaymentRequest::validateAndCreate($request->all()));
+        if ($entry instanceof PaymentApproval) {
+            return back()->with('success', 'The payment of '.self::amount($entry->amount_cents).' is above the approval limit, so it waits for the finance reviewer before it is entered.');
+        }
 
         return back()->with('success', "Payment {$entry->number} for ".self::amount($entry->lines->where('amount_cents', '>', 0)->sum('amount_cents')).' recorded.');
     }

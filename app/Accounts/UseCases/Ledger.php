@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  * posts through here, so the rules hold however an entry is made:
  *
  * - the lines balance, and only income, expenditure and fund lines carry a fund;
- * - nothing is dated in the future or before the opening position;
+ * - nothing is dated in the future, before the opening position, or in a closed month;
  * - a cash account and a restricted fund never go below zero on any day
  *   (the WWSena sheet's cash in hand went to -29,977.50: that cannot happen here);
  * - nothing is posted to a closed fund;
@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class Ledger
 {
-    public function __construct(private Books $books, private JournalNumbers $numbers) {}
+    public function __construct(private Books $books, private JournalNumbers $numbers, private Periods $periods) {}
 
     /** $by is null only for what arrives on its own, such as an online payment confirmed by the gateway. */
     public function post(?User $by, EntryDraft $draft): JournalEntry
@@ -41,6 +41,11 @@ final readonly class Ledger
         $this->checkShape($draft);
 
         return DB::transaction(function () use ($by, $draft): JournalEntry {
+            if ($draft->movesIfClosed && $this->periods->isClosed($draft->enteredOn)) {
+                // A fee or sale recorded late for a closed month still reaches the books, in the first open day: today.
+                $draft = $draft->redatedTo(CarbonImmutable::now()->startOfDay(),
+                    $draft->description.' (dated '.$draft->enteredOn->format('j M Y').', after '.Periods::label($draft->enteredOn).' was closed)');
+            }
             $this->checkDate($draft);
 
             // Lock the money accounts being touched, so two payments from the same cash can't both pass the check.
@@ -197,6 +202,7 @@ final readonly class Ledger
         if ($draft->enteredOn->lessThan($opening->entered_on)) {
             throw AccountsException::beforeOpening($opening->entered_on->format('j F Y'));
         }
+        $this->periods->ensureOpen($draft->enteredOn);
     }
 
     private function checkNothingGoesNegative(EntryDraft $draft): void

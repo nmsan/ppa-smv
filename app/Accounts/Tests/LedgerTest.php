@@ -370,6 +370,21 @@ final class LedgerTest extends TestCase
     }
 
     #[Test]
+    public function when_money_is_entered_on_the_last_day_of_a_month_then_that_months_balance_and_cash_book_include_it(): void
+    {
+        // Dates are stored with a time on SQLite ("2025-02-28 00:00:00"), so a plain "<= 2025-02-28" once left the day out.
+        $this->open(cash: '5,000');
+        $this->receive([['account_id' => $this->account('membership-fees'), 'amount' => '3,000']], $this->cash, '2025-02-28');
+
+        $this->assertSame(800_000, app(Books::class)->balance($this->cash, CarbonImmutable::parse('2025-02-28')));
+        $page = app(GetCashBookInteractor::class)->execute($this->treasurer, $this->cash->id, MonthRequest::validateAndCreate(['month' => '2025-02']));
+        $this->assertCount(1, $page['book']['rows']);
+        $this->assertSame(800_000, $page['book']['carried_down_cents']);
+        $trial = app(GetTrialBalanceInteractor::class)->execute($this->reviewer, MonthRequest::validateAndCreate(['month' => '2025-02']));
+        $this->assertSame(800_000, collect($trial['rows'])->firstWhere('id', $this->cash->id)['debit_cents'] ?? null);
+    }
+
+    #[Test]
     public function when_the_trial_balance_is_drawn_then_debits_equal_credits(): void
     {
         $this->open();

@@ -8,6 +8,7 @@ use App\Accounts\UseCases\Exceptions\AccountsException;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -72,6 +73,12 @@ class JournalLine extends Model
     public function fund(): BelongsTo
     {
         return $this->belongsTo(Fund::class);
+    }
+
+    /** The bank statement match this bank line is in, if any (at most one; a list only because it runs through bank_match_lines). @return BelongsToMany<BankMatch, $this> */
+    public function bankMatches(): BelongsToMany
+    {
+        return $this->belongsToMany(BankMatch::class, 'bank_match_lines', 'journal_line_id', 'bank_match_id');
     }
 
     /** @return MorphTo<Model, $this> */

@@ -125,6 +125,7 @@ final readonly class PlatformPostings
             ],
             counterparty: $order->buyer_name,
             reference: $order->code,
+            movesIfClosed: true,
         ));
     }
 
@@ -177,6 +178,7 @@ final readonly class PlatformPostings
             counterparty: $expense->payee,
             evidencePath: $expense->receipt_path,
             noEvidenceReason: $expense->receipt_path === null ? 'Entered on the event without a receipt' : null,
+            movesIfClosed: true,
         ));
     }
 
@@ -241,6 +243,7 @@ final readonly class PlatformPostings
             ],
             counterparty: $from,
             reference: $reference,
+            movesIfClosed: true,
         ));
     }
 }

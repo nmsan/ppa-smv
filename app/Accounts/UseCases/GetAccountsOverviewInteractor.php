@@ -6,17 +6,22 @@ namespace App\Accounts\UseCases;
 
 use App\Accounts\Entities\AccountGroup;
 use App\Accounts\Entities\FinancialYear;
+use App\Accounts\Entities\Models\AccountingPeriod;
+use App\Accounts\Entities\Models\BankReconciliation;
+use App\Accounts\Entities\Models\BankStatementLine;
+use App\Accounts\Entities\Models\CashCount;
 use App\Accounts\Entities\Models\CashHandover;
 use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\LedgerAccount;
+use App\Accounts\Entities\Models\PaymentApproval;
 use App\IAM\Entities\Models\User;
 use Carbon\CarbonImmutable;
 
 /** The front page of the books: where the money is, whose it is, what is owed, the latest entries, and the forms' choices. */
 final readonly class GetAccountsOverviewInteractor
 {
-    public function __construct(private AccountsAccess $access, private Books $books, private Pickers $pickers, private CashHoldings $holdings, private PlatformBackfill $backfill) {}
+    public function __construct(private AccountsAccess $access, private Books $books, private Pickers $pickers, private CashHoldings $holdings, private PlatformBackfill $backfill, private Periods $periods) {}
 
     /** @return array<string, mixed> */
     public function execute(User $user): array
@@ -84,6 +89,30 @@ final readonly class GetAccountsOverviewInteractor
                 ->values()->all() : [],
             'not_yet_in_books' => $opening === null ? 0 : array_sum($this->backfill->pending()),
             'options' => $this->pickers->all(),
+            'controls' => $this->controls($opening),
+        ];
+    }
+
+    /** What is waiting in the controls: payments to approve, sign-offs, statement lines to match, the next month to close. @return array<string, mixed> */
+    private function controls(?JournalEntry $opening): array
+    {
+        $next = null;
+        if ($opening !== null) {
+            $lastClosed = $this->periods->lastClosed();
+            $candidate = $lastClosed === null ? Periods::monthOf($opening->entered_on) : $lastClosed->month->addMonthNoOverflow();
+            if ($candidate->endOfMonth()->lessThan(CarbonImmutable::now()->startOfDay())) {
+                $next = ['value' => $candidate->format('Y-m'), 'label' => Periods::label($candidate)];
+            }
+        }
+        $latestReconciliations = BankReconciliation::query()->latest('created_at')->get()->unique(fn (BankReconciliation $r) => $r->ledger_account_id.$r->month->format('Y-m'));
+
+        return [
+            'awaiting_approval' => PaymentApproval::query()->pending()->count(),
+            'to_sign_off' => $latestReconciliations->whereNull('signed_off_at')->count()
+                + CashCount::query()->where('difference_cents', '!=', 0)->whereNull('signed_off_at')->count()
+                + AccountingPeriod::query()->whereNotNull('closed_at')->whereNull('signed_off_at')->count(),
+            'statement_lines_unmatched' => BankStatementLine::query()->unmatched()->count(),
+            'next_month_to_close' => $next,
         ];
     }
 }

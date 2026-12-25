@@ -8,6 +8,7 @@ use App\Accounts\Entities\AccountGroup;
 use App\Accounts\Entities\EntryKind;
 use App\Accounts\Entities\FundKind;
 use App\Accounts\Entities\Models\JournalEntry;
+use App\Accounts\Entities\Models\PaymentApproval;
 use App\Accounts\UseCases\Requests\PaymentRequest;
 use App\Events\Entities\ExpenseCategory;
 use App\Events\Entities\Models\EventExpense;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\DB;
  * expense (accounts-plan, section 2): a line spent for an event is saved as
  * that event's expense too, verified by the treasurer, with the same bill, so
  * the event statement and the books never disagree and nothing is entered twice.
+ * A payment above the approval limit waits for the finance reviewer (accounts-plan, section 3).
  */
 final readonly class RecordPaymentInteractor
 {
@@ -29,13 +31,55 @@ final readonly class RecordPaymentInteractor
         private LineResolver $resolve,
         private Ledger $ledger,
         private ReceiptStore $receipts,
+        private Periods $periods,
     ) {}
 
-    public function execute(User $user, PaymentRequest $request): JournalEntry
+    /** Posted at once, or, above the approval limit, kept waiting for the finance reviewer. */
+    public function execute(User $user, PaymentRequest $request): JournalEntry|PaymentApproval
     {
         $this->access->ensureCanKeepBooks($user);
-        $money = $this->resolve->moneyAccount($request->moneyAccountId, 'money_account_id');
+        $this->resolve->moneyAccount($request->moneyAccountId, 'money_account_id');
+        $total = 0;
+        foreach ($request->lines as $line) {
+            $account = $this->resolve->account((string) $line['account_id'], [AccountGroup::Expenditure, AccountGroup::WeOwe, AccountGroup::OwedToUs]);
+            $this->resolve->fund($account, $line['fund_id'] ?? null, $line['event_id'] ?? null);
+            $total += $this->resolve->cents($line['amount'] ?? null);
+        }
+
+        $limit = config('accounts.approval_limit');
+        if ($limit !== null && $total > (int) $limit * 100) {
+            $this->periods->ensureOpen($request->enteredOn());
+            $evidence = $request->evidence === null ? null : $this->receipts->store($request->evidence, 'accounts/evidence');
+
+            return PaymentApproval::query()->create([
+                'payload' => [
+                    'entered_on' => $request->enteredOn,
+                    'money_account_id' => $request->moneyAccountId,
+                    'counterparty' => $request->counterparty,
+                    'description' => $request->description,
+                    'lines' => $request->lines,
+                    'cheque_number' => $request->chequeNumber,
+                    'reference' => $request->reference,
+                    'no_evidence_reason' => $request->noEvidenceReason,
+                ],
+                'amount_cents' => $total,
+                'entered_on' => $request->enteredOn,
+                'counterparty' => $request->counterparty,
+                'description' => $request->description,
+                'evidence_path' => $evidence,
+                'requested_by' => $user->id,
+            ]);
+        }
+
         $evidence = $request->evidence === null ? null : $this->receipts->store($request->evidence, 'accounts/evidence');
+
+        return $this->post($user, $request, $evidence);
+    }
+
+    /** Posts the payment as entered by $user; also how an approved payment reaches the books. */
+    public function post(User $user, PaymentRequest $request, ?string $evidence): JournalEntry
+    {
+        $money = $this->resolve->moneyAccount($request->moneyAccountId, 'money_account_id');
         $now = CarbonImmutable::now();
 
         return DB::transaction(function () use ($user, $request, $money, $evidence, $now): JournalEntry {

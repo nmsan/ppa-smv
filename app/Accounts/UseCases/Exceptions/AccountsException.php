@@ -267,4 +267,186 @@ final class AccountsException extends ClientAwareException
     {
         return new self('The person receiving the money confirms it, not the one handing it over.');
     }
+
+    public static function cannotSignOwn(): self
+    {
+        return new self('Someone else must sign this off: nobody signs off their own work.');
+    }
+
+    // Months
+
+    public static function monthClosed(string $month, string $field = 'entered_on'): self
+    {
+        return self::onField($field, "{$month} is closed, so nothing can be dated in it. Date it in an open month, or ask the finance reviewer to reopen {$month}.");
+    }
+
+    public static function monthNotEnded(string $month): self
+    {
+        return new self("{$month} has not ended yet.");
+    }
+
+    public static function monthBeforeBooks(): self
+    {
+        return new self('The books did not start until after that month.');
+    }
+
+    public static function monthAlreadyClosed(string $month): self
+    {
+        return new self("{$month} is already closed.");
+    }
+
+    public static function monthNotClosed(string $month): self
+    {
+        return new self("{$month} is not closed.");
+    }
+
+    public static function earlierMonthOpen(string $month): self
+    {
+        return new self("Close {$month} first: months are closed in order.");
+    }
+
+    public static function laterMonthClosed(string $month): self
+    {
+        return new self("Reopen {$month} first: a month is reopened only when no later month is closed.");
+    }
+
+    public static function bankNotReconciled(string $account): self
+    {
+        return new self("Reconcile {$account} for the month first.");
+    }
+
+    public static function reconcileAgain(string $account): self
+    {
+        return new self("The books for {$account} have changed since it was reconciled. Reconcile it again.");
+    }
+
+    public static function cashNotCounted(string $account): self
+    {
+        return new self("Count {$account} during the month first, with a witness.");
+    }
+
+    public static function paymentsAwaitingApproval(): self
+    {
+        return new self('A payment dated in the month is still waiting for approval. Have it approved, rejected or withdrawn first.');
+    }
+
+    public static function stillToSignOff(string $what): self
+    {
+        return new self("Sign off {$what} first.");
+    }
+
+    public static function reopenNeedsReason(): self
+    {
+        return self::onField('reason', 'Say why the month is being reopened.');
+    }
+
+    // Cash counts
+
+    public static function countNotFound(): self
+    {
+        return self::notFound('Cash count not found.');
+    }
+
+    public static function countsOnlyCash(): self
+    {
+        return self::onField('account_id', 'Choose a cash account to count.');
+    }
+
+    public static function nothingToSignOff(): self
+    {
+        return new self('The count agreed with the books, so there is nothing to sign off.');
+    }
+
+    // Payment approval
+
+    public static function approvalNotFound(): self
+    {
+        return self::notFound('Payment not found.');
+    }
+
+    public static function approvalDecided(): self
+    {
+        return new self('This payment has already been dealt with.');
+    }
+
+    public static function cannotApproveOwn(): self
+    {
+        return new self('Someone else must approve this payment: nobody approves their own.');
+    }
+
+    public static function rejectionNeedsReason(): self
+    {
+        return self::onField('reason', 'Say why the payment is not approved.');
+    }
+
+    public static function notYourPayment(): self
+    {
+        return self::forbidden('Only the person who entered the payment, or the treasurer, can withdraw it.');
+    }
+
+    // Bank statements and matching
+
+    public static function statementsOnlyForBank(): self
+    {
+        return self::notFound('Statements are kept for bank accounts only.');
+    }
+
+    public static function unreadableStatement(string $why): self
+    {
+        return self::onField('file', "The statement could not be read: {$why}");
+    }
+
+    public static function statementLineNotFound(): self
+    {
+        return self::notFound('Statement line not found.');
+    }
+
+    public static function matchNotFound(): self
+    {
+        return self::notFound('Match not found.');
+    }
+
+    public static function alreadyMatched(): self
+    {
+        return new self('One of those lines is already matched. Refresh the page and try again.');
+    }
+
+    public static function matchNeedsBothSides(): self
+    {
+        return new self('Choose at least one statement line and one line in the books.');
+    }
+
+    public static function matchMustAgree(string $statement, string $books): self
+    {
+        return new self("The statement lines come to {$statement} and the lines in the books to {$books}. Matched lines must come to the same amount.");
+    }
+
+    public static function matchInClosedMonth(string $month): self
+    {
+        return new self("{$month} is closed, so its matches cannot change.");
+    }
+
+    public static function wrongWayForEntry(string $what): self
+    {
+        return new self("That line is the wrong way round for {$what}.");
+    }
+
+    // Reconciliation
+
+    public static function reconciliationNotFound(): self
+    {
+        return self::notFound('Reconciliation not found.');
+    }
+
+    public static function statementLinesNotInBooks(int $count): self
+    {
+        return new self($count === 1
+            ? 'One line on the statement is not in the books yet. Match it or enter it first.'
+            : "{$count} lines on the statement are not in the books yet. Match them or enter them first.");
+    }
+
+    public static function reconciliationDiffers(string $difference): self
+    {
+        return self::onField('statement_balance', "The statement and the books differ by {$difference}. Check the statement balance, then look for what is missing on either side.");
+    }
 }

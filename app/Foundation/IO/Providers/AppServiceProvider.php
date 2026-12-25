@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace App\Foundation\IO\Providers;
 
+use App\Accounts\Entities\Models\AccountingPeriod;
+use App\Accounts\Entities\Models\BankMatch;
+use App\Accounts\Entities\Models\BankReconciliation;
+use App\Accounts\Entities\Models\BankStatement;
+use App\Accounts\Entities\Models\CashCount;
 use App\Accounts\Entities\Models\CashHandover;
 use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\JournalLine;
 use App\Accounts\Entities\Models\LedgerAccount;
+use App\Accounts\Entities\Models\PaymentApproval;
 use App\Accounts\IO\Reports\DompdfAccountsPdfRenderer;
+use App\Accounts\IO\Statements\SpreadsheetStatementReader;
 use App\Accounts\UseCases\Contracts\AccountsPdfRenderer;
+use App\Accounts\UseCases\Contracts\BankStatementReader;
 use App\Events\Entities\Models\Event;
 use App\Events\Entities\Models\EventBudgetLine;
 use App\Events\Entities\Models\EventCommitteeMember;
@@ -88,6 +96,12 @@ class AppServiceProvider extends ServiceProvider
         'journal_entry' => JournalEntry::class,
         'journal_line' => JournalLine::class,
         'cash_handover' => CashHandover::class,
+        'accounting_period' => AccountingPeriod::class,
+        'cash_count' => CashCount::class,
+        'bank_statement' => BankStatement::class,
+        'bank_match' => BankMatch::class,
+        'bank_reconciliation' => BankReconciliation::class,
+        'payment_approval' => PaymentApproval::class,
         'membership_payment' => MembershipPayment::class,
     ];
 
@@ -102,6 +116,7 @@ class AppServiceProvider extends ServiceProvider
         EventNotifier::class => LaravelEventNotifier::class,
         ReceiptStore::class => PrivateDiskReceiptStore::class,
         AccountsPdfRenderer::class => DompdfAccountsPdfRenderer::class,
+        BankStatementReader::class => SpreadsheetStatementReader::class,
     ];
 
     public function register(): void
