@@ -21,6 +21,7 @@ use App\Accounts\UseCases\CloseMonthInteractor;
 use App\Accounts\UseCases\Contracts\BankStatementReader;
 use App\Accounts\UseCases\EnterStatementLineInteractor;
 use App\Accounts\UseCases\Exceptions\AccountsException;
+use App\Accounts\UseCases\GetCashCountsInteractor;
 use App\Accounts\UseCases\ImportBankStatementInteractor;
 use App\Accounts\UseCases\MarkInOpeningBalanceInteractor;
 use App\Accounts\UseCases\MatchBankLinesInteractor;
@@ -142,6 +143,15 @@ final class ReconciliationTest extends TestCase
         return app(RecordCashCountInteractor::class)->execute($this->treasurer, CashCountRequest::validateAndCreate([
             'account_id' => LedgerAccount::byCode('cash-treasurer')->id, 'counted_on' => $on, 'counted' => $counted, 'witness' => 'Nimal Silva',
         ]));
+    }
+
+    #[Test]
+    public function when_a_cash_account_has_never_been_counted_then_the_cash_counts_page_still_opens(): void
+    {
+        $page = app(GetCashCountsInteractor::class)->execute($this->treasurer);
+
+        $treasurer = collect($page['accounts'])->firstWhere('name', LedgerAccount::byCode('cash-treasurer')->name);
+        $this->assertSame([500_000, null], [$treasurer['balance_cents'], $treasurer['last_counted_on']]);
     }
 
     #[Test]

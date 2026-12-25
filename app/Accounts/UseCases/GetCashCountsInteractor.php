@@ -30,7 +30,7 @@ final readonly class GetCashCountsInteractor
                     'name' => $a->name,
                     'holder' => $a->holder?->name,
                     'balance_cents' => $this->books->balance($a),
-                    'last_counted_on' => $last[$a->id]?->counted_on->toDateString(),
+                    'last_counted_on' => $last->get($a->id)?->counted_on->toDateString(),
                     'active' => $a->active,
                 ])
                 ->filter(fn (array $a) => $a['active'] || $a['balance_cents'] !== 0)
