@@ -67,6 +67,7 @@ final readonly class Ledger
                 'evidence_path' => $draft->evidencePath,
                 'no_evidence_reason' => $draft->noEvidenceReason,
                 'reverses_id' => $draft->reversesId,
+                'import_id' => $draft->importId,
                 'entered_by' => $by?->id,
             ]);
 
@@ -97,7 +98,7 @@ final readonly class Ledger
      * there, by voiding that record, so the two never disagree; $fromSource
      * says the call comes from that void.
      */
-    public function reverse(User $by, JournalEntry $entry, string $reason, CarbonImmutable $now, bool $fromSource = false): JournalEntry
+    public function reverse(User $by, JournalEntry $entry, string $reason, CarbonImmutable $now, bool $fromSource = false, ?string $importId = null): JournalEntry
     {
         $reason = trim($reason);
         if ($reason === '') {
@@ -118,7 +119,7 @@ final readonly class Ledger
             $this->ensureReversibleHere($entry);
         }
 
-        return DB::transaction(function () use ($by, $entry, $reason, $now, $fromSource): JournalEntry {
+        return DB::transaction(function () use ($by, $entry, $reason, $now, $fromSource, $importId): JournalEntry {
             $reversal = $this->post($by, new EntryDraft(
                 kind: EntryKind::Reversal,
                 enteredOn: $now->startOfDay(),
@@ -127,6 +128,7 @@ final readonly class Ledger
                 lines: $entry->lines->map(fn (JournalLine $l) => new DraftLine($l->account, -$l->amount_cents, $l->fund, $l->memo, $l->source instanceof KeepsOwnBalance ? $l->source : null))->values()->all(),
                 counterparty: $entry->counterparty,
                 reversesId: $entry->id,
+                importId: $importId,
             ));
 
             foreach ($fromSource ? [] : $entry->lines as $line) {

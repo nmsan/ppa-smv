@@ -14,6 +14,7 @@ use App\Accounts\Entities\Models\CashHandover;
 use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\LedgerAccount;
+use App\Accounts\Entities\Models\LedgerImport;
 use App\Accounts\Entities\Models\PaymentApproval;
 use App\IAM\Entities\Models\User;
 use Carbon\CarbonImmutable;
@@ -110,7 +111,8 @@ final readonly class GetAccountsOverviewInteractor
             'awaiting_approval' => PaymentApproval::query()->pending()->count(),
             'to_sign_off' => $latestReconciliations->whereNull('signed_off_at')->count()
                 + CashCount::query()->where('difference_cents', '!=', 0)->whereNull('signed_off_at')->count()
-                + AccountingPeriod::query()->whereNotNull('closed_at')->whereNull('signed_off_at')->count(),
+                + AccountingPeriod::query()->whereNotNull('closed_at')->whereNull('signed_off_at')->count()
+                + LedgerImport::query()->whereNull('signed_off_at')->count(),
             'statement_lines_unmatched' => BankStatementLine::query()->unmatched()->count(),
             'next_month_to_close' => $next,
         ];

@@ -16,15 +16,18 @@ use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\JournalLine;
 use App\Accounts\Entities\Models\LedgerAccount;
+use App\Accounts\Entities\Models\LedgerImport;
 use App\Accounts\Entities\Models\Loan;
 use App\Accounts\Entities\Models\PaymentApproval;
 use App\Accounts\Entities\Models\SupplierAdvance;
 use App\Accounts\IO\Reports\DompdfAccountsPdfRenderer;
 use App\Accounts\IO\Reports\XlsxAccountsSpreadsheetWriter;
+use App\Accounts\IO\Statements\SpreadsheetSheetReader;
 use App\Accounts\IO\Statements\SpreadsheetStatementReader;
 use App\Accounts\UseCases\Contracts\AccountsPdfRenderer;
 use App\Accounts\UseCases\Contracts\AccountsSpreadsheetWriter;
 use App\Accounts\UseCases\Contracts\BankStatementReader;
+use App\Accounts\UseCases\Contracts\SheetReader;
 use App\Events\Entities\Models\Event;
 use App\Events\Entities\Models\EventBudgetLine;
 use App\Events\Entities\Models\EventCommitteeMember;
@@ -112,6 +115,7 @@ class AppServiceProvider extends ServiceProvider
         'supplier_advance' => SupplierAdvance::class,
         'equipment_item' => EquipmentItem::class,
         'financial_year' => FinancialYearRecord::class,
+        'ledger_import' => LedgerImport::class,
         'membership_payment' => MembershipPayment::class,
     ];
 
@@ -128,6 +132,7 @@ class AppServiceProvider extends ServiceProvider
         AccountsPdfRenderer::class => DompdfAccountsPdfRenderer::class,
         AccountsSpreadsheetWriter::class => XlsxAccountsSpreadsheetWriter::class,
         BankStatementReader::class => SpreadsheetStatementReader::class,
+        SheetReader::class => SpreadsheetSheetReader::class,
     ];
 
     public function register(): void

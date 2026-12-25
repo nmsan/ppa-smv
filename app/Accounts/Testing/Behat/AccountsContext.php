@@ -17,8 +17,10 @@ use App\Events\Entities\Models\EventExpense;
 use App\Foundation\Testing\Behat\ModuleContext;
 use App\IAM\Entities\Models\User;
 use App\IAM\Entities\Role;
+use Behat\Gherkin\Node\PyStringNode;
 use Behat\Gherkin\Node\TableNode;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Assert;
 
@@ -152,6 +154,28 @@ final class AccountsContext extends ModuleContext
             }
         }
         Assert::fail("{$report['title']} has no line \"{$label}\"".($heading === null ? '' : " under \"{$heading}\"").'.');
+    }
+
+    /**
+     * The mapping file as CSV, its first line the column headings. Checking changes nothing.
+     *
+     * @When I check this mapping:
+     */
+    public function iCheckThisMapping(PyStringNode $csv): void
+    {
+        $this->sendMapping($csv, true);
+    }
+
+    /** @When I bring in this mapping: */
+    public function iBringInThisMapping(PyStringNode $csv): void
+    {
+        $this->sendMapping($csv, false);
+    }
+
+    private function sendMapping(PyStringNode $csv, bool $dryRun): void
+    {
+        $file = UploadedFile::fake()->createWithContent('mapping.csv', $this->pages->fill($csv->getRaw())."\n");
+        $this->pages->send('POST', '/admin/accounts/imports', ['mapping' => $file, 'dry_run' => $dryRun ? '1' : '0']);
     }
 
     /** @Then there should be :count entries in the books */

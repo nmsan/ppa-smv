@@ -593,4 +593,34 @@ final class AccountsException extends ClientAwareException
     {
         return self::notFound('There is no such report.');
     }
+
+    public static function unreadableSheet(string $why): self
+    {
+        return self::onField('file', "The file could not be read: {$why}");
+    }
+
+    public static function notAMoneyAccount(string $code): self
+    {
+        return self::onField('account', "\"{$code}\" is not a bank or cash account.");
+    }
+
+    public static function importNotFound(): self
+    {
+        return self::notFound('That import is not in the books.');
+    }
+
+    public static function importAlreadySignedOff(): self
+    {
+        return new self('That import is already signed off.');
+    }
+
+    public static function importReversalFirst(string $ref): self
+    {
+        return new self("{$ref} must come before the line that reverses it.");
+    }
+
+    public static function importOverdrawsRecord(string $party): self
+    {
+        return new self("More is paid back to or set against {$party} than they lent or were paid.");
+    }
 }

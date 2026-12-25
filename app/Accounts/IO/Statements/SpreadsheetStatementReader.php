@@ -6,12 +6,9 @@ namespace App\Accounts\IO\Statements;
 
 use App\Accounts\UseCases\Contracts\BankStatementReader;
 use App\Accounts\UseCases\Exceptions\AccountsException;
+use App\Accounts\UseCases\Import\SheetValues;
 use App\Accounts\UseCases\StatementRow;
 use Carbon\CarbonImmutable;
-use DateTimeImmutable;
-use SimpleXMLElement;
-use SplFileObject;
-use ZipArchive;
 
 /**
  * Reads a bank statement saved as CSV or Excel (.xlsx). Banks name their
@@ -23,6 +20,8 @@ use ZipArchive;
  */
 final class SpreadsheetStatementReader implements BankStatementReader
 {
+    use ReadsSpreadsheets;
+
     private const COLUMNS = [
         'date' => ['date', 'txn date', 'transaction date', 'trans date', 'tran date', 'posting date', 'post date', 'booking date', 'value date'],
         'description' => ['description', 'narration', 'particulars', 'details', 'transaction details', 'transaction description', 'remarks', 'narrative'],
@@ -54,76 +53,6 @@ final class SpreadsheetStatementReader implements BankStatementReader
         }
 
         return $read;
-    }
-
-    /** @return list<list<string>> */
-    private function csvRows(string $path): array
-    {
-        $file = new SplFileObject($path);
-        $file->setFlags(SplFileObject::READ_CSV | SplFileObject::SKIP_EMPTY | SplFileObject::READ_AHEAD);
-        $rows = [];
-        foreach ($file as $row) {
-            if (is_array($row) && $row !== [null]) {
-                $rows[] = array_map(fn ($cell) => $this->clean((string) $cell), $row);
-            }
-        }
-
-        return $rows;
-    }
-
-    /** The first sheet of a workbook, its cells as text (dates stay as Excel's day numbers). @return list<list<string>> */
-    private function xlsxRows(string $path): array
-    {
-        $zip = new ZipArchive;
-        if ($zip->open($path) !== true) {
-            throw AccountsException::unreadableStatement('the Excel file is damaged.');
-        }
-        $strings = [];
-        $shared = $zip->getFromName('xl/sharedStrings.xml');
-        if ($shared !== false) {
-            foreach ((new SimpleXMLElement($shared))->si as $si) {
-                $strings[] = isset($si->t) ? (string) $si->t : implode('', array_map(fn ($r) => (string) $r->t, iterator_to_array($si->r, false)));
-            }
-        }
-        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
-        $zip->close();
-        if ($sheet === false) {
-            throw AccountsException::unreadableStatement('the Excel file has no sheet.');
-        }
-
-        $rows = [];
-        foreach ((new SimpleXMLElement($sheet))->sheetData->row as $row) {
-            $cells = [];
-            foreach ($row->c as $c) {
-                $index = $this->columnIndex((string) $c['r']);
-                $type = (string) $c['t'];
-                $value = match ($type) {
-                    's' => $strings[(int) $c->v] ?? '',
-                    'inlineStr' => (string) $c->is->t,
-                    default => (string) $c->v,
-                };
-                $cells[$index ?? count($cells)] = $this->clean($value);
-            }
-            if ($cells !== []) {
-                $filled = array_fill(0, max(array_keys($cells)) + 1, '');
-                $rows[] = array_replace($filled, $cells);
-            }
-        }
-
-        return $rows;
-    }
-
-    private function columnIndex(string $reference): ?int
-    {
-        if (preg_match('/^([A-Z]+)/', $reference, $m) !== 1) {
-            return null;
-        }
-        $index = 0;
-        foreach (str_split($m[1]) as $letter) {
-            $index = $index * 26 + (ord($letter) - 64);
-        }
-
-        return $index - 1;
     }
 
     /**
@@ -184,47 +113,18 @@ final class SpreadsheetStatementReader implements BankStatementReader
         );
     }
 
+    private function unreadable(string $why): AccountsException
+    {
+        return AccountsException::unreadableStatement($why);
+    }
+
     private function date(string $value): ?CarbonImmutable
     {
-        $value = trim($value);
-        if ($value === '') {
-            return null;
-        }
-        if (preg_match('/^\d{5}(\.\d+)?$/', $value) === 1) {
-            // Excel counts days from 30 December 1899.
-            return CarbonImmutable::create(1899, 12, 30)->addDays((int) $value)->startOfDay();
-        }
-        $value = preg_replace('/\s+\d{1,2}:\d{2}(:\d{2})?.*$/', '', $value) ?? $value;
-        foreach (['!d/m/Y', '!d-m-Y', '!d.m.Y', '!Y-m-d', '!Y/m/d', '!d/m/y', '!d-m-y', '!d-M-Y', '!d M Y', '!d-M-y', '!d M y'] as $format) {
-            $date = DateTimeImmutable::createFromFormat($format, $value);
-            $errors = DateTimeImmutable::getLastErrors();
-            if ($date !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
-                return CarbonImmutable::instance($date)->startOfDay();
-            }
-        }
-
-        return null;
+        return SheetValues::date($value);
     }
 
-    /** "1,250.00", "(500.00)", "500.00 DR", "Rs. 75" to signed cents; blank is null. */
     private function cents(string $value): ?int
     {
-        $value = strtoupper(trim($value));
-        if ($value === '' || $value === '-') {
-            return null;
-        }
-        $negative = str_starts_with($value, '(') || str_starts_with($value, '-') || str_ends_with($value, 'DR');
-        $number = preg_replace('/[^0-9.]/', '', $value) ?? '';
-        if ($number === '' || ! is_numeric($number)) {
-            return null;
-        }
-        $cents = (int) round((float) $number * 100);
-
-        return $negative ? -$cents : $cents;
-    }
-
-    private function clean(string $value): string
-    {
-        return trim(preg_replace('/^\xEF\xBB\xBF/', '', $value) ?? $value);
+        return SheetValues::cents($value);
     }
 }

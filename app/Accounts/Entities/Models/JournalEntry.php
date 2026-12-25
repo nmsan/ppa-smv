@@ -36,6 +36,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property ?string $evidence_path
  * @property ?string $no_evidence_reason
  * @property ?string $reverses_id
+ * @property ?string $import_id
  * @property ?int $entered_by
  * @property ?CarbonImmutable $signed_off_at
  * @property ?int $signed_off_by

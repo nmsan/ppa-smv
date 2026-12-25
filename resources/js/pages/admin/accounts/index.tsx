@@ -890,6 +890,7 @@ export default function AccountsIndex({
                         ['admin.accounts.equipment.index', 'Equipment'],
                         ['admin.accounts.reports.index', 'Reports'],
                         ['admin.accounts.year-end.index', 'Year end'],
+                        ['admin.accounts.imports.index', 'Bring in the spreadsheet'],
                     ].map(([name, label]) => (
                         <Button key={name} size="sm" variant="outline" asChild>
                             <Link href={route(name)}>{label}</Link>

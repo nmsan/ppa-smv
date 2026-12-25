@@ -8,6 +8,7 @@ use App\Accounts\IO\Http\Controllers\CashCountController;
 use App\Accounts\IO\Http\Controllers\EquipmentController;
 use App\Accounts\IO\Http\Controllers\EventFundController;
 use App\Accounts\IO\Http\Controllers\GiftInKindController;
+use App\Accounts\IO\Http\Controllers\ImportController;
 use App\Accounts\IO\Http\Controllers\LoanController;
 use App\Accounts\IO\Http\Controllers\MonthController;
 use App\Accounts\IO\Http\Controllers\MyCashController;
@@ -275,6 +276,12 @@ Route::middleware(['auth', 'role:super-admin|treasurer|finance-reviewer'])
             Route::post('equipment', 'store')->name('equipment.store');
             Route::post('equipment/{item}/holder', 'handOver')->name('equipment.hand-over');
             Route::post('equipment/{item}/disposal', 'dispose')->name('equipment.dispose');
+        });
+        Route::controller(ImportController::class)->group(function () {
+            Route::get('imports', 'index')->name('imports.index');
+            Route::post('imports/draft', 'draft')->name('imports.draft');
+            Route::post('imports', 'store')->name('imports.store');
+            Route::post('imports/{import}/sign-off', 'signOff')->name('imports.sign-off');
         });
         Route::controller(YearEndController::class)->group(function () {
             Route::get('year-end', 'index')->name('year-end.index');

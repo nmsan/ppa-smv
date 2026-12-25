@@ -25,11 +25,13 @@ final readonly class EntryDraft
         public ?string $reversesId = null,
         /** For records made elsewhere (a fee, a sale): dated in a closed month, the entry is dated today instead of being refused. */
         public bool $movesIfClosed = false,
+        /** The spreadsheet import that made it, if any. */
+        public ?string $importId = null,
     ) {}
 
     public function redatedTo(CarbonImmutable $day, string $description): self
     {
         return new self($this->kind, $day, $description, $this->lines, $this->counterparty, $this->reference, $this->chequeNumber,
-            $this->paperReceiptNumber, $this->evidencePath, $this->noEvidenceReason, $this->reversesId);
+            $this->paperReceiptNumber, $this->evidencePath, $this->noEvidenceReason, $this->reversesId, false, $this->importId);
     }
 }
