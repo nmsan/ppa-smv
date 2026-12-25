@@ -79,6 +79,15 @@ const accountsNavItems: NavItem[] = [
     },
 ];
 
+/** Committee members read the reports, not the books behind them. */
+const reportsNavItems: NavItem[] = [
+    {
+        title: 'Accounts reports',
+        url: '/admin/accounts/reports',
+        icon: BookOpenCheck,
+    },
+];
+
 /** Anyone in the admin portal may take cash (at the gate, for a fee); the page is empty for those holding none. */
 const myCashNavItems: NavItem[] = [
     {
@@ -125,7 +134,7 @@ export function AppSidebar() {
         ...mainNavItems,
         ...(canReview ? adminNavItems : []),
         ...(canManageSponsors ? treasurerNavItems : []),
-        ...(canSeeAccounts ? accountsNavItems : []),
+        ...(canSeeAccounts ? accountsNavItems : auth.roles.includes('committee-member') ? reportsNavItems : []),
         ...(auth.adminPortal ? myCashNavItems : []),
         ...(canManageEvents ? eventNavItems : []),
         ...(canEditContent ? contentNavItems : []),

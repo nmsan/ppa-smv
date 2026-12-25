@@ -12,6 +12,8 @@ use App\Accounts\IO\Http\Controllers\LoanController;
 use App\Accounts\IO\Http\Controllers\MonthController;
 use App\Accounts\IO\Http\Controllers\MyCashController;
 use App\Accounts\IO\Http\Controllers\PaymentApprovalController;
+use App\Accounts\IO\Http\Controllers\ReportController;
+use App\Accounts\IO\Http\Controllers\YearEndController;
 use App\Events\IO\Http\Controllers\EventCommitteeController;
 use App\Events\IO\Http\Controllers\EventController;
 use App\Events\IO\Http\Controllers\EventDocumentController;
@@ -274,6 +276,26 @@ Route::middleware(['auth', 'role:super-admin|treasurer|finance-reviewer'])
             Route::post('equipment/{item}/holder', 'handOver')->name('equipment.hand-over');
             Route::post('equipment/{item}/disposal', 'dispose')->name('equipment.dispose');
         });
+        Route::controller(YearEndController::class)->group(function () {
+            Route::get('year-end', 'index')->name('year-end.index');
+            Route::post('year-end/{year}/adjustments', 'adjust')->whereNumber('year')->name('year-end.adjustments.store');
+            Route::post('year-end/adjustments/{entry}/withdraw', 'withdraw')->name('year-end.adjustments.withdraw');
+            Route::post('year-end/{year}/close', 'close')->whereNumber('year')->name('year-end.close');
+            Route::post('year-end/{year}/sign-off', 'signOff')->whereNumber('year')->name('year-end.sign-off');
+        });
+    });
+
+// The reports. Committee members read the statements too; the interactors keep the trial balance,
+// the ledger and the registers to those who keep or check the books.
+Route::middleware(['auth', 'role:super-admin|treasurer|finance-reviewer|committee-member'])
+    ->prefix('admin/accounts/reports')
+    ->name('admin.accounts.reports.')
+    ->controller(ReportController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('accounts/{year}.{format}', 'accounts')->whereNumber('year')->whereIn('format', ['pdf', 'xlsx'])->name('accounts');
+        Route::get('{report}', 'show')->name('show');
+        Route::get('{report}/download.{format}', 'download')->whereIn('format', ['pdf', 'xlsx'])->name('download');
     });
 
 // Cash a person holds for the association, and handing it over. Anyone in the admin portal may open it;

@@ -19,6 +19,7 @@ enum EntryKind: string
     case Opening = 'opening';
     case Reversal = 'reversal';
     case InKind = 'in_kind';
+    case YearEnd = 'year_end';
 
     public function label(): string
     {
@@ -31,6 +32,7 @@ enum EntryKind: string
             self::Opening => 'Opening position',
             self::Reversal => 'Reversal',
             self::InKind => 'Gift in kind',
+            self::YearEnd => 'Year-end adjustment',
         };
     }
 

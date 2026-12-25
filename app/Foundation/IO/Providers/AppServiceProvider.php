@@ -11,6 +11,7 @@ use App\Accounts\Entities\Models\BankStatement;
 use App\Accounts\Entities\Models\CashCount;
 use App\Accounts\Entities\Models\CashHandover;
 use App\Accounts\Entities\Models\EquipmentItem;
+use App\Accounts\Entities\Models\FinancialYearRecord;
 use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\JournalLine;
@@ -19,8 +20,10 @@ use App\Accounts\Entities\Models\Loan;
 use App\Accounts\Entities\Models\PaymentApproval;
 use App\Accounts\Entities\Models\SupplierAdvance;
 use App\Accounts\IO\Reports\DompdfAccountsPdfRenderer;
+use App\Accounts\IO\Reports\XlsxAccountsSpreadsheetWriter;
 use App\Accounts\IO\Statements\SpreadsheetStatementReader;
 use App\Accounts\UseCases\Contracts\AccountsPdfRenderer;
+use App\Accounts\UseCases\Contracts\AccountsSpreadsheetWriter;
 use App\Accounts\UseCases\Contracts\BankStatementReader;
 use App\Events\Entities\Models\Event;
 use App\Events\Entities\Models\EventBudgetLine;
@@ -108,6 +111,7 @@ class AppServiceProvider extends ServiceProvider
         'loan' => Loan::class,
         'supplier_advance' => SupplierAdvance::class,
         'equipment_item' => EquipmentItem::class,
+        'financial_year' => FinancialYearRecord::class,
         'membership_payment' => MembershipPayment::class,
     ];
 
@@ -122,6 +126,7 @@ class AppServiceProvider extends ServiceProvider
         EventNotifier::class => LaravelEventNotifier::class,
         ReceiptStore::class => PrivateDiskReceiptStore::class,
         AccountsPdfRenderer::class => DompdfAccountsPdfRenderer::class,
+        AccountsSpreadsheetWriter::class => XlsxAccountsSpreadsheetWriter::class,
         BankStatementReader::class => SpreadsheetStatementReader::class,
     ];
 

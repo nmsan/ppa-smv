@@ -30,6 +30,12 @@ final readonly class AccountsAccess
         return $user->holds(Role::SuperAdmin, Role::Treasurer);
     }
 
+    /** Committee members read the reports and statements, not the books behind them. */
+    public function canSeeReports(User $user): bool
+    {
+        return $this->canSeeBooks($user) || $user->holds(Role::CommitteeMember);
+    }
+
     public function canSignOff(User $user): bool
     {
         return $user->holds(Role::FinanceReviewer);
@@ -51,6 +57,13 @@ final readonly class AccountsAccess
     {
         if (! $this->canKeepBooks($user)) {
             throw AccountsException::onlyBookkeepers();
+        }
+    }
+
+    public function ensureCanSeeReports(User $user): void
+    {
+        if (! $this->canSeeReports($user)) {
+            throw AccountsException::cannotSeeBooks();
         }
     }
 }

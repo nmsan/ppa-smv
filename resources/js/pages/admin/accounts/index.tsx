@@ -888,6 +888,8 @@ export default function AccountsIndex({
                         ['admin.accounts.advances.index', 'Advances and agreed fees'],
                         ['admin.accounts.gifts-in-kind.index', 'Gifts in kind'],
                         ['admin.accounts.equipment.index', 'Equipment'],
+                        ['admin.accounts.reports.index', 'Reports'],
+                        ['admin.accounts.year-end.index', 'Year end'],
                     ].map(([name, label]) => (
                         <Button key={name} size="sm" variant="outline" asChild>
                             <Link href={route(name)}>{label}</Link>

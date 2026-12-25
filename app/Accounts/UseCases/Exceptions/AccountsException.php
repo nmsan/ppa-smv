@@ -533,4 +533,64 @@ final class AccountsException extends ClientAwareException
     {
         return self::onField('supporter_id', 'Supporter not found.');
     }
+
+    public static function yearNotEnded(string $year): self
+    {
+        return new self("The {$year} financial year has not ended yet.");
+    }
+
+    public static function yearBeforeBooks(): self
+    {
+        return new self('The books did not start until after that year.');
+    }
+
+    public static function yearAlreadyClosed(string $year): self
+    {
+        return new self("The {$year} financial year is already closed.");
+    }
+
+    public static function yearNotClosed(string $year): self
+    {
+        return new self("The {$year} financial year has not been closed yet.");
+    }
+
+    public static function earlierYearOpen(string $year): self
+    {
+        return new self("Close the {$year} financial year first: years are closed in order.");
+    }
+
+    public static function monthsStillOpen(string $months): self
+    {
+        return new self("Close every month of the year first. Still open: {$months}.");
+    }
+
+    public static function unplacedAtYearEnd(): self
+    {
+        return new self('Money is still in To be placed at the year end. Move it to where it really is first.');
+    }
+
+    public static function monthInClosedYear(string $year): self
+    {
+        return new self("The {$year} financial year is closed, so its months stay closed. Correct it in the year that is open.");
+    }
+
+    public static function yearEndAdjustmentNotFound(): self
+    {
+        return self::notFound('That year-end adjustment is not in the books.');
+    }
+
+    public static function yearEndOnItsOwnPage(): self
+    {
+        return new self('A year-end adjustment is withdrawn on the Year end page, so it is cancelled within its own year.');
+    }
+
+    public static function yearEndAlreadyWithdrawn(): self
+    {
+        return new self('That year-end adjustment has already been withdrawn.');
+    }
+
+    public static function reportNotFound(): self
+    {
+        return self::notFound('There is no such report.');
+    }
 }

@@ -10,6 +10,7 @@ use App\Accounts\Entities\Models\JournalLine;
 use App\Accounts\Entities\Models\LedgerAccount;
 use App\Accounts\UseCases\Exceptions\AccountsException;
 use App\Foundation\Entities\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -31,9 +32,10 @@ final readonly class OwnBalances
 
     /**
      * @param  Collection<int, KeepsOwnBalance&Model>  $records
+     * @param  ?CarbonImmutable  $upTo  as at the end of this day; this day on, so its opening share counts
      * @return array<string, int> by id
      */
-    public function forAll(Collection $records): array
+    public function forAll(Collection $records, ?CarbonImmutable $upTo = null): array
     {
         $first = $records->first();
         if ($first === null) {
@@ -45,6 +47,7 @@ final readonly class OwnBalances
             ->where('ledger_account_id', $account->id)
             ->where('source_type', $first->getMorphClass())
             ->whereIn('source_id', $records->map->getKey()->all())
+            ->when($upTo !== null, fn ($q) => $q->whereHas('entry', fn ($e) => $e->whereDate('entered_on', '<=', $upTo->toDateString())))
             ->groupBy('source_id')
             ->selectRaw('source_id, SUM(amount_cents) as total')
             ->pluck('total', 'source_id');

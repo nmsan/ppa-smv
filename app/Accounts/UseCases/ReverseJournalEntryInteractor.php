@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Accounts\UseCases;
 
+use App\Accounts\Entities\EntryKind;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\UseCases\Exceptions\AccountsException;
 use App\Accounts\UseCases\Requests\ReverseEntryRequest;
@@ -19,6 +20,9 @@ final readonly class ReverseJournalEntryInteractor
     {
         $this->access->ensureCanKeepBooks($user);
         $entry = JournalEntry::query()->find($entryId) ?? throw AccountsException::entryNotFound();
+        if ($entry->kind === EntryKind::YearEnd) {
+            throw AccountsException::yearEndOnItsOwnPage();
+        }
 
         return $this->ledger->reverse($user, $entry, $request->reason, CarbonImmutable::now());
     }

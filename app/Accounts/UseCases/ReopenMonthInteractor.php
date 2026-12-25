@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 /** Only the finance reviewer reopens a month, the latest closed one, and says why. It is closed again the usual way. */
 final readonly class ReopenMonthInteractor
 {
-    public function __construct(private AccountsAccess $access, private Periods $periods) {}
+    public function __construct(private AccountsAccess $access, private Periods $periods, private YearEnd $yearEnd) {}
 
     public function execute(User $user, CarbonImmutable $month, ReasonRequest $request): AccountingPeriod
     {
@@ -24,6 +24,7 @@ final readonly class ReopenMonthInteractor
         if ($period === null || ! $period->isClosed()) {
             throw AccountsException::monthNotClosed(Periods::label($month));
         }
+        $this->yearEnd->ensureMonthCanReopen($period->month);
         if ($request->reason === null) {
             throw AccountsException::reopenNeedsReason();
         }

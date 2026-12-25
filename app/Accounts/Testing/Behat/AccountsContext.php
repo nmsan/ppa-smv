@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Accounts\Testing\Behat;
 
+use App\Accounts\Entities\Models\AccountingPeriod;
 use App\Accounts\Entities\Models\Fund;
 use App\Accounts\Entities\Models\JournalEntry;
 use App\Accounts\Entities\Models\LedgerAccount;
@@ -17,6 +18,7 @@ use App\Foundation\Testing\Behat\ModuleContext;
 use App\IAM\Entities\Models\User;
 use App\IAM\Entities\Role;
 use Behat\Gherkin\Node\TableNode;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Assert;
 
@@ -108,6 +110,48 @@ final class AccountsContext extends ModuleContext
             : $books->fundBalance($fund);
 
         Assert::assertSame($this->cents($amount), $actual, "{$name} is at ".number_format($actual / 100, 2).'.');
+    }
+
+    /**
+     * Months are closed here without their reconciliations and counts, which phase 3's scenarios cover.
+     *
+     * @Given every month from :from to :to has been closed
+     */
+    public function everyMonthHasBeenClosed(string $from, string $to): void
+    {
+        $by = $this->formerTreasurer();
+        for ($month = CarbonImmutable::parse($from.'-01'); $month->lessThanOrEqualTo(CarbonImmutable::parse($to.'-01')); $month = $month->addMonth()) {
+            AccountingPeriod::query()->forceCreate(['month' => $month->toDateString(), 'closed_at' => CarbonImmutable::now(), 'closed_by' => $by->id]);
+        }
+    }
+
+    /**
+     * The first amount on the report's line with this label (in the table with this heading, if given), in rupees.
+     *
+     * @Then the report should show :label at :amount
+     * @Then the report should show :label under :heading at :amount
+     */
+    public function theReportShouldShow(string $label, string $amount, ?string $heading = null): void
+    {
+        $report = $this->pages->props()['report'] ?? Assert::fail('This page shows no report.');
+        foreach ($report['tables'] as $table) {
+            if ($heading !== null && $table['heading'] !== $heading) {
+                continue;
+            }
+            foreach ($table['rows'] as $row) {
+                if ($row['cells'][0] !== $label) {
+                    continue;
+                }
+                foreach ($table['columns'] as $i => $column) {
+                    if ($column['kind'] === 'money') {
+                        Assert::assertSame($this->cents($amount), (int) $row['cells'][$i], "{$label} in {$report['title']}");
+
+                        return;
+                    }
+                }
+            }
+        }
+        Assert::fail("{$report['title']} has no line \"{$label}\"".($heading === null ? '' : " under \"{$heading}\"").'.');
     }
 
     /** @Then there should be :count entries in the books */
