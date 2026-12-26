@@ -9,6 +9,11 @@ React 19 + TypeScript in `resources/js`. Read `ARCHITECTURE.md` first.
 - Tests: `php artisan test` (SQLite in memory). One module: `php artisan test --testsuite=Membership`
 - Behat (business scenarios): `composer behat`. One module: `composer behat -- --suite=fundraising`.
   First time: `composer --working-dir=tools/behat install`
+- Browser tests (Playwright, `e2e/`): `npm run e2e`. Debug: `npm run e2e:ui`.
+  First time: `npx playwright install chromium`. They reset and seed their own
+  `database/e2e.sqlite` and serve the app on port 8765; they never touch
+  `database.sqlite`. They build the frontend first (skip with `E2E_SKIP_BUILD=1`),
+  and a test fails on any console error.
 - Architecture rules: `vendor/bin/deptrac analyse`
 - Style: `vendor/bin/pint` (Laravel preset). Check only: `vendor/bin/pint --test`
 - Frontend: `npm run build`, `npm run lint`, `npm run format:check`
