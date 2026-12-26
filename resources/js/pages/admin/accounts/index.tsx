@@ -1,5 +1,7 @@
 import EntryTable from '@/components/accounts/entry-table';
 import LineEditor, { AccountSelect, blankLine, FundSelect, type LineInput, selectClass, toServerLine } from '@/components/accounts/line-editor';
+import SectionLabel from '@/components/admin/section-label';
+import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';
 import FormErrorSummary, { focusFirstError } from '@/components/domain/form-error-summary';
 import HeadingSmall from '@/components/heading-small';
@@ -7,6 +9,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -14,7 +17,32 @@ import { lkr } from '@/lib/money';
 import { type BreadcrumbItem } from '@/types';
 import { type EntrySummary, formatDate, type FormOptions } from '@/types/accounts';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, BookOpen, LoaderCircle, Scale, Settings } from 'lucide-react';
+import {
+    Archive,
+    ArrowDownLeft,
+    ArrowLeftRight,
+    ArrowUpRight,
+    CalendarCheck,
+    ChevronDown,
+    ChevronRight,
+    CircleCheck,
+    ClipboardCheck,
+    Clock,
+    Coins,
+    FileSignature,
+    FileSpreadsheet,
+    FileText,
+    Gift,
+    HandCoins,
+    Inbox,
+    Landmark,
+    LoaderCircle,
+    type LucideIcon,
+    Package,
+    PenLine,
+    Scale,
+    Settings,
+} from 'lucide-react';
 import { type FormEventHandler, type ReactNode, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Accounts', href: '/admin/accounts' }];
@@ -725,6 +753,85 @@ function AdjustDialog({ options, onClose }: { options: FormOptions; onClose: () 
     );
 }
 
+/** One thing waiting for someone: what it is, a line of context, and what to do about it. */
+function AttentionRow({ icon: Icon, detail, actions, children }: { icon: LucideIcon; detail?: string; actions?: ReactNode; children: ReactNode }) {
+    return (
+        <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+            <Icon className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+            <div className="min-w-0 flex-1 basis-60 text-sm">
+                <p>{children}</p>
+                {detail && <p className="text-muted-foreground text-xs">{detail}</p>}
+            </div>
+            {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+        </li>
+    );
+}
+
+interface BalanceRow {
+    id: string;
+    name: string;
+    href: string | null;
+    detail: string;
+    balance_cents: number;
+    muted?: boolean;
+}
+
+function BalanceTable({ rows, total }: { rows: BalanceRow[]; total?: { label: string; cents: number } }) {
+    return (
+        <div className="admin-panel overflow-x-auto rounded-xl border">
+            <table className="w-full text-sm">
+                <tbody>
+                    {rows.map((r) => (
+                        <tr key={r.id} className={`border-t first:border-t-0 ${r.muted ? 'text-muted-foreground' : ''}`}>
+                            <td className="px-4 py-2.5">
+                                {r.href ? (
+                                    <Link href={r.href} className="font-medium hover:underline">
+                                        {r.name}
+                                    </Link>
+                                ) : (
+                                    <span className="font-medium">{r.name}</span>
+                                )}
+                                {r.detail && <span className="text-muted-foreground block text-xs">{r.detail}</span>}
+                            </td>
+                            <td
+                                className={`px-4 py-2.5 text-right whitespace-nowrap tabular-nums ${r.balance_cents < 0 ? 'text-destructive' : ''} ${r.balance_cents === 0 ? 'text-muted-foreground' : ''}`}
+                            >
+                                {lkr(r.balance_cents, true)}
+                            </td>
+                        </tr>
+                    ))}
+                    {total && (
+                        <tr className="bg-muted/50 border-t font-semibold">
+                            <td className="px-4 py-2.5">{total.label}</td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{lkr(total.cents, true)}</td>
+                        </tr>
+                    )}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function LinkGroup({ title, links }: { title: string; links: { href: string; label: string; icon: LucideIcon; note?: ReactNode }[] }) {
+    return (
+        <nav aria-label={title} className="admin-panel rounded-xl border">
+            <h3 className="text-muted-foreground border-b px-4 py-2.5 text-xs font-semibold tracking-wide uppercase">{title}</h3>
+            <ul className="divide-y">
+                {links.map((l) => (
+                    <li key={l.href}>
+                        <Link href={l.href} className="hover:bg-muted/60 flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
+                            <l.icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                            <span className="min-w-0 flex-1">{l.label}</span>
+                            {l.note}
+                            <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    );
+}
+
 export default function AccountsIndex({
     can,
     financial_year,
@@ -748,31 +855,212 @@ export default function AccountsIndex({
     const close = () => setDialog(null);
     const month = options.today.slice(0, 7);
 
+    const weOwe = debts.filter((d) => d.group === 'we_owe');
+    const owedToUs = debts.filter((d) => d.group !== 'we_owe');
+    const sum = (rows: { balance_cents: number }[]) => rows.reduce((total, r) => total + r.balance_cents, 0);
+    const banks = money.filter((a) => a.kind === 'bank');
+    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    const canKeep = can.keep && opening !== null;
+
+    const attention: ReactNode[] = [];
+    if (opening && !opening.signed_off) {
+        attention.push(
+            <AttentionRow
+                key="opening"
+                icon={PenLine}
+                detail="The finance reviewer checks it against the bank statement and signs it off."
+                actions={
+                    <>
+                        <Button size="sm" variant="outline" asChild>
+                            <Link href={route('admin.accounts.entries.show', opening.id)}>See it</Link>
+                        </Button>
+                        {can.sign_off && !opening.entered_by_me && (
+                            <Button
+                                size="sm"
+                                disabled={signing}
+                                onClick={() =>
+                                    router.post(
+                                        route('admin.accounts.entries.sign-off', opening.id),
+                                        {},
+                                        { preserveScroll: true, onStart: () => setSigning(true), onFinish: () => setSigning(false) },
+                                    )
+                                }
+                            >
+                                Sign off
+                            </Button>
+                        )}
+                    </>
+                }
+            >
+                The opening position ({opening.number}, {formatDate(opening.opens_on)}) waits to be signed off
+            </AttentionRow>,
+        );
+    }
+    if (not_yet_in_books > 0) {
+        attention.push(
+            <AttentionRow
+                key="not-in-books"
+                icon={Inbox}
+                detail="Fees, contributions, ticket sales and expenses recorded elsewhere on the platform since the books opened."
+                actions={
+                    <Button size="sm" variant="outline" asChild>
+                        <Link href={route('admin.accounts.setup')}>Bring them in</Link>
+                    </Button>
+                }
+            >
+                {plural(not_yet_in_books, 'record is', 'records are')} not in the books yet
+            </AttentionRow>,
+        );
+    }
+    for (const h of handovers_waiting) {
+        attention.push(
+            <AttentionRow
+                key={`handover-${h.id}`}
+                icon={HandCoins}
+                detail={`${formatDate(h.handed_on)}${h.started_by ? ` · noted by ${h.started_by}` : ''}`}
+                actions={
+                    <>
+                        <Button size="sm" disabled={busy === h.id} onClick={() => act(route('admin.my-cash.handovers.confirm', h.id), h.id)}>
+                            Received
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy === h.id}
+                            onClick={() => act(route('admin.my-cash.handovers.cancel', h.id), h.id)}
+                        >
+                            Not received
+                        </Button>
+                    </>
+                }
+            >
+                Confirm a handover: {h.from} → {h.to}, <span className="font-medium whitespace-nowrap tabular-nums">{lkr(h.amount_cents, true)}</span>
+            </AttentionRow>,
+        );
+    }
+    for (const a of held_too_long) {
+        attention.push(
+            <AttentionRow
+                key={`held-${a.id}`}
+                icon={Clock}
+                detail={`Collected more than 14 days ago and not yet handed over or banked. Holds ${lkr(a.balance_cents, true)} in all.`}
+            >
+                {a.name} has held <span className="font-medium whitespace-nowrap tabular-nums">{lkr(a.held_too_long_cents, true)}</span> for more than
+                14 days
+            </AttentionRow>,
+        );
+    }
+    if (controls.awaiting_approval > 0) {
+        attention.push(
+            <AttentionRow
+                key="approvals"
+                icon={ClipboardCheck}
+                actions={
+                    <Button size="sm" variant="outline" asChild>
+                        <Link href={route('admin.accounts.approvals.index')}>Review</Link>
+                    </Button>
+                }
+            >
+                {plural(controls.awaiting_approval, 'payment waits', 'payments wait')} for approval
+            </AttentionRow>,
+        );
+    }
+    if (controls.statement_lines_unmatched > 0 && banks.length > 0) {
+        attention.push(
+            <AttentionRow
+                key="statement"
+                icon={Landmark}
+                actions={banks.map((b) => (
+                    <Button key={b.id} size="sm" variant="outline" asChild>
+                        <Link href={route('admin.accounts.bank.show', b.id)}>{banks.length === 1 ? 'Match them' : b.name}</Link>
+                    </Button>
+                ))}
+            >
+                {plural(controls.statement_lines_unmatched, 'bank statement line is', 'bank statement lines are')} not matched to the books
+            </AttentionRow>,
+        );
+    }
+    if (controls.next_month_to_close) {
+        attention.push(
+            <AttentionRow
+                key="month"
+                icon={CalendarCheck}
+                detail="Reconcile the bank, count the cash, then close the month so it can't change."
+                actions={
+                    <Button size="sm" variant="outline" asChild>
+                        <Link href={route('admin.accounts.months.index')}>Months</Link>
+                    </Button>
+                }
+            >
+                {controls.next_month_to_close.label} has ended and can be closed
+            </AttentionRow>,
+        );
+    }
+    if (can.sign_off && controls.to_sign_off > 0) {
+        attention.push(
+            <AttentionRow key="sign-off" icon={PenLine} detail="Bank reconciliations, cash counts with a difference, closed months or imports.">
+                {plural(controls.to_sign_off, 'item waits', 'items wait')} for your sign-off
+            </AttentionRow>,
+        );
+    }
+
+    const amountBadge = (n: number, label: string) =>
+        n > 0 ? (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 tabular-nums dark:bg-amber-950 dark:text-amber-200">
+                {n} {label}
+            </span>
+        ) : null;
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Accounts" />
             <div className="space-y-8 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <HeadingSmall title="Accounts" description={`The association's books · financial year ${financial_year}`} />
-                    <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" size="sm" asChild>
-                            <Link href={route('admin.accounts.trial-balance', { month })}>
-                                <Scale className="size-4" />
-                                Trial balance
-                            </Link>
-                        </Button>
-                        <Button variant="outline" size="sm" asChild>
-                            <Link href={route('admin.accounts.setup')}>
-                                <Settings className="size-4" />
-                                Setup
-                            </Link>
-                        </Button>
-                    </div>
+                    {canKeep && (
+                        <div className="flex flex-wrap gap-2">
+                            <Button onClick={() => setDialog('receive')}>
+                                <ArrowDownLeft className="size-4" />
+                                Receive
+                            </Button>
+                            <Button onClick={() => setDialog('pay')}>
+                                <ArrowUpRight className="size-4" />
+                                Pay
+                            </Button>
+                            <Button variant="outline" onClick={() => setDialog('transfer')}>
+                                <ArrowLeftRight className="size-4" />
+                                Move money
+                            </Button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline">
+                                        More
+                                        <ChevronDown className="size-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-64">
+                                    <DropdownMenuItem onSelect={() => setDialog('payout')} className="flex-col items-start gap-0.5">
+                                        <span>Provider payout</span>
+                                        <span className="text-muted-foreground text-xs">Online sales paid out, less the provider's fee</span>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => setDialog('fund-transfer')} className="flex-col items-start gap-0.5">
+                                        <span>Move between funds</span>
+                                        <span className="text-muted-foreground text-xs">A surplus or deficit between funds; no money moves</span>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onSelect={() => setDialog('adjust')} className="flex-col items-start gap-0.5">
+                                        <span>Adjustment</span>
+                                        <span className="text-muted-foreground text-xs">Bank interest, a gift in kind, a write-off</span>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    )}
                 </div>
                 <FlashMessage />
 
                 {opening === null ? (
-                    <div className="admin-panel rounded-lg border p-4 text-sm">
+                    <div className="admin-panel rounded-xl border p-5 text-sm">
                         <p className="font-medium">The books have not been opened yet.</p>
                         <p className="text-muted-foreground mt-1">
                             Start by recording what the association had and owed on the day the books start: bank and cash balances, loans, and any
@@ -785,295 +1073,87 @@ export default function AccountsIndex({
                         )}
                     </div>
                 ) : (
-                    !opening.signed_off && (
-                        <div className="admin-panel flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 p-4 text-sm">
-                            <p>
-                                The opening position ({opening.number}, {formatDate(opening.opens_on)}) waits for the finance reviewer to check it
-                                against the bank statement and sign it off.
+                    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                        <StatTile
+                            label="Money we hold"
+                            value={<span className="text-lg sm:text-2xl">{lkr(money_total_cents)}</span>}
+                            detail={`In ${plural(money.filter((a) => a.active).length, 'account', 'accounts')}`}
+                        />
+                        <StatTile
+                            label="We owe"
+                            value={<span className="text-lg sm:text-2xl">{lkr(sum(weOwe))}</span>}
+                            detail={weOwe.length === 0 ? 'Nothing owed' : plural(weOwe.length, 'loan or bill', 'loans and bills')}
+                        />
+                        <StatTile
+                            label="Owed to us"
+                            value={<span className="text-lg sm:text-2xl">{lkr(sum(owedToUs))}</span>}
+                            detail={owedToUs.length === 0 ? 'Nothing owed to us' : plural(owedToUs.length, 'amount', 'amounts')}
+                        />
+                        <StatTile
+                            label="All funds"
+                            value={<span className="text-lg sm:text-2xl">{lkr(sum(funds))}</span>}
+                            detail="What we have and are owed, less what we owe"
+                        />
+                    </div>
+                )}
+
+                {opening !== null && (
+                    <section className="space-y-3">
+                        <SectionLabel>Needs attention</SectionLabel>
+                        {attention.length === 0 ? (
+                            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+                                <CircleCheck className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                                Nothing waiting. The books are up to date.
                             </p>
-                            <div className="flex gap-2">
-                                <Button size="sm" variant="outline" asChild>
-                                    <Link href={route('admin.accounts.entries.show', opening.id)}>See it</Link>
-                                </Button>
-                                {can.sign_off && !opening.entered_by_me && (
-                                    <Button
-                                        size="sm"
-                                        disabled={signing}
-                                        onClick={() =>
-                                            router.post(
-                                                route('admin.accounts.entries.sign-off', opening.id),
-                                                {},
-                                                { preserveScroll: true, onStart: () => setSigning(true), onFinish: () => setSigning(false) },
-                                            )
-                                        }
-                                    >
-                                        Sign off
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-                    )
-                )}
-
-                {can.keep && opening && (
-                    <div className="flex flex-wrap gap-2">
-                        <Button onClick={() => setDialog('receive')}>
-                            <ArrowDownLeft className="size-4" />
-                            Receive
-                        </Button>
-                        <Button onClick={() => setDialog('pay')}>
-                            <ArrowUpRight className="size-4" />
-                            Pay
-                        </Button>
-                        <Button variant="outline" onClick={() => setDialog('transfer')}>
-                            <ArrowLeftRight className="size-4" />
-                            Move money
-                        </Button>
-                        <Button variant="outline" onClick={() => setDialog('payout')}>
-                            Provider payout
-                        </Button>
-                        <Button variant="outline" onClick={() => setDialog('fund-transfer')}>
-                            Move between funds
-                        </Button>
-                        <Button variant="ghost" onClick={() => setDialog('adjust')}>
-                            Adjustment
-                        </Button>
-                    </div>
-                )}
-
-                <nav aria-label="Checks" className="flex flex-wrap gap-2 text-sm">
-                    {money
-                        .filter((a) => a.kind === 'bank')
-                        .map((a) => (
-                            <Button key={a.id} size="sm" variant="outline" asChild>
-                                <Link href={route('admin.accounts.bank.show', a.id)}>
-                                    Statement: {a.name}
-                                    {controls.statement_lines_unmatched > 0 && (
-                                        <span className="rounded-full bg-amber-100 px-1.5 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                                            {controls.statement_lines_unmatched} to match
-                                        </span>
-                                    )}
-                                </Link>
-                            </Button>
-                        ))}
-                    <Button size="sm" variant="outline" asChild>
-                        <Link href={route('admin.accounts.cash-counts.index')}>Cash counts</Link>
-                    </Button>
-                    <Button size="sm" variant="outline" asChild>
-                        <Link href={route('admin.accounts.months.index')}>
-                            Months
-                            {controls.next_month_to_close && (
-                                <span className="text-muted-foreground text-xs">{controls.next_month_to_close.label} to close</span>
-                            )}
-                        </Link>
-                    </Button>
-                    <Button size="sm" variant="outline" asChild>
-                        <Link href={route('admin.accounts.approvals.index')}>
-                            Payments to approve
-                            {controls.awaiting_approval > 0 && (
-                                <span className="rounded-full bg-amber-100 px-1.5 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                                    {controls.awaiting_approval}
-                                </span>
-                            )}
-                        </Link>
-                    </Button>
-                    {can.sign_off && controls.to_sign_off > 0 && (
-                        <span className="text-muted-foreground self-center text-xs">{controls.to_sign_off} waiting for your sign-off</span>
-                    )}
-                </nav>
-
-                <nav aria-label="Registers" className="flex flex-wrap gap-2 text-sm">
-                    {[
-                        ['admin.accounts.loans.index', 'Loans'],
-                        ['admin.accounts.advances.index', 'Advances and agreed fees'],
-                        ['admin.accounts.gifts-in-kind.index', 'Gifts in kind'],
-                        ['admin.accounts.equipment.index', 'Equipment'],
-                        ['admin.accounts.reports.index', 'Reports'],
-                        ['admin.accounts.year-end.index', 'Year end'],
-                        ['admin.accounts.imports.index', 'Bring in the spreadsheet'],
-                    ].map(([name, label]) => (
-                        <Button key={name} size="sm" variant="outline" asChild>
-                            <Link href={route(name)}>{label}</Link>
-                        </Button>
-                    ))}
-                </nav>
-
-                {not_yet_in_books > 0 && (
-                    <div className="admin-panel flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 p-4 text-sm">
-                        <p>
-                            {not_yet_in_books} {not_yet_in_books === 1 ? 'record' : 'records'} from the rest of the platform (fees, contributions,
-                            ticket sales, expenses) since the books opened {not_yet_in_books === 1 ? 'is' : 'are'} not in the books yet.
-                        </p>
-                        <Button size="sm" variant="outline" asChild>
-                            <Link href={route('admin.accounts.setup')}>Bring them in</Link>
-                        </Button>
-                    </div>
-                )}
-
-                {handovers_waiting.length > 0 && (
-                    <section className="space-y-3">
-                        <h2 className="text-sm font-semibold">Handovers waiting for you to confirm</h2>
-                        <div className="admin-panel overflow-x-auto rounded-lg border">
-                            <table className="w-full text-sm">
-                                <tbody>
-                                    {handovers_waiting.map((h) => (
-                                        <tr key={h.id} className="border-t first:border-t-0">
-                                            <td className="px-4 py-2">
-                                                {h.from} → {h.to}
-                                                <span className="text-muted-foreground block text-xs">
-                                                    {formatDate(h.handed_on)}
-                                                    {h.started_by && ` · noted by ${h.started_by}`}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-2 text-right tabular-nums">{lkr(h.amount_cents, true)}</td>
-                                            <td className="px-4 py-2 text-right whitespace-nowrap">
-                                                <Button
-                                                    size="sm"
-                                                    disabled={busy === h.id}
-                                                    onClick={() => act(route('admin.my-cash.handovers.confirm', h.id), h.id)}
-                                                >
-                                                    Received
-                                                </Button>{' '}
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    disabled={busy === h.id}
-                                                    onClick={() => act(route('admin.my-cash.handovers.cancel', h.id), h.id)}
-                                                >
-                                                    Not received
-                                                </Button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-                )}
-
-                {held_too_long.length > 0 && (
-                    <section className="space-y-3">
-                        <h2 className="text-sm font-semibold">Cash held for more than 14 days</h2>
-                        <div className="admin-panel overflow-x-auto rounded-lg border">
-                            <table className="w-full text-sm">
-                                <tbody>
-                                    {held_too_long.map((a) => (
-                                        <tr key={a.id} className="border-t first:border-t-0">
-                                            <td className="px-4 py-2">
-                                                {a.name}
-                                                <span className="text-muted-foreground block text-xs">Holds {lkr(a.balance_cents, true)} in all</span>
-                                            </td>
-                                            <td className="px-4 py-2 text-right font-medium text-amber-700 tabular-nums dark:text-amber-400">
-                                                {lkr(a.held_too_long_cents, true)}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                        <p className="text-muted-foreground text-xs">Money collected more than 14 days ago and not yet handed over or banked.</p>
+                        ) : (
+                            <ul className="admin-panel divide-y rounded-xl border border-amber-300/70 dark:border-amber-500/40">{attention}</ul>
+                        )}
                     </section>
                 )}
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <section className="space-y-3">
-                        <h2 className="text-sm font-semibold">Where the money is</h2>
-                        <div className="admin-panel overflow-x-auto rounded-lg border">
-                            <table className="w-full text-sm">
-                                <tbody>
-                                    {money.map((a) => (
-                                        <tr key={a.id} className="border-t first:border-t-0">
-                                            <td className="px-4 py-2">
-                                                <Link
-                                                    href={route('admin.accounts.books.show', { account: a.id, month })}
-                                                    className="font-medium hover:underline"
-                                                >
-                                                    {a.name}
-                                                </Link>
-                                                <span className="text-muted-foreground block text-xs">
-                                                    {a.kind_label}
-                                                    {a.holder && ` · held by ${a.holder}`}
-                                                    {!a.active && ' · no longer used'}
-                                                </span>
-                                            </td>
-                                            <td className={`px-4 py-2 text-right tabular-nums ${a.balance_cents < 0 ? 'text-destructive' : ''}`}>
-                                                {lkr(a.balance_cents, true)}
-                                            </td>
-                                            <td className="w-8 px-2">
-                                                <Link
-                                                    href={route('admin.accounts.books.show', { account: a.id, month })}
-                                                    aria-label={`${a.name} book`}
-                                                >
-                                                    <BookOpen className="text-muted-foreground size-4" />
-                                                </Link>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    <tr className="bg-muted/50 border-t font-semibold">
-                                        <td className="px-4 py-2">Total</td>
-                                        <td className="px-4 py-2 text-right tabular-nums">{lkr(money_total_cents, true)}</td>
-                                        <td />
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                        <SectionLabel>Where the money is</SectionLabel>
+                        <BalanceTable
+                            rows={money.map((a) => ({
+                                id: a.id,
+                                name: a.name,
+                                href: route('admin.accounts.books.show', { account: a.id, month }),
+                                detail: [a.kind_label, a.holder && `held by ${a.holder}`, !a.active && 'no longer used'].filter(Boolean).join(' · '),
+                                balance_cents: a.balance_cents,
+                                muted: !a.active,
+                            }))}
+                            total={{ label: 'Total', cents: money_total_cents }}
+                        />
                         {debts.length > 0 && (
                             <>
-                                <h2 className="pt-2 text-sm font-semibold">Owed</h2>
-                                <div className="admin-panel overflow-x-auto rounded-lg border">
-                                    <table className="w-full text-sm">
-                                        <tbody>
-                                            {debts.map((d) => (
-                                                <tr key={d.id} className="border-t first:border-t-0">
-                                                    <td className="px-4 py-2">
-                                                        <Link
-                                                            href={route('admin.accounts.books.show', { account: d.id, month })}
-                                                            className="hover:underline"
-                                                        >
-                                                            {d.name}
-                                                        </Link>
-                                                        <span className="text-muted-foreground block text-xs">
-                                                            {d.group === 'we_owe' ? 'We owe' : 'Owed to us'}
-                                                        </span>
-                                                    </td>
-                                                    <td className="px-4 py-2 text-right tabular-nums">{lkr(d.balance_cents, true)}</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <h3 className="text-muted-foreground pt-2 text-xs font-semibold tracking-wide uppercase">Owed</h3>
+                                <BalanceTable
+                                    rows={debts.map((d) => ({
+                                        id: d.id,
+                                        name: d.name,
+                                        href: route('admin.accounts.books.show', { account: d.id, month }),
+                                        detail: d.group === 'we_owe' ? 'We owe' : 'Owed to us',
+                                        balance_cents: d.balance_cents,
+                                    }))}
+                                />
                             </>
                         )}
                     </section>
 
                     <section className="space-y-3">
-                        <h2 className="text-sm font-semibold">Whose money it is</h2>
-                        <div className="admin-panel overflow-x-auto rounded-lg border">
-                            <table className="w-full text-sm">
-                                <tbody>
-                                    {funds.map((f) => (
-                                        <tr key={f.id} className={`border-t first:border-t-0 ${f.closed ? 'text-muted-foreground' : ''}`}>
-                                            <td className="px-4 py-2">
-                                                {f.event_id ? (
-                                                    <Link href={route('admin.accounts.events.show', f.event_id)} className="hover:underline">
-                                                        {f.name}
-                                                    </Link>
-                                                ) : (
-                                                    f.name
-                                                )}
-                                                <span className="text-muted-foreground block text-xs">
-                                                    {f.kind_label}
-                                                    {f.closed && ' · closed'}
-                                                </span>
-                                            </td>
-                                            <td className={`px-4 py-2 text-right tabular-nums ${f.balance_cents < 0 ? 'text-destructive' : ''}`}>
-                                                {lkr(f.balance_cents, true)}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                        <SectionLabel>Whose money it is</SectionLabel>
+                        <BalanceTable
+                            rows={funds.map((f) => ({
+                                id: f.id,
+                                name: f.name,
+                                href: f.event_id ? route('admin.accounts.events.show', f.event_id) : null,
+                                detail: [f.kind_label, f.closed && 'closed'].filter(Boolean).join(' · '),
+                                balance_cents: f.balance_cents,
+                                muted: f.closed,
+                            }))}
+                            total={{ label: 'Total', cents: sum(funds) }}
+                        />
                         <p className="text-muted-foreground text-xs">
                             The funds add up to what we have less what we owe. An event fund below zero is a deficit the general fund will cover.
                         </p>
@@ -1081,7 +1161,58 @@ export default function AccountsIndex({
                 </div>
 
                 <section className="space-y-3">
-                    <h2 className="text-sm font-semibold">Latest entries</h2>
+                    <SectionLabel>Books and registers</SectionLabel>
+                    <div className="grid gap-4 md:grid-cols-3">
+                        <LinkGroup
+                            title="Checks"
+                            links={[
+                                ...banks.map((a) => ({
+                                    href: route('admin.accounts.bank.show', a.id),
+                                    label: `Statement: ${a.name}`,
+                                    icon: Landmark,
+                                    note: amountBadge(controls.statement_lines_unmatched, 'to match'),
+                                })),
+                                { href: route('admin.accounts.cash-counts.index'), label: 'Cash counts', icon: Coins },
+                                {
+                                    href: route('admin.accounts.months.index'),
+                                    label: 'Months',
+                                    icon: CalendarCheck,
+                                    note: controls.next_month_to_close && (
+                                        <span className="text-muted-foreground text-xs">{controls.next_month_to_close.label} to close</span>
+                                    ),
+                                },
+                                {
+                                    href: route('admin.accounts.approvals.index'),
+                                    label: 'Payments to approve',
+                                    icon: ClipboardCheck,
+                                    note: amountBadge(controls.awaiting_approval, 'waiting'),
+                                },
+                                { href: route('admin.accounts.trial-balance', { month }), label: 'Trial balance', icon: Scale },
+                            ]}
+                        />
+                        <LinkGroup
+                            title="Registers"
+                            links={[
+                                { href: route('admin.accounts.loans.index'), label: 'Loans', icon: HandCoins },
+                                { href: route('admin.accounts.advances.index'), label: 'Advances and agreed fees', icon: FileSignature },
+                                { href: route('admin.accounts.gifts-in-kind.index'), label: 'Gifts in kind', icon: Gift },
+                                { href: route('admin.accounts.equipment.index'), label: 'Equipment', icon: Package },
+                            ]}
+                        />
+                        <LinkGroup
+                            title="Year and setup"
+                            links={[
+                                { href: route('admin.accounts.reports.index'), label: 'Reports', icon: FileText },
+                                { href: route('admin.accounts.year-end.index'), label: 'Year end', icon: Archive },
+                                { href: route('admin.accounts.imports.index'), label: 'Bring in the spreadsheet', icon: FileSpreadsheet },
+                                { href: route('admin.accounts.setup'), label: 'Setup', icon: Settings },
+                            ]}
+                        />
+                    </div>
+                </section>
+
+                <section className="space-y-3">
+                    <SectionLabel>Latest entries</SectionLabel>
                     {recent.length === 0 ? <p className="text-muted-foreground text-sm">Nothing entered yet.</p> : <EntryTable entries={recent} />}
                 </section>
 
