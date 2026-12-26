@@ -3,6 +3,7 @@ import FormErrorSummary, { focusFirstError } from '@/components/domain/form-erro
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -109,13 +110,7 @@ function HandOver({ accounts, handTo, today }: { accounts: Props['accounts']; ha
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="handed_on">Date</Label>
-                    <Input
-                        id="handed_on"
-                        type="date"
-                        max={today}
-                        value={form.data.handed_on}
-                        onChange={(e) => form.setData('handed_on', e.target.value)}
-                    />
+                    <DatePicker id="handed_on" max={today} value={form.data.handed_on} onChange={(v) => form.setData('handed_on', v)} />
                     <InputError message={form.errors.handed_on} />
                 </div>
                 <div className="grid gap-2">

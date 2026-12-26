@@ -1,4 +1,4 @@
-import { MoneyTile, Notice, PageHeader, panel, Status, Tiles } from '@/components/accounts/page';
+import { MoneyTile, Notice, PageHeader, panel, Status, Tiles } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
 import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';

@@ -1,4 +1,4 @@
-import { Notice, PageHeader, panel, Status } from '@/components/accounts/page';
+import { Notice, PageHeader, panel, Status } from '@/components/admin/page-parts';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessage from '@/components/domain/flash-message';
 import InputError from '@/components/input-error';

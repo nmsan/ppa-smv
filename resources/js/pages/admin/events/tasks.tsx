@@ -1,8 +1,10 @@
 import EventWorkspace from '@/components/admin/events/event-workspace';
+import { Empty } from '@/components/admin/page-parts';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -81,13 +83,7 @@ function QuickAdd({ eventId, people }: { eventId: string; people: Person[] }) {
                 <InputError message={form.errors.assignee_id} />
             </div>
             <div className="grid min-w-36 flex-[1_1_9rem] gap-1">
-                <Input
-                    type="date"
-                    aria-label="Due on"
-                    className="h-11"
-                    value={form.data.due_on}
-                    onChange={(e) => form.setData('due_on', e.target.value)}
-                />
+                <DatePicker aria-label="Due on" className="h-11" value={form.data.due_on} onChange={(v) => form.setData('due_on', v)} />
                 <InputError message={form.errors.due_on} />
             </div>
             <Button type="submit" className="h-11" disabled={form.processing || form.data.title.trim() === ''}>
@@ -160,7 +156,7 @@ function EditTask({ eventId, task, people, onClose }: { eventId: string; task: T
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="task-due">Due on</Label>
-                            <Input id="task-due" type="date" value={form.data.due_on} onChange={(e) => form.setData('due_on', e.target.value)} />
+                            <DatePicker id="task-due" value={form.data.due_on} onChange={(v) => form.setData('due_on', v)} />
                             <InputError message={form.errors.due_on} />
                         </div>
                     </div>
@@ -403,9 +399,9 @@ export default function EventTasks({ event, can, today, progress, tasks, people 
             )}
 
             {tasks.length === 0 ? (
-                <p className="text-muted-foreground text-sm">No tasks yet.</p>
+                <Empty>{can.organise ? 'No tasks yet. Add the first one above and choose who does it.' : 'No tasks yet.'}</Empty>
             ) : shown.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Nothing here.</p>
+                <Empty>No tasks match this filter.</Empty>
             ) : (
                 groups.map((g) => {
                     const rows = shown.filter((t) => t.group === g);

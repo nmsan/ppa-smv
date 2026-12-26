@@ -1,9 +1,10 @@
-import { Empty, MoneyTile, PageHeader, panel, Status } from '@/components/accounts/page';
+import { Empty, MoneyTile, PageHeader, panel, Status } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
 import FlashMessage from '@/components/domain/flash-message';
 import FormErrorSummary, { focusFirstError } from '@/components/domain/form-error-summary';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -77,13 +78,7 @@ function CountForm({ accounts, today }: { accounts: Props['accounts']; today: st
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="counted_on">Date</Label>
-                    <Input
-                        id="counted_on"
-                        type="date"
-                        max={today}
-                        value={form.data.counted_on}
-                        onChange={(e) => form.setData('counted_on', e.target.value)}
-                    />
+                    <DatePicker id="counted_on" max={today} value={form.data.counted_on} onChange={(v) => form.setData('counted_on', v)} />
                     <InputError message={form.errors.counted_on} />
                 </div>
                 <div className="grid gap-2">

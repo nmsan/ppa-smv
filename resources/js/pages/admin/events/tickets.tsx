@@ -1,8 +1,8 @@
 import { MoneyAccountPicker } from '@/components/accounts/books-pickers';
 import EventWorkspace from '@/components/admin/events/event-workspace';
+import { MoneyTile, Tile, Tiles } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
 import ConfirmDialog from '@/components/confirm-dialog';
-import StatTile from '@/components/dashboard/stat-tile';
 import FormErrorSummary from '@/components/domain/form-error-summary';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -362,7 +362,8 @@ function SellDialog({
 
                     <DialogFooter className="items-center gap-2 sm:justify-between sm:gap-0">
                         <p className="text-sm">
-                            {people} {people === 1 ? 'person' : 'people'} · <span className="font-semibold tabular-nums">{lkr(total)}</span>
+                            {people} {people === 1 ? 'person' : 'people'} ·{' '}
+                            <span className="font-semibold whitespace-nowrap tabular-nums">{lkr(total)}</span>
                         </p>
                         <div className="flex gap-2">
                             <Button type="button" variant="outline" onClick={onClose}>
@@ -529,15 +530,21 @@ export default function EventTickets({ event, can, ticket_types, summary, sales,
                 )
             }
         >
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4">
-                <StatTile
+            <Tiles count={3}>
+                <Tile
                     label="People with tickets"
                     value={summary.people_sold}
                     detail={summary.places_left === null ? 'No capacity set' : `${summary.places_left} places left of ${event.capacity}`}
+                    fill={event.capacity ? summary.people_sold / event.capacity : undefined}
                 />
-                <StatTile label="Income" value={lkr(summary.income_cents)} detail={`${summary.sales} ${summary.sales === 1 ? 'sale' : 'sales'}`} />
-                <StatTile label="Admitted" value={summary.admitted} detail="Scanned at the gate" />
-            </div>
+                <MoneyTile label="Income" cents={summary.income_cents} detail={`${summary.sales} ${summary.sales === 1 ? 'sale' : 'sales'}`} />
+                <Tile
+                    label="Admitted"
+                    value={summary.admitted}
+                    detail="Scanned at the gate"
+                    fill={summary.people_sold > 0 ? summary.admitted / summary.people_sold : undefined}
+                />
+            </Tiles>
 
             {can.edit && (
                 <section className="space-y-3">
@@ -558,7 +565,7 @@ export default function EventTickets({ event, can, ticket_types, summary, sales,
                         </Button>
                     )}
                 </div>
-                <div className="admin-panel overflow-x-auto rounded-lg border">
+                <div className="admin-panel overflow-x-auto rounded-xl border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
@@ -616,7 +623,7 @@ export default function EventTickets({ event, can, ticket_types, summary, sales,
 
             <section className="space-y-3">
                 <SectionLabel>Sales, newest first</SectionLabel>
-                <div className="admin-panel overflow-x-auto rounded-lg border">
+                <div className="admin-panel overflow-x-auto rounded-xl border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>

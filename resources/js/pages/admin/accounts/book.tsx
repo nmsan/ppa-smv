@@ -1,6 +1,7 @@
-import { MoneyTile, PageHeader, panel, Tiles } from '@/components/accounts/page';
+import { MoneyTile, PageHeader, panel, Tiles } from '@/components/admin/page-parts';
 import FlashMessage from '@/components/domain/flash-message';
 import { Button } from '@/components/ui/button';
+import { MonthPicker } from '@/components/ui/date-picker';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
 import { type BreadcrumbItem } from '@/types';
@@ -57,12 +58,12 @@ export default function AccountBook({ account, month, book, money_accounts }: Pr
                         >
                             <ChevronLeft className="size-4" />
                         </Button>
-                        <input
-                            type="month"
+                        <MonthPicker
                             aria-label="Month"
-                            className="border-input h-9 border-y bg-transparent px-3 text-sm"
+                            className="h-9 rounded-none border-x-0"
                             value={month.value}
-                            onChange={(e) => e.target.value && go(e.target.value)}
+                            max={month.next ? undefined : month.value}
+                            onChange={go}
                         />
                         <Button
                             variant="outline"

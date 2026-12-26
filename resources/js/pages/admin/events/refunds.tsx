@@ -1,8 +1,8 @@
 import { MoneyAccountPicker } from '@/components/accounts/books-pickers';
+import { Empty, PageHeader } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessage from '@/components/domain/flash-message';
-import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -98,7 +98,7 @@ export default function Refunds({ due, refunded, books }: { due: RefundRow[]; re
         >
             <Head title="Refunds" />
             <div className="space-y-8 p-4">
-                <HeadingSmall
+                <PageHeader
                     title="Refunds"
                     description="Online payments that arrived after the buyer's places had sold out. No tickets were issued, so each one is refunded in full."
                 />
@@ -107,9 +107,9 @@ export default function Refunds({ due, refunded, books }: { due: RefundRow[]; re
                 <section className="space-y-3">
                     <SectionLabel>To refund</SectionLabel>
                     {due.length === 0 ? (
-                        <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-sm">Nothing to refund.</p>
+                        <Empty>Nothing to refund.</Empty>
                     ) : (
-                        <div className="admin-panel overflow-x-auto rounded-lg border">
+                        <div className="admin-panel overflow-x-auto rounded-xl border">
                             <table className="w-full text-sm">
                                 <thead className="bg-muted/50 text-left">
                                     <tr>
@@ -157,7 +157,7 @@ export default function Refunds({ due, refunded, books }: { due: RefundRow[]; re
                 {refunded.length > 0 && (
                     <section className="space-y-3">
                         <SectionLabel>Refunded</SectionLabel>
-                        <div className="admin-panel overflow-x-auto rounded-lg border">
+                        <div className="admin-panel overflow-x-auto rounded-xl border">
                             <table className="w-full text-sm">
                                 <thead className="bg-muted/50 text-left">
                                     <tr>

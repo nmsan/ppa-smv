@@ -2,6 +2,7 @@ import { selectClass } from '@/components/accounts/line-editor';
 import FormErrorSummary, { focusFirstError } from '@/components/domain/form-error-summary';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -222,13 +223,7 @@ export function MovementDialog({
         >
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="entered_on" label="Date" error={form.errors.entered_on}>
-                    <Input
-                        id="entered_on"
-                        type="date"
-                        max={today}
-                        value={form.data.entered_on}
-                        onChange={(e) => form.setData('entered_on', e.target.value)}
-                    />
+                    <DatePicker id="entered_on" max={today} value={form.data.entered_on} onChange={(v) => form.setData('entered_on', v)} />
                 </Field>
                 <Field id="amount" label="Amount (LKR)" error={form.errors.amount}>
                     <Input id="amount" inputMode="decimal" value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} />

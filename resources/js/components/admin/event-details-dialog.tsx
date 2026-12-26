@@ -1,6 +1,7 @@
 import FormErrorSummary from '@/components/domain/form-error-summary';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DateTimePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -68,12 +69,7 @@ export default function EventDetailsDialog({
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="starts_at">Starts</Label>
-                            <Input
-                                id="starts_at"
-                                type="datetime-local"
-                                value={form.data.starts_at}
-                                onChange={(e) => form.setData('starts_at', e.target.value)}
-                            />
+                            <DateTimePicker id="starts_at" value={form.data.starts_at} onChange={(v) => form.setData('starts_at', v)} />
                             <InputError message={form.errors.starts_at} />
                         </div>
                         <div className="grid gap-2">
@@ -99,11 +95,10 @@ export default function EventDetailsDialog({
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="sales_close_at">Sales close</Label>
-                            <Input
+                            <DateTimePicker
                                 id="sales_close_at"
-                                type="datetime-local"
                                 value={form.data.sales_close_at}
-                                onChange={(e) => form.setData('sales_close_at', e.target.value)}
+                                onChange={(v) => form.setData('sales_close_at', v)}
                             />
                             <InputError message={form.errors.sales_close_at} />
                         </div>

@@ -1,8 +1,10 @@
 import { MoneyAccountPicker } from '@/components/accounts/books-pickers';
 import EventWorkspace from '@/components/admin/events/event-workspace';
+import { Tile } from '@/components/admin/page-parts';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -101,38 +103,36 @@ function Figure({ label, budget, actual, kind }: { label: string; budget: number
                 : `${lkr(Math.abs(diff))} ${diff > 0 ? 'above' : 'short of'} budget`;
 
     return (
-        <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1 p-5">
-            <span className="text-muted-foreground text-sm font-semibold">{label}</span>
-            <span
-                className={cn(
-                    'text-3xl font-extrabold tracking-tight tabular-nums',
-                    kind === 'result' && (actual >= 0 ? 'text-green-800 dark:text-green-400' : 'text-red-700 dark:text-red-400'),
-                )}
-            >
-                {kind === 'result' ? signed(actual) : lkr(actual)}
-            </span>
-            <span className="text-muted-foreground text-sm tabular-nums">Budget {kind === 'result' ? signed(budget) : lkr(budget)}</span>
-            <span
-                className={cn(
-                    'text-sm font-semibold',
-                    budget === 0 ? 'text-muted-foreground' : good ? 'text-green-800 dark:text-green-400' : 'text-red-700 dark:text-red-400',
-                )}
-            >
-                {kind === 'result' && budget === 0 ? (actual >= 0 ? 'Surplus so far' : 'Deficit so far') : words}
-            </span>
-        </div>
+        <Tile
+            label={label}
+            value={kind === 'result' ? signed(actual) : lkr(actual)}
+            valueTone={kind === 'result' ? (actual >= 0 ? 'good' : 'bad') : 'default'}
+            detail={
+                <>
+                    <span className="block whitespace-nowrap tabular-nums">Budget {kind === 'result' ? signed(budget) : lkr(budget)}</span>
+                    <span
+                        className={cn(
+                            'block font-semibold',
+                            budget === 0 ? 'text-muted-foreground' : good ? 'text-green-800 dark:text-green-400' : 'text-red-700 dark:text-red-400',
+                        )}
+                    >
+                        {kind === 'result' && budget === 0 ? (actual >= 0 ? 'Surplus so far' : 'Deficit so far') : words}
+                    </span>
+                </>
+            }
+        />
     );
 }
 
 function SideTable({ title, side, kind, note }: { title: string; side: StatementSide; kind: Kind; note?: string }) {
     return (
-        <section className="admin-panel min-w-0 flex-1 basis-80 rounded-xl border">
+        <section className="admin-panel min-w-0 flex-1 basis-[30rem] rounded-xl border">
             <h2 className="px-5 pt-5 pb-3 font-bold">{title}</h2>
             {side.rows.length === 0 ? (
                 <p className="text-muted-foreground border-t px-5 py-4 text-sm">Nothing yet.</p>
             ) : (
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm tabular-nums">
+                    <table className="w-full text-sm tabular-nums [&_td+td]:whitespace-nowrap [&_th]:whitespace-nowrap">
                         <thead>
                             <tr className="text-muted-foreground border-t text-xs tracking-wide uppercase">
                                 <th className="px-5 py-2 text-left font-semibold">Category</th>
@@ -276,13 +276,12 @@ function AddExpense({
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="expense-date">Date paid</Label>
-                        <Input
+                        <DatePicker
                             id="expense-date"
-                            type="date"
                             className="h-11"
                             max={today}
                             value={form.data.spent_on}
-                            onChange={(e) => form.setData('spent_on', e.target.value)}
+                            onChange={(v) => form.setData('spent_on', v)}
                         />
                         <InputError message={form.errors.spent_on} />
                     </div>
@@ -408,7 +407,7 @@ function BudgetEditor({
                                 <span className="font-medium">{l.category_label}</span>
                                 {l.description && <span className="text-muted-foreground"> · {l.description}</span>}
                             </span>
-                            <span className="font-semibold tabular-nums">{lkr(l.estimated_cents)}</span>
+                            <span className="font-semibold whitespace-nowrap tabular-nums">{lkr(l.estimated_cents)}</span>
                             {canPlan && (
                                 <span className="flex shrink-0">
                                     <Button
@@ -587,13 +586,13 @@ export default function EventMoney({ event, can, statement, budget, expenses, ca
                 </div>
             }
         >
-            <section aria-label="Statement" className="admin-panel flex flex-wrap divide-x-0 rounded-xl border sm:divide-x">
+            <section aria-label="Statement" className="grid gap-4 sm:grid-cols-3">
                 <Figure label="Income" budget={statement.income.budget_cents} actual={statement.income.actual_cents} kind="income" />
                 <Figure label="Expenses" budget={statement.expenses.budget_cents} actual={statement.expenses.actual_cents} kind="expense" />
                 <Figure label="Result" budget={statement.result.budget_cents} actual={statement.result.actual_cents} kind="result" />
             </section>
             {(statement.outstanding_cents > 0 || statement.expenses.unverified_cents > 0) && (
-                <p className="text-muted-foreground -mt-3 text-sm">
+                <p className="text-muted-foreground -mt-2 text-sm">
                     {[
                         statement.outstanding_cents > 0 && `${lkr(statement.outstanding_cents)} still being paid online`,
                         statement.expenses.unverified_cents > 0 && `${lkr(statement.expenses.unverified_cents)} of expenses not verified yet`,
@@ -637,7 +636,9 @@ export default function EventMoney({ event, can, statement, budget, expenses, ca
                                     </p>
                                     {x.voided && <p className="text-sm text-red-700 dark:text-red-400">Voided: {x.void_reason}</p>}
                                 </div>
-                                <span className={cn('font-bold tabular-nums', x.voided && 'line-through')}>{lkr(x.amount_cents)}</span>
+                                <span className={cn('font-bold whitespace-nowrap tabular-nums', x.voided && 'line-through')}>
+                                    {lkr(x.amount_cents)}
+                                </span>
                                 <span className="flex shrink-0 items-center gap-2">
                                     {!x.voided &&
                                         (x.verified ? (

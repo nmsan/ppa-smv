@@ -1,11 +1,11 @@
-import StatTile from '@/components/dashboard/stat-tile';
 import HeadingSmall from '@/components/heading-small';
 import { lkr } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { Link } from '@inertiajs/react';
 import { CheckCircle2, Circle, CircleAlert, Info, type LucideIcon } from 'lucide-react';
 import { type ReactNode } from 'react';
 
-/** The card every accounts table and form sits in. */
+/** The card every admin table and form sits in. */
 export const panel = 'admin-panel rounded-xl border';
 
 /** Title and description on the left, the page's own actions on the right (below it on a phone). */
@@ -18,9 +18,59 @@ export function PageHeader({ title, description, children }: { title: string; de
     );
 }
 
+const valueTones = {
+    default: '',
+    good: 'text-emerald-700 dark:text-emerald-400',
+    bad: 'text-red-700 dark:text-red-400',
+};
+
+/**
+ * A headline figure. Sized so seven-figure rupee amounts still fit two across on a phone.
+ * `fill` (0 to 1) draws a progress bar under the figure; `href` makes the whole tile a link.
+ */
+export function Tile({
+    label,
+    value,
+    detail,
+    fill,
+    href,
+    tone = 'default',
+    valueTone = 'default',
+}: {
+    label: string;
+    value: ReactNode;
+    detail?: ReactNode;
+    fill?: number;
+    href?: string;
+    tone?: 'default' | 'attention';
+    valueTone?: keyof typeof valueTones;
+}) {
+    const body = (
+        <>
+            <p className="text-muted-foreground text-sm">{label}</p>
+            <p className={cn('mt-1 text-lg font-semibold whitespace-nowrap tabular-nums sm:text-2xl', valueTones[valueTone])}>{value}</p>
+            {fill !== undefined && (
+                <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full" aria-hidden>
+                    <div className="bg-primary h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, Math.round(fill * 100)))}%` }} />
+                </div>
+            )}
+            {detail && <div className="text-muted-foreground mt-1 text-xs">{detail}</div>}
+        </>
+    );
+    const className = cn(panel, 'block min-w-0 p-5', tone === 'attention' && 'border-amber-500/50 bg-amber-50 dark:bg-amber-950/30');
+
+    return href ? (
+        <Link href={href} className={cn(className, 'hover:border-primary/40 transition-colors')}>
+            {body}
+        </Link>
+    ) : (
+        <div className={className}>{body}</div>
+    );
+}
+
 /** A headline amount. Whole rupees; the exact figure is in the table below it. */
 export function MoneyTile({ label, cents, detail, tone }: { label: string; cents: number; detail?: ReactNode; tone?: 'default' | 'attention' }) {
-    return <StatTile label={label} value={<span className="text-lg sm:text-2xl">{lkr(cents)}</span>} detail={detail} tone={tone} />;
+    return <Tile label={label} value={lkr(cents)} detail={detail} tone={tone} />;
 }
 
 /** Two to four headline tiles: two across on a phone, all in one row on a wide screen. */
@@ -35,6 +85,11 @@ const noticeTones = {
         Icon: CircleAlert,
     },
     info: { box: 'bg-muted/40', icon: 'text-muted-foreground', Icon: Info },
+    danger: {
+        box: 'border-red-300/80 bg-red-50 text-red-950 dark:border-red-500/40 dark:bg-red-950/30 dark:text-red-100',
+        icon: 'text-red-600 dark:text-red-400',
+        Icon: CircleAlert,
+    },
     done: {
         box: 'border-emerald-300/80 bg-emerald-50 dark:border-emerald-500/40 dark:bg-emerald-950/30',
         icon: 'text-emerald-600 dark:text-emerald-400',

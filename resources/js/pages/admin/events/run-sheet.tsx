@@ -2,6 +2,7 @@ import EventWorkspace from '@/components/admin/events/event-workspace';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { TimePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { type EventCan, type EventDetails } from '@/types/events';
@@ -62,12 +63,11 @@ function LineForm({ eventId, committee, item, onDone }: { eventId: string; commi
         >
             <div className="grid gap-1">
                 <Label htmlFor={`start-${item?.id ?? 'new'}`}>From</Label>
-                <Input
+                <TimePicker
                     id={`start-${item?.id ?? 'new'}`}
-                    type="time"
                     className="w-32"
                     value={form.data.starts_at}
-                    onChange={(e) => form.setData('starts_at', e.target.value)}
+                    onChange={(v) => form.setData('starts_at', v)}
                 />
                 <InputError message={form.errors.starts_at} />
             </div>
@@ -75,13 +75,7 @@ function LineForm({ eventId, committee, item, onDone }: { eventId: string; commi
                 <Label htmlFor={`end-${item?.id ?? 'new'}`}>
                     To <span className="text-muted-foreground font-normal">(optional)</span>
                 </Label>
-                <Input
-                    id={`end-${item?.id ?? 'new'}`}
-                    type="time"
-                    className="w-32"
-                    value={form.data.ends_at}
-                    onChange={(e) => form.setData('ends_at', e.target.value)}
-                />
+                <TimePicker id={`end-${item?.id ?? 'new'}`} className="w-32" value={form.data.ends_at} onChange={(v) => form.setData('ends_at', v)} />
                 <InputError message={form.errors.ends_at} />
             </div>
             <div className="grid gap-1">
@@ -183,7 +177,7 @@ export default function RunSheet({ event, can, items, committee }: Props) {
                                 </li>
                             ) : (
                                 <li key={item.id} className="group flex gap-4 px-5 py-3">
-                                    <span className="w-28 shrink-0 font-bold tabular-nums">
+                                    <span className="w-28 shrink-0 font-bold whitespace-nowrap tabular-nums">
                                         {item.starts_at}
                                         {item.ends_at && <span className="text-muted-foreground font-normal">–{item.ends_at}</span>}
                                     </span>

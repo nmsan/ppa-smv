@@ -2,7 +2,7 @@ import FlashMessage from '@/components/domain/flash-message';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
@@ -112,11 +112,11 @@ export default function EventsReport({ from, to, events, totals, upcoming, years
                 <form onSubmit={apply} className="admin-panel flex flex-wrap items-end gap-3 rounded-xl border p-4">
                     <div className="grid gap-1">
                         <Label htmlFor="from">From</Label>
-                        <Input id="from" type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+                        <DatePicker id="from" value={range.from} onChange={(v) => setRange({ ...range, from: v })} />
                     </div>
                     <div className="grid gap-1">
                         <Label htmlFor="to">To</Label>
-                        <Input id="to" type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+                        <DatePicker id="to" value={range.to} onChange={(v) => setRange({ ...range, to: v })} />
                         <InputError message={errors.to} />
                     </div>
                     <Button type="submit">Show</Button>

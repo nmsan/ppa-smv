@@ -1,8 +1,9 @@
 import { Field } from '@/components/accounts/forms';
-import { Empty, Notice, PageHeader, panel, Status } from '@/components/accounts/page';
+import { Empty, Notice, PageHeader, panel, Status } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
 import FlashMessage from '@/components/domain/flash-message';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
@@ -139,7 +140,7 @@ function DraftMapping({ props }: { props: Props }) {
                     <Input id="sheet" type="file" accept=".csv,.xlsx" onChange={(e) => setSheet(e.target.files?.[0] ?? null)} />
                 </Field>
                 <Field id="from" label="From" error={errors.from} hint="Lines before this are left out">
-                    <Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+                    <DatePicker id="from" value={from} onChange={(v) => setFrom(v)} />
                 </Field>
                 <Field id="account" label="Into which account" error={errors.account}>
                     <select

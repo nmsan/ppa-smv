@@ -1,11 +1,12 @@
 import { selectClass } from '@/components/accounts/line-editor';
-import { Empty, Notice, PageHeader, panel, Status } from '@/components/accounts/page';
+import { Empty, Notice, PageHeader, panel, Status } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
 import FlashMessage from '@/components/domain/flash-message';
 import FormErrorSummary, { focusFirstError } from '@/components/domain/form-error-summary';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -218,7 +219,7 @@ function OpeningForm({ accounts, funds, today }: { accounts: Props['opening_acco
             <FormErrorSummary errors={form.errors} action="recorded" />
             <div className="grid max-w-xs gap-2">
                 <Label htmlFor="opens_on">The books start on</Label>
-                <Input id="opens_on" type="date" max={today} value={form.data.opens_on} onChange={(e) => form.setData('opens_on', e.target.value)} />
+                <DatePicker id="opens_on" max={today} value={form.data.opens_on} onChange={(v) => form.setData('opens_on', v)} />
                 <p className="text-muted-foreground text-xs">Usually the first day of the financial year. Nothing can be entered before it.</p>
                 <InputError message={form.errors.opens_on} />
             </div>

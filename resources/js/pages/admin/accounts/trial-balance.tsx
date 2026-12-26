@@ -1,5 +1,6 @@
-import { Notice, PageHeader, panel } from '@/components/accounts/page';
+import { Notice, PageHeader, panel } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
+import { MonthPicker } from '@/components/ui/date-picker';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
 import { type BreadcrumbItem } from '@/types';
@@ -28,12 +29,11 @@ export default function TrialBalance({ as_of, month, rows, total_debit_cents, to
             <Head title="Trial balance" />
             <div className="max-w-4xl space-y-6 p-4">
                 <PageHeader title="Trial balance" description={`Every account's balance at ${formatDate(as_of)}`}>
-                    <input
-                        type="month"
+                    <MonthPicker
                         aria-label="Month"
-                        className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
+                        className="h-9"
                         value={month}
-                        onChange={(e) => e.target.value && router.get(route('admin.accounts.trial-balance', { month: e.target.value }))}
+                        onChange={(ym) => router.get(route('admin.accounts.trial-balance', { month: ym }))}
                     />
                 </PageHeader>
 

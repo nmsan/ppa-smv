@@ -7,6 +7,7 @@ import InputError from '@/components/input-error';
 import PersonAvatar from '@/components/person-avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -137,12 +138,11 @@ function RecordContribution({
                     />
                 </Field>
                 <Field id="received_on" label="Date received" error={form.errors.received_on}>
-                    <Input
+                    <DatePicker
                         id="received_on"
-                        type="date"
                         max={today}
                         value={form.data.received_on}
-                        onChange={(e) => form.setData('received_on', e.target.value)}
+                        onChange={(v) => form.setData('received_on', v)}
                         aria-invalid={invalid('received_on')}
                     />
                 </Field>

@@ -1,6 +1,6 @@
-import { PageHeader, panel } from '@/components/accounts/page';
+import { PageHeader, panel } from '@/components/admin/page-parts';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
@@ -190,11 +190,11 @@ export default function Reports({ report, reports, filters, years, accounts, can
                             <form onSubmit={applyDates} className="flex flex-wrap items-end gap-2">
                                 <div className="grid gap-1">
                                     <Label htmlFor="from">From</Label>
-                                    <Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+                                    <DatePicker id="from" value={from} onChange={(v) => setFrom(v)} />
                                 </div>
                                 <div className="grid gap-1">
                                     <Label htmlFor="to">To</Label>
-                                    <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+                                    <DatePicker id="to" value={to} onChange={(v) => setTo(v)} />
                                 </div>
                                 <Button type="submit" size="sm" variant="outline">
                                     Show

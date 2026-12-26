@@ -6,6 +6,7 @@ import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import PersonAvatar from '@/components/person-avatar';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -174,7 +175,7 @@ function RenameEvent({ event }: { event: EventRow }) {
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="held-on">Date (optional)</Label>
-                            <Input id="held-on" type="date" value={form.data.held_on} onChange={(e) => form.setData('held_on', e.target.value)} />
+                            <DatePicker id="held-on" value={form.data.held_on} onChange={(v) => form.setData('held_on', v)} />
                         </div>
                         <DialogFooter className="gap-2 sm:gap-0">
                             <Button type="button" variant="outline" onClick={() => setOpen(false)}>

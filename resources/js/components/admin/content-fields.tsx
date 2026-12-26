@@ -2,6 +2,7 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -374,6 +375,14 @@ export function Field({ field, path, ctx }: { field: FieldDef; path: Path; ctx: 
                             </option>
                         ))}
                     </select>
+                    <InputError message={ctx.error(path)} />
+                </div>
+            );
+        case 'date':
+            return (
+                <div className="grid gap-2">
+                    <FieldLabel field={field} htmlFor={id} />
+                    <DatePicker id={id} value={(value as string) ?? ''} disabled={ctx.disabled} onChange={(v) => ctx.set(path, v)} />
                     <InputError message={ctx.error(path)} />
                 </div>
             );

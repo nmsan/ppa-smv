@@ -1,10 +1,11 @@
 import { ChoiceSelect, Field, FileInput, FormDialog, type Choice } from '@/components/accounts/forms';
 import { selectClass } from '@/components/accounts/line-editor';
-import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/accounts/page';
+import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/admin/page-parts';
 import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';
 import { focusFirstError } from '@/components/domain/form-error-summary';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
@@ -123,13 +124,7 @@ function AddItem({ props, onClose }: { props: Props; onClose: () => void }) {
                     <Input id="serial_number" value={form.data.serial_number} onChange={(e) => form.setData('serial_number', e.target.value)} />
                 </Field>
                 <Field id="acquired_on" label={bought ? 'Date bought' : 'Date it came (optional)'} error={form.errors.acquired_on}>
-                    <Input
-                        id="acquired_on"
-                        type="date"
-                        max={props.today}
-                        value={form.data.acquired_on}
-                        onChange={(e) => form.setData('acquired_on', e.target.value)}
-                    />
+                    <DatePicker id="acquired_on" max={props.today} value={form.data.acquired_on} onChange={(v) => form.setData('acquired_on', v)} />
                 </Field>
                 <Field
                     id="cost"
@@ -239,13 +234,7 @@ function Dispose({ item, props, onClose }: { item: Item; props: Props; onClose: 
                     </select>
                 </Field>
                 <Field id="disposed_on" label="Date" error={form.errors.disposed_on}>
-                    <Input
-                        id="disposed_on"
-                        type="date"
-                        max={props.today}
-                        value={form.data.disposed_on}
-                        onChange={(e) => form.setData('disposed_on', e.target.value)}
-                    />
+                    <DatePicker id="disposed_on" max={props.today} value={form.data.disposed_on} onChange={(v) => form.setData('disposed_on', v)} />
                 </Field>
                 {form.data.how === 'sold' && (
                     <>

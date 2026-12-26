@@ -4,6 +4,7 @@ import FormErrorSummary, { focusFirstError } from '@/components/domain/form-erro
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -143,12 +144,11 @@ function RecordPayment({
                         />
                         <div className="grid gap-2">
                             <Label htmlFor="received_on">Date received</Label>
-                            <Input
+                            <DatePicker
                                 id="received_on"
-                                type="date"
                                 max={today()}
                                 value={form.data.received_on}
-                                onChange={(e) => form.setData('received_on', e.target.value)}
+                                onChange={(v) => form.setData('received_on', v)}
                             />
                             <InputError message={form.errors.received_on} />
                         </div>

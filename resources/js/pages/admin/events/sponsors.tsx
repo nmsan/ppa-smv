@@ -1,9 +1,11 @@
 import { FundPicker, MoneyAccountPicker } from '@/components/accounts/books-pickers';
 import EventWorkspace from '@/components/admin/events/event-workspace';
+import { MoneyTile, Tile, Tiles } from '@/components/admin/page-parts';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -13,7 +15,7 @@ import { type BooksChoices } from '@/types/accounts';
 import { type EventCan, type EventDetails, shortDate } from '@/types/events';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { HandCoins, Link2, Lock, Package, Plus, Search, X } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface SupporterRef {
     id: string;
@@ -378,13 +380,12 @@ function RecordSupport({ props, open, onOpenChange }: { props: Props; open: bool
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="support-date">Received on</Label>
-                            <Input
+                            <DatePicker
                                 id="support-date"
-                                type="date"
                                 className="h-11"
                                 max={localToday()}
                                 value={form.data.received_on}
-                                onChange={(e) => form.setData('received_on', e.target.value)}
+                                onChange={(v) => form.setData('received_on', v)}
                             />
                             <InputError message={form.errors.received_on} />
                         </div>
@@ -507,12 +508,11 @@ function NewPledge({ props, open, onOpenChange }: { props: Props; open: boolean;
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="pledge-date">Agreed on</Label>
-                            <Input
+                            <DatePicker
                                 id="pledge-date"
-                                type="date"
                                 className="h-11"
                                 value={form.data.agreed_on}
-                                onChange={(e) => form.setData('agreed_on', e.target.value)}
+                                onChange={(v) => form.setData('agreed_on', v)}
                             />
                             <InputError message={form.errors.agreed_on} />
                         </div>
@@ -560,7 +560,7 @@ function ManagePackages({ props, open, onOpenChange }: { props: Props; open: boo
                                 <div className="flex items-center justify-between gap-2">
                                     <span className="flex items-center gap-2">
                                         <PackageChip name={p.name} />
-                                        <span className="font-semibold tabular-nums">{lkr(p.amount_cents)}</span>
+                                        <span className="font-semibold whitespace-nowrap tabular-nums">{lkr(p.amount_cents)}</span>
                                     </span>
                                     {props.can.plan_budget && (
                                         <span className="flex gap-1">
@@ -726,15 +726,15 @@ function SponsorSheet({
                     <dl className="grid grid-cols-3 gap-2 text-sm">
                         <div>
                             <dt className="text-muted-foreground">Pledged</dt>
-                            <dd className="font-bold tabular-nums">{row.pledge_id ? lkr(row.pledged_cents) : '–'}</dd>
+                            <dd className="font-bold whitespace-nowrap tabular-nums">{row.pledge_id ? lkr(row.pledged_cents) : '–'}</dd>
                         </div>
                         <div>
                             <dt className="text-muted-foreground">Received</dt>
-                            <dd className="font-bold tabular-nums">{lkr(row.received_cents)}</dd>
+                            <dd className="font-bold whitespace-nowrap tabular-nums">{lkr(row.received_cents)}</dd>
                         </div>
                         <div>
                             <dt className="text-muted-foreground">Owed</dt>
-                            <dd className={cn('font-bold tabular-nums', row.owed_cents > 0 && 'text-red-700 dark:text-red-400')}>
+                            <dd className={cn('font-bold whitespace-nowrap tabular-nums', row.owed_cents > 0 && 'text-red-700 dark:text-red-400')}>
                                 {lkr(row.owed_cents)}
                             </dd>
                         </div>
@@ -782,7 +782,7 @@ function SponsorSheet({
                                 {row.payments.map((p) => (
                                     <li key={p.id} className={cn('flex items-center gap-3 px-3 py-2', p.voided && 'opacity-60')}>
                                         <span className="min-w-0 flex-1">
-                                            <span className={cn('font-semibold tabular-nums', p.voided && 'line-through')}>
+                                            <span className={cn('font-semibold whitespace-nowrap tabular-nums', p.voided && 'line-through')}>
                                                 {lkr(p.amount_cents)}
                                             </span>
                                             <span className="text-muted-foreground block text-xs">
@@ -833,16 +833,6 @@ function SponsorSheet({
                 </div>
             </SheetContent>
         </Sheet>
-    );
-}
-
-function Tile({ label, value, children }: { label: string; value: string; children?: ReactNode }) {
-    return (
-        <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1 p-5">
-            <span className="text-muted-foreground text-sm font-semibold">{label}</span>
-            <span className="text-2xl font-extrabold tracking-tight tabular-nums">{value}</span>
-            {children}
-        </div>
     );
 }
 
@@ -905,23 +895,27 @@ export default function EventSponsors(props: Props) {
                 </form>
             )}
 
-            <section aria-label="Totals" className="admin-panel flex flex-wrap rounded-xl border sm:divide-x">
-                <Tile label="Pledged" value={lkr(summary.pledged_cents)}>
-                    {summary.pledged_cents > 0 && (
-                        <span className="bg-muted mt-1 h-1.5 overflow-hidden rounded-full" aria-hidden>
-                            <span className="bg-primary block h-1.5" style={{ width: `${Math.round(paidShare * 100)}%` }} />
-                        </span>
-                    )}
-                </Tile>
-                <Tile label="Sponsorship received" value={lkr(summary.sponsorship_cents)} />
-                <Tile label="Owed" value={lkr(summary.owed_cents)}>
-                    {summary.owed_cents > 0 && <span className="text-sm font-semibold text-red-700 dark:text-red-400">Still to come in</span>}
-                </Tile>
-                <Tile label="Donations" value={lkr(summary.donation_cents)}>
-                    <span className="text-muted-foreground text-sm">
-                        {summary.donors} {summary.donors === 1 ? 'donation' : 'donations'}
-                    </span>
-                </Tile>
+            <section aria-label="Totals">
+                <Tiles>
+                    <Tile
+                        label="Pledged"
+                        value={lkr(summary.pledged_cents)}
+                        fill={summary.pledged_cents > 0 ? paidShare : undefined}
+                        detail={summary.pledged_cents > 0 ? `${Math.round(paidShare * 100)}% received` : 'No pledges yet'}
+                    />
+                    <MoneyTile label="Sponsorship received" cents={summary.sponsorship_cents} />
+                    <MoneyTile
+                        label="Owed"
+                        cents={summary.owed_cents}
+                        tone={summary.owed_cents > 0 ? 'attention' : 'default'}
+                        detail={summary.owed_cents > 0 ? 'Still to come in' : 'Nothing owed'}
+                    />
+                    <MoneyTile
+                        label="Donations"
+                        cents={summary.donation_cents}
+                        detail={`${summary.donors} ${summary.donors === 1 ? 'donation' : 'donations'}`}
+                    />
+                </Tiles>
             </section>
 
             <section className="admin-panel rounded-xl border">
@@ -942,7 +936,7 @@ export default function EventSponsors(props: Props) {
                     </p>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-sm tabular-nums">
+                        <table className="w-full text-sm tabular-nums [&_td+td]:whitespace-nowrap [&_th]:whitespace-nowrap">
                             <thead>
                                 <tr className="text-muted-foreground border-t text-xs tracking-wide uppercase">
                                     <th className="px-5 py-2 text-left font-semibold">Sponsor</th>
@@ -1016,7 +1010,9 @@ export default function EventSponsors(props: Props) {
                                             .join(' · ')}
                                     </span>
                                 </span>
-                                <span className={cn('font-semibold tabular-nums', d.voided && 'line-through')}>{lkr(d.amount_cents)}</span>
+                                <span className={cn('font-semibold whitespace-nowrap tabular-nums', d.voided && 'line-through')}>
+                                    {lkr(d.amount_cents)}
+                                </span>
                                 {can_void && !d.voided && (
                                     <Button
                                         variant="ghost"

@@ -1,10 +1,11 @@
 import { ChoiceSelect, Field, FormDialog, MovementDialog, PurposeSelect, type Choice } from '@/components/accounts/forms';
-import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/accounts/page';
+import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/admin/page-parts';
 import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';
 import { focusFirstError } from '@/components/domain/form-error-summary';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -94,13 +95,7 @@ function AddLoan({ props, onClose }: { props: Props; onClose: () => void }) {
                     <Input id="lender" value={form.data.lender} onChange={(e) => form.setData('lender', e.target.value)} />
                 </Field>
                 <Field id="received_on" label="Date lent" error={form.errors.received_on}>
-                    <Input
-                        id="received_on"
-                        type="date"
-                        max={props.today}
-                        value={form.data.received_on}
-                        onChange={(e) => form.setData('received_on', e.target.value)}
-                    />
+                    <DatePicker id="received_on" max={props.today} value={form.data.received_on} onChange={(v) => form.setData('received_on', v)} />
                 </Field>
                 <Field
                     id="amount"
@@ -175,13 +170,7 @@ function Forgive({ loan, today, onClose }: { loan: Loan; today: string; onClose:
         >
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="entered_on" label="Date" error={form.errors.entered_on}>
-                    <Input
-                        id="entered_on"
-                        type="date"
-                        max={today}
-                        value={form.data.entered_on}
-                        onChange={(e) => form.setData('entered_on', e.target.value)}
-                    />
+                    <DatePicker id="entered_on" max={today} value={form.data.entered_on} onChange={(v) => form.setData('entered_on', v)} />
                 </Field>
                 <Field id="amount" label="Amount forgiven (LKR)" error={form.errors.amount}>
                     <Input id="amount" inputMode="decimal" value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} />

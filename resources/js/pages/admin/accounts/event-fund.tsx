@@ -1,4 +1,4 @@
-import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/accounts/page';
+import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';

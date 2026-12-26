@@ -1,6 +1,6 @@
 import EntryTable from '@/components/accounts/entry-table';
 import LineEditor, { AccountSelect, blankLine, FundSelect, type LineInput, selectClass, toServerLine } from '@/components/accounts/line-editor';
-import { Empty } from '@/components/accounts/page';
+import { Empty } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
 import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';
@@ -9,6 +9,7 @@ import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -191,13 +192,7 @@ function ReceiveDialog({ options, onClose }: { options: FormOptions; onClose: ()
         >
             <div className="grid gap-4 sm:grid-cols-3">
                 <Field id="entered_on" label="Date received" error={form.errors.entered_on}>
-                    <Input
-                        id="entered_on"
-                        type="date"
-                        max={options.today}
-                        value={form.data.entered_on}
-                        onChange={(e) => form.setData('entered_on', e.target.value)}
-                    />
+                    <DatePicker id="entered_on" max={options.today} value={form.data.entered_on} onChange={(v) => form.setData('entered_on', v)} />
                 </Field>
                 <Field id="money_account_id" label="Received into" error={form.errors.money_account_id}>
                     <MoneyAccountSelect
@@ -295,13 +290,7 @@ function PayDialog({ options, onClose }: { options: FormOptions; onClose: () => 
         >
             <div className="grid gap-4 sm:grid-cols-3">
                 <Field id="entered_on" label="Date paid" error={form.errors.entered_on}>
-                    <Input
-                        id="entered_on"
-                        type="date"
-                        max={options.today}
-                        value={form.data.entered_on}
-                        onChange={(e) => form.setData('entered_on', e.target.value)}
-                    />
+                    <DatePicker id="entered_on" max={options.today} value={form.data.entered_on} onChange={(v) => form.setData('entered_on', v)} />
                 </Field>
                 <Field id="money_account_id" label="Paid from" error={form.errors.money_account_id}>
                     <MoneyAccountSelect
@@ -422,13 +411,7 @@ function TransferDialog({ options, onClose }: { options: FormOptions; onClose: (
                     />
                 </Field>
                 <Field id="entered_on" label="Date" error={form.errors.entered_on}>
-                    <Input
-                        id="entered_on"
-                        type="date"
-                        max={options.today}
-                        value={form.data.entered_on}
-                        onChange={(e) => form.setData('entered_on', e.target.value)}
-                    />
+                    <DatePicker id="entered_on" max={options.today} value={form.data.entered_on} onChange={(v) => form.setData('entered_on', v)} />
                 </Field>
             </div>
             <Field id="description" label="What it was" error={form.errors.description}>
@@ -505,13 +488,7 @@ function PayoutDialog({ options, onClose }: { options: FormOptions; onClose: () 
                     />
                 </Field>
                 <Field id="entered_on" label="Date it reached the bank" error={form.errors.entered_on}>
-                    <Input
-                        id="entered_on"
-                        type="date"
-                        max={options.today}
-                        value={form.data.entered_on}
-                        onChange={(e) => form.setData('entered_on', e.target.value)}
-                    />
+                    <DatePicker id="entered_on" max={options.today} value={form.data.entered_on} onChange={(v) => form.setData('entered_on', v)} />
                 </Field>
                 <Field id="event_id" label="Fee charged to" error={form.errors.event_id}>
                     <select
@@ -608,13 +585,7 @@ function FundTransferDialog({ options, funds, onClose }: { options: FormOptions;
                     />
                 </Field>
                 <Field id="entered_on" label="Date" error={form.errors.entered_on}>
-                    <Input
-                        id="entered_on"
-                        type="date"
-                        max={options.today}
-                        value={form.data.entered_on}
-                        onChange={(e) => form.setData('entered_on', e.target.value)}
-                    />
+                    <DatePicker id="entered_on" max={options.today} value={form.data.entered_on} onChange={(v) => form.setData('entered_on', v)} />
                 </Field>
             </div>
             <Field id="reason" label="Why" error={form.errors.reason}>
@@ -684,13 +655,7 @@ function AdjustDialog({ options, onClose }: { options: FormOptions; onClose: () 
         >
             <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
                 <Field id="entered_on" label="Date" error={form.errors.entered_on}>
-                    <Input
-                        id="entered_on"
-                        type="date"
-                        max={options.today}
-                        value={form.data.entered_on}
-                        onChange={(e) => form.setData('entered_on', e.target.value)}
-                    />
+                    <DatePicker id="entered_on" max={options.today} value={form.data.entered_on} onChange={(v) => form.setData('entered_on', v)} />
                 </Field>
                 <Field id="description" label="Why" error={form.errors.description}>
                     <Input id="description" value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />

@@ -1,8 +1,9 @@
 import { ChoiceSelect, Field, FileInput, FormDialog, MovementDialog, PurposeSelect, type Choice } from '@/components/accounts/forms';
-import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/accounts/page';
+import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/admin/page-parts';
 import FlashMessage from '@/components/domain/flash-message';
 import { focusFirstError } from '@/components/domain/form-error-summary';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
@@ -99,7 +100,7 @@ function AddSupplier({ props, onClose }: { props: Props; onClose: () => void }) 
                     <Input id="agreed" inputMode="decimal" value={form.data.agreed} onChange={(e) => form.setData('agreed', e.target.value)} />
                 </Field>
                 <Field id="agreed_on" label="Agreed on (optional)" error={form.errors.agreed_on}>
-                    <Input id="agreed_on" type="date" value={form.data.agreed_on} onChange={(e) => form.setData('agreed_on', e.target.value)} />
+                    <DatePicker id="agreed_on" value={form.data.agreed_on} onChange={(v) => form.setData('agreed_on', v)} />
                 </Field>
             </div>
             <PurposeSelect
@@ -170,13 +171,7 @@ function Settle({ advance, props, onClose }: { advance: Advance; props: Props; o
         >
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="entered_on" label="Date of the bill" error={form.errors.entered_on}>
-                    <Input
-                        id="entered_on"
-                        type="date"
-                        max={props.today}
-                        value={form.data.entered_on}
-                        onChange={(e) => form.setData('entered_on', e.target.value)}
-                    />
+                    <DatePicker id="entered_on" max={props.today} value={form.data.entered_on} onChange={(v) => form.setData('entered_on', v)} />
                 </Field>
                 <Field id="amount" label="Amount (LKR)" error={form.errors.amount}>
                     <Input id="amount" inputMode="decimal" value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} />

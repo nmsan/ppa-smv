@@ -1,9 +1,10 @@
 import { ChoiceSelect, Field, FileInput, FormDialog, PurposeSelect, type Choice } from '@/components/accounts/forms';
-import { Empty, MoneyTile, PageHeader, panel, Tiles } from '@/components/accounts/page';
+import { Empty, MoneyTile, PageHeader, panel, Tiles } from '@/components/admin/page-parts';
 import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';
 import { focusFirstError } from '@/components/domain/form-error-summary';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
@@ -111,13 +112,7 @@ function AddGift({ props, onClose }: { props: Props; onClose: () => void }) {
                     />
                 </Field>
                 <Field id="received_on" label="Date" error={form.errors.received_on}>
-                    <Input
-                        id="received_on"
-                        type="date"
-                        max={props.today}
-                        value={form.data.received_on}
-                        onChange={(e) => form.setData('received_on', e.target.value)}
-                    />
+                    <DatePicker id="received_on" max={props.today} value={form.data.received_on} onChange={(v) => form.setData('received_on', v)} />
                 </Field>
                 <Field id="account_id" label="What it replaced" error={form.errors.account_id ?? (form.errors as Record<string, string>).lines}>
                     <ChoiceSelect

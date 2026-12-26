@@ -1,10 +1,10 @@
 import EventWorkspace from '@/components/admin/events/event-workspace';
+import { Tile, Tiles } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { lkr } from '@/lib/money';
-import { cn } from '@/lib/utils';
 import { type EventCan, type EventDetails, formatWhen } from '@/types/events';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, ChevronRight, ExternalLink, Plus, ScanLine, Ticket, X } from 'lucide-react';
@@ -43,30 +43,6 @@ interface Props {
     admins: { id: number; name: string; email: string }[];
     public_url: string;
     gate_url: string;
-}
-
-function Tile({ label, value, detail, fill, href }: { label: string; value: string; detail: string; fill?: number; href?: string }) {
-    const body = (
-        <>
-            <span className="text-muted-foreground text-sm font-semibold">{label}</span>
-            <span className="text-3xl font-extrabold tracking-tight tabular-nums">{value}</span>
-            {fill !== undefined && (
-                <span className="bg-muted h-1.5 overflow-hidden rounded-full" aria-hidden>
-                    <span className="bg-primary block h-1.5" style={{ width: `${Math.min(100, Math.round(fill * 100))}%` }} />
-                </span>
-            )}
-            <span className="text-muted-foreground text-sm">{detail}</span>
-        </>
-    );
-    const className = 'admin-panel flex flex-col gap-2 rounded-xl border p-5';
-
-    return href ? (
-        <Link href={href} className={cn(className, 'hover:border-primary/40 transition-colors')}>
-            {body}
-        </Link>
-    ) : (
-        <div className={className}>{body}</div>
-    );
 }
 
 function Admins({ eventId, admins, canAppoint }: { eventId: string; admins: Props['admins']; canAppoint: boolean }) {
@@ -171,7 +147,7 @@ export default function EventOverview({ event, can, summary, needs, notices, adm
                 )
             }
         >
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-4">
+            <Tiles>
                 <Tile
                     label="People"
                     value={summary.capacity === null ? `${summary.people_sold}` : `${summary.people_sold} / ${summary.capacity}`}
@@ -198,7 +174,7 @@ export default function EventOverview({ event, can, summary, needs, notices, adm
                     fill={summary.tasks_total > 0 ? summary.tasks_done / summary.tasks_total : undefined}
                     href={route('admin.events.tasks', event.id)}
                 />
-            </div>
+            </Tiles>
 
             <div className="flex flex-wrap items-start gap-6">
                 <section className="admin-panel min-w-0 flex-[3_1_26rem] rounded-xl border">

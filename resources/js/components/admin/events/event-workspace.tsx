@@ -1,4 +1,5 @@
 import EventDetailsDialog from '@/components/admin/event-details-dialog';
+import { Notice } from '@/components/admin/page-parts';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessage from '@/components/domain/flash-message';
 import InputError from '@/components/input-error';
@@ -10,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { type EventCan, type EventDetails, formatWhen, statusClass } from '@/types/events';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { MoreHorizontal } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 export type EventTab = 'overview' | 'tickets' | 'committee' | 'tasks' | 'money' | 'sponsors' | 'run-sheet' | 'documents' | 'notices' | 'reports';
 
@@ -85,6 +86,12 @@ export default function EventWorkspace({
     const { errors } = usePage().props as { errors: Record<string, string> };
     const post = (name: string) => router.post(route(name, event.id), {}, { preserveScroll: true });
     const current = tabs.find((t) => t.key === tab);
+    const currentTab = useRef<HTMLAnchorElement>(null);
+
+    // On a narrow screen the later tabs sit off to the right; bring the open one into view.
+    useEffect(() => {
+        currentTab.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }, [tab]);
 
     return (
         <AppLayout
@@ -143,10 +150,14 @@ export default function EventWorkspace({
                         </DropdownMenu>
                     </div>
                 </div>
-                <nav aria-label="Event sections" className="mt-3 -mb-px flex gap-1 overflow-x-auto">
+                <nav
+                    aria-label="Event sections"
+                    className="mt-3 -mb-px flex gap-1 overflow-x-auto pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] [scrollbar-width:none]"
+                >
                     {tabs.map((t) => (
                         <Link
                             key={t.key}
+                            ref={t.key === tab ? currentTab : undefined}
                             href={route(t.route, event.id)}
                             aria-current={t.key === tab ? 'page' : undefined}
                             className={cn(
@@ -164,15 +175,15 @@ export default function EventWorkspace({
             <div className="space-y-6 p-4">
                 <FlashMessage />
                 {errors.form && !hideFormError && !cancelling && (
-                    <p role="alert" className="border-destructive/40 bg-destructive/5 text-destructive rounded-lg border px-4 py-3 text-sm">
-                        {errors.form}
-                    </p>
+                    <div role="alert">
+                        <Notice tone="danger">{errors.form}</Notice>
+                    </div>
                 )}
                 {event.status === 'cancelled' && (
-                    <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-100">
+                    <Notice tone="danger">
                         <p className="font-semibold">Cancelled {event.cancelled_at && formatWhen(event.cancelled_at)}</p>
                         <p>{event.cancel_reason}</p>
-                    </div>
+                    </Notice>
                 )}
                 {children}
             </div>

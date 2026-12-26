@@ -1,4 +1,5 @@
 import EventWorkspace from '@/components/admin/events/event-workspace';
+import { Empty } from '@/components/admin/page-parts';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -135,10 +136,10 @@ export default function EventDocuments({ event, can, documents, kinds }: Props) 
                         </div>
                     )}
                     {shown.length === 0 ? (
-                        <p className="admin-panel text-muted-foreground rounded-xl border px-5 py-6 text-sm">
+                        <Empty>
                             No documents yet. Keep the hotel agreement, quotations, the poster and the minutes here, so the whole committee finds them
                             in one place.
-                        </p>
+                        </Empty>
                     ) : (
                         <ul className="admin-panel divide-y rounded-xl border">
                             {shown.map((d) => (

@@ -87,10 +87,10 @@ function Panel({
 function Figure({ label, value, detail, tone }: { label: string; value: string; detail?: string; tone?: 'good' | 'bad' }) {
     return (
         <div className="min-w-32 flex-1">
-            <p className="text-muted-foreground text-sm font-semibold">{label}</p>
+            <p className="text-muted-foreground text-sm">{label}</p>
             <p
                 className={cn(
-                    'text-2xl font-extrabold tracking-tight tabular-nums',
+                    'mt-1 text-lg font-semibold whitespace-nowrap tabular-nums sm:text-2xl',
                     tone === 'good' && 'text-green-700 dark:text-green-400',
                     tone === 'bad' && 'text-red-700 dark:text-red-400',
                 )}
@@ -108,7 +108,7 @@ function Meter({ value, of, label }: { value: number; of: number; label: string 
         <div className="space-y-1">
             <div className="flex justify-between text-sm">
                 <span>{label}</span>
-                <span className="tabular-nums">
+                <span className="whitespace-nowrap tabular-nums">
                     {value} of {of}
                 </span>
             </div>
@@ -134,7 +134,7 @@ function Bars({ rows, empty }: { rows: { label: string; value: number; text: str
                             style={{ width: `${Math.max(2, Math.round((r.value / max) * 100))}%` }}
                         />
                     </span>
-                    <span className="tabular-nums">{r.text}</span>
+                    <span className="whitespace-nowrap tabular-nums">{r.text}</span>
                 </li>
             ))}
         </ul>
@@ -149,7 +149,7 @@ function Row({ label, count, cents, note }: { label: string; count?: number; cen
                 {count !== undefined && <span className="text-muted-foreground"> · {count}</span>}
                 {note && <span className="text-muted-foreground block text-xs">{note}</span>}
             </span>
-            <span className="font-semibold tabular-nums">{lkr(cents)}</span>
+            <span className="font-semibold whitespace-nowrap tabular-nums">{lkr(cents)}</span>
         </div>
     );
 }
@@ -230,11 +230,13 @@ export default function EventReports({ event, can, tickets, participation, payme
                                     {tickets.types.map((t) => (
                                         <tr key={t.name} className="border-b last:border-0">
                                             <td className="py-2 pr-3 font-medium">{t.name}</td>
-                                            <td className="py-2 pr-3 text-right tabular-nums">{lkr(t.price_cents)}</td>
-                                            <td className="py-2 pr-3 text-right tabular-nums">{t.people}</td>
-                                            <td className="py-2 pr-3 text-right tabular-nums">{lkr(t.revenue_cents)}</td>
-                                            <td className="text-muted-foreground py-2 pr-3 text-right tabular-nums">{t.cancelled || '–'}</td>
-                                            <td className="py-2 text-right tabular-nums">{t.left ?? '–'}</td>
+                                            <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">{lkr(t.price_cents)}</td>
+                                            <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">{t.people}</td>
+                                            <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">{lkr(t.revenue_cents)}</td>
+                                            <td className="text-muted-foreground py-2 pr-3 text-right whitespace-nowrap tabular-nums">
+                                                {t.cancelled || '–'}
+                                            </td>
+                                            <td className="py-2 text-right whitespace-nowrap tabular-nums">{t.left ?? '–'}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -363,7 +365,7 @@ export default function EventReports({ event, can, tickets, participation, payme
                                                 <span className="font-medium">{p.name}</span>
                                                 {p.responsibility && <span className="text-muted-foreground"> · {p.responsibility}</span>}
                                             </span>
-                                            <span className="tabular-nums">
+                                            <span className="whitespace-nowrap tabular-nums">
                                                 {p.done} of {p.total} done
                                                 {p.overdue > 0 && (
                                                     <span className="font-semibold text-red-700 dark:text-red-400"> · {p.overdue} overdue</span>

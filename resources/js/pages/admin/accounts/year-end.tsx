@@ -1,5 +1,5 @@
 import { ChoiceSelect, Field, FormDialog, PurposeSelect, type Choice } from '@/components/accounts/forms';
-import { CheckList, Empty, Notice, PageHeader, panel, Status } from '@/components/accounts/page';
+import { CheckList, Empty, Notice, PageHeader, panel, Status } from '@/components/admin/page-parts';
 import SectionLabel from '@/components/admin/section-label';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessage from '@/components/domain/flash-message';
