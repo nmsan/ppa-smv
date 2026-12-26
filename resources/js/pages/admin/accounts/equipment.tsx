@@ -1,8 +1,9 @@
 import { ChoiceSelect, Field, FileInput, FormDialog, type Choice } from '@/components/accounts/forms';
 import { selectClass } from '@/components/accounts/line-editor';
+import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/accounts/page';
+import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';
 import { focusFirstError } from '@/components/domain/form-error-summary';
-import HeadingSmall from '@/components/heading-small';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -285,30 +286,34 @@ export default function Equipment(props: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Equipment" />
             <div className="space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <HeadingSmall
-                        title="Equipment"
-                        description={`What the association owns and who has it. On the balance sheet at cost: ${lkr(on_books_cents, true)}.`}
-                    />
+                <PageHeader title="Equipment" description="What the association owns and who has it.">
                     {can.keep && (
                         <Button onClick={() => setAdding(true)}>
                             <Plus className="size-4" /> Add to the register
                         </Button>
                     )}
-                </div>
+                </PageHeader>
                 <FlashMessage />
+                <Tiles count={2}>
+                    <MoneyTile label="On the balance sheet" cents={on_books_cents} detail="At cost" />
+                    <StatTile
+                        label="Items owned"
+                        value={<span className="text-lg sm:text-2xl">{items.filter((i) => !i.disposed_on).length}</span>}
+                        detail="Not counting anything gone"
+                    />
+                </Tiles>
                 {opening_unclaimed_cents > 0 && (
-                    <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                        {lkr(opening_unclaimed_cents, true)} of equipment in the opening balance is not yet on the register. Add each thing owned
-                        then.
-                    </p>
+                    <Notice>
+                        <span className="font-medium whitespace-nowrap">{lkr(opening_unclaimed_cents, true)}</span> of equipment in the opening
+                        balance is not yet on the register. Add each thing owned then.
+                    </Notice>
                 )}
                 {items.length === 0 ? (
-                    <p className="text-muted-foreground text-sm">Nothing on the register yet.</p>
+                    <Empty>Nothing on the register yet.</Empty>
                 ) : (
-                    <div className="admin-panel overflow-x-auto rounded-lg border">
+                    <div className={`${panel} overflow-x-auto`}>
                         <table className="w-full text-sm">
-                            <thead className="text-muted-foreground text-left text-xs">
+                            <thead className="bg-muted/50 text-left">
                                 <tr>
                                     <th className="px-3 py-2 font-medium">Item</th>
                                     <th className="px-3 py-2 font-medium">With</th>
@@ -336,7 +341,9 @@ export default function Equipment(props: Props) {
                                             {i.holder ?? '—'}
                                             {i.location && <span className="text-muted-foreground block text-xs">{i.location}</span>}
                                         </td>
-                                        <td className="px-3 py-2 text-right tabular-nums">{i.on_books ? lkr(i.book_cents ?? 0, true) : 'No'}</td>
+                                        <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                                            {i.on_books ? lkr(i.book_cents ?? 0, true) : 'No'}
+                                        </td>
                                         <td className="px-3 py-2 text-right whitespace-nowrap">
                                             {can.keep && !i.disposed_on && (
                                                 <div className="flex justify-end gap-2">

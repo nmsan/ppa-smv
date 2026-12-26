@@ -1,6 +1,7 @@
+import { Notice, PageHeader, panel, Status } from '@/components/accounts/page';
+import SectionLabel from '@/components/admin/section-label';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessage from '@/components/domain/flash-message';
-import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -79,7 +80,7 @@ export default function Approvals({ can, limit_cents, waiting, decided }: Props)
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Payments to approve" />
             <div className="space-y-8 p-4">
-                <HeadingSmall
+                <PageHeader
                     title="Payments to approve"
                     description={
                         limit_cents === null
@@ -88,69 +89,71 @@ export default function Approvals({ can, limit_cents, waiting, decided }: Props)
                     }
                 />
                 <FlashMessage />
-                {errors.form && <p className="text-destructive text-sm">{errors.form}</p>}
+                {errors.form && <Notice>{errors.form}</Notice>}
 
                 <section className="space-y-3">
-                    <h2 className="text-sm font-semibold">Waiting</h2>
+                    <SectionLabel>Waiting{waiting.length > 0 && ` · ${waiting.length}`}</SectionLabel>
                     {waiting.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">Nothing is waiting.</p>
+                        <Notice tone="done">Nothing is waiting.</Notice>
                     ) : (
                         waiting.map((a) => (
-                            <div key={a.id} className="admin-panel space-y-2 rounded-lg border p-4 text-sm">
+                            <div key={a.id} className={`${panel} space-y-3 p-4 text-sm`}>
                                 <div className="flex flex-wrap items-start justify-between gap-3">
-                                    <div>
-                                        <p className="font-semibold">
-                                            {lkr(a.amount_cents, true)} to {a.counterparty}
-                                        </p>
+                                    <div className="min-w-0">
+                                        <p className="font-semibold">{a.counterparty}</p>
                                         <p className="text-muted-foreground">
                                             {formatDate(a.entered_on)} · {a.description}
                                             {a.paid_from && ` · from ${a.paid_from}`}
                                             {a.cheque_number && ` · cheque ${a.cheque_number}`} · entered by {a.requested_by ?? 'someone'}
                                         </p>
                                     </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        {a.has_evidence && (
-                                            <Button size="sm" variant="ghost" asChild>
-                                                <a href={route('admin.accounts.approvals.evidence', a.id)} target="_blank" rel="noreferrer">
-                                                    <FileText className="size-4" /> Bill
-                                                </a>
-                                            </Button>
-                                        )}
-                                        {can.approve && !a.requested_by_me && (
-                                            <>
-                                                <Button
-                                                    size="sm"
-                                                    disabled={busy}
-                                                    onClick={() => act(route('admin.accounts.approvals.approve', a.id))}
-                                                >
-                                                    Approve
-                                                </Button>
-                                                <Button size="sm" variant="outline" disabled={busy} onClick={() => setRejecting(a)}>
-                                                    Do not approve
-                                                </Button>
-                                            </>
-                                        )}
-                                        {(a.requested_by_me || can.keep) && (
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                disabled={busy}
-                                                onClick={() => act(route('admin.accounts.approvals.withdraw', a.id))}
-                                            >
-                                                Withdraw
-                                            </Button>
-                                        )}
-                                    </div>
+                                    <p className="text-lg font-semibold whitespace-nowrap tabular-nums">{lkr(a.amount_cents, true)}</p>
                                 </div>
-                                <ul className="text-muted-foreground text-xs">
+                                <ul className="bg-muted/40 divide-y rounded-lg text-xs">
                                     {a.lines.map((l, i) => (
-                                        <li key={i}>
-                                            {l.account}: Rs. {l.amount}
-                                            {l.memo && ` (${l.memo})`}
+                                        <li key={i} className="flex justify-between gap-4 px-3 py-1.5">
+                                            <span>
+                                                {l.account}
+                                                {l.memo && <span className="text-muted-foreground"> · {l.memo}</span>}
+                                            </span>
+                                            <span className="whitespace-nowrap tabular-nums">Rs. {l.amount}</span>
                                         </li>
                                     ))}
                                 </ul>
-                                {!a.has_evidence && a.no_evidence_reason && <p className="text-xs">No bill: {a.no_evidence_reason}</p>}
+                                {!a.has_evidence && a.no_evidence_reason && (
+                                    <p className="text-xs">
+                                        <span className="text-muted-foreground">No bill:</span> {a.no_evidence_reason}
+                                    </p>
+                                )}
+                                <div className="flex flex-wrap gap-2">
+                                    {a.has_evidence && (
+                                        <Button size="sm" variant="ghost" asChild>
+                                            <a href={route('admin.accounts.approvals.evidence', a.id)} target="_blank" rel="noreferrer">
+                                                <FileText className="size-4" /> Bill
+                                            </a>
+                                        </Button>
+                                    )}
+                                    {can.approve && !a.requested_by_me && (
+                                        <>
+                                            <Button size="sm" disabled={busy} onClick={() => act(route('admin.accounts.approvals.approve', a.id))}>
+                                                Approve
+                                            </Button>
+                                            <Button size="sm" variant="outline" disabled={busy} onClick={() => setRejecting(a)}>
+                                                Do not approve
+                                            </Button>
+                                        </>
+                                    )}
+                                    {(a.requested_by_me || can.keep) && (
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            disabled={busy}
+                                            onClick={() => act(route('admin.accounts.approvals.withdraw', a.id))}
+                                        >
+                                            Withdraw
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         ))
                     )}
@@ -158,8 +161,8 @@ export default function Approvals({ can, limit_cents, waiting, decided }: Props)
 
                 {decided.length > 0 && (
                     <section className="space-y-3">
-                        <h2 className="text-sm font-semibold">Decided lately</h2>
-                        <div className="admin-panel overflow-x-auto rounded-lg border">
+                        <SectionLabel>Decided lately</SectionLabel>
+                        <div className={`${panel} overflow-x-auto`}>
                             <table className="w-full text-sm">
                                 <tbody>
                                     {decided.map((a) => (
@@ -170,11 +173,11 @@ export default function Approvals({ can, limit_cents, waiting, decided }: Props)
                                                     {formatDate(a.entered_on)} · {a.description}
                                                 </span>
                                             </td>
-                                            <td className="px-3 py-2 text-right tabular-nums">{lkr(a.amount_cents, true)}</td>
+                                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{lkr(a.amount_cents, true)}</td>
                                             <td className="px-3 py-2 text-xs">
                                                 {a.decision === 'approved' && (
                                                     <>
-                                                        Approved by {a.decided_by}
+                                                        <Status tone="done">Approved</Status> by {a.decided_by}
                                                         {a.entry_id && (
                                                             <>
                                                                 {' '}
@@ -186,8 +189,16 @@ export default function Approvals({ can, limit_cents, waiting, decided }: Props)
                                                         )}
                                                     </>
                                                 )}
-                                                {a.decision === 'rejected' && `Not approved by ${a.decided_by}: ${a.reason}`}
-                                                {a.decision === 'withdrawn' && `Withdrawn by ${a.decided_by}`}
+                                                {a.decision === 'rejected' && (
+                                                    <>
+                                                        <Status tone="stopped">Not approved</Status> by {a.decided_by}: {a.reason}
+                                                    </>
+                                                )}
+                                                {a.decision === 'withdrawn' && (
+                                                    <>
+                                                        <Status tone="neutral">Withdrawn</Status> by {a.decided_by}
+                                                    </>
+                                                )}
                                             </td>
                                         </tr>
                                     ))}

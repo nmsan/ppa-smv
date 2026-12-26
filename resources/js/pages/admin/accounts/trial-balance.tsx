@@ -1,4 +1,5 @@
-import HeadingSmall from '@/components/heading-small';
+import { Notice, PageHeader, panel } from '@/components/accounts/page';
+import SectionLabel from '@/components/admin/section-label';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
 import { type BreadcrumbItem } from '@/types';
@@ -26,8 +27,7 @@ export default function TrialBalance({ as_of, month, rows, total_debit_cents, to
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Trial balance" />
             <div className="max-w-4xl space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <HeadingSmall title="Trial balance" description={`At the end of ${formatDate(as_of)}`} />
+                <PageHeader title="Trial balance" description={`Every account's balance at ${formatDate(as_of)}`}>
                     <input
                         type="month"
                         aria-label="Month"
@@ -35,9 +35,16 @@ export default function TrialBalance({ as_of, month, rows, total_debit_cents, to
                         value={month}
                         onChange={(e) => e.target.value && router.get(route('admin.accounts.trial-balance', { month: e.target.value }))}
                     />
-                </div>
+                </PageHeader>
 
-                <div className="admin-panel overflow-x-auto rounded-lg border">
+                {rows.length > 0 &&
+                    (balanced ? (
+                        <Notice tone="done">The debit and credit columns agree, as they must: every entry balances.</Notice>
+                    ) : (
+                        <Notice>The debit and credit columns do not agree. Something is wrong in the books; tell the developer.</Notice>
+                    ))}
+
+                <div className={`${panel} overflow-x-auto`}>
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
@@ -63,25 +70,29 @@ export default function TrialBalance({ as_of, month, rows, total_debit_cents, to
                                         </Link>
                                     </td>
                                     <td className="text-muted-foreground px-4 py-2">{r.group_label}</td>
-                                    <td className="px-4 py-2 text-right tabular-nums">{r.debit_cents > 0 ? lkr(r.debit_cents, true) : ''}</td>
-                                    <td className="px-4 py-2 text-right tabular-nums">{r.credit_cents > 0 ? lkr(r.credit_cents, true) : ''}</td>
+                                    <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
+                                        {r.debit_cents > 0 ? lkr(r.debit_cents, true) : ''}
+                                    </td>
+                                    <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
+                                        {r.credit_cents > 0 ? lkr(r.credit_cents, true) : ''}
+                                    </td>
                                 </tr>
                             ))}
                             <tr className="bg-muted/50 border-t font-semibold">
                                 <td className="px-4 py-2" colSpan={2}>
-                                    Totals {balanced ? '· they agree' : '· they do not agree; tell the developer'}
+                                    Totals
                                 </td>
-                                <td className="px-4 py-2 text-right tabular-nums">{lkr(total_debit_cents, true)}</td>
-                                <td className="px-4 py-2 text-right tabular-nums">{lkr(total_credit_cents, true)}</td>
+                                <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(total_debit_cents, true)}</td>
+                                <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(total_credit_cents, true)}</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
                 {funds.length > 0 && (
-                    <section className="space-y-2">
-                        <h2 className="text-sm font-semibold">The fund balances, by fund</h2>
-                        <div className="admin-panel rounded-lg border">
+                    <section className="space-y-3">
+                        <SectionLabel>Whose money it is</SectionLabel>
+                        <div className={panel}>
                             <table className="w-full text-sm">
                                 <tbody>
                                     {funds.map((f) => (
@@ -90,7 +101,7 @@ export default function TrialBalance({ as_of, month, rows, total_debit_cents, to
                                                 {f.name}
                                                 <span className="text-muted-foreground text-xs"> · {f.kind_label}</span>
                                             </td>
-                                            <td className="px-4 py-2 text-right tabular-nums">{lkr(f.balance_cents, true)}</td>
+                                            <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(f.balance_cents, true)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

@@ -1,7 +1,7 @@
 import { Field } from '@/components/accounts/forms';
+import { Empty, Notice, PageHeader, panel, Status } from '@/components/accounts/page';
+import SectionLabel from '@/components/admin/section-label';
 import FlashMessage from '@/components/domain/flash-message';
-import HeadingSmall from '@/components/heading-small';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -103,9 +103,12 @@ function DraftMapping({ props }: { props: Props }) {
     };
 
     return (
-        <form onSubmit={submit} className="admin-panel space-y-4 rounded-lg border p-4">
-            <div>
-                <h2 className="font-semibold">1. Draft a mapping</h2>
+        <form onSubmit={submit} className={`${panel} space-y-4 p-5`}>
+            <div className="space-y-1">
+                <h2 className="flex items-center gap-2 font-semibold">
+                    <span className="bg-primary text-primary-foreground inline-flex size-6 items-center justify-center rounded-full text-xs">1</span>
+                    Draft a mapping
+                </h2>
                 <p className="text-muted-foreground text-sm">
                     Export a tab of the spreadsheet (File → Download → CSV) and get back a mapping file with a row for each line. Only what is certain
                     is filled in: bank charges, cash withdrawals and the bank's reversals. NICs, phone and account numbers are left out.
@@ -178,9 +181,12 @@ function BringIn() {
     const checked = props.check?.ok && props.check.dry_run;
 
     return (
-        <section className="admin-panel space-y-4 rounded-lg border p-4">
-            <div>
-                <h2 className="font-semibold">2. Check it, then bring it in</h2>
+        <section className={`${panel} space-y-4 p-5`}>
+            <div className="space-y-1">
+                <h2 className="flex items-center gap-2 font-semibold">
+                    <span className="bg-primary text-primary-foreground inline-flex size-6 items-center justify-center rounded-full text-xs">2</span>
+                    Check it, then bring it in
+                </h2>
                 <p className="text-muted-foreground text-sm">
                     Give each row its account, and split or gross up a line until its amounts add up to what was banked. The check posts everything as
                     it would be, shows the trial balance and the balances reached, and undoes it all. Agree those to the bank statement before
@@ -210,7 +216,7 @@ function BringIn() {
 function CheckResult({ check }: { check: Check }) {
     if (!check.ok) {
         return (
-            <section className="space-y-2 rounded-lg border border-red-300 p-4">
+            <section className="space-y-2 rounded-xl border border-red-300 bg-red-50 p-4 dark:border-red-500/40 dark:bg-red-950/30">
                 <h2 className="font-semibold">Nothing was brought in. Put these right in the mapping file:</h2>
                 <ul className="list-disc space-y-1 pl-5 text-sm">
                     {check.errors.map((e) => (
@@ -223,40 +229,41 @@ function CheckResult({ check }: { check: Check }) {
 
     return (
         <section className="space-y-4">
-            <h2 className="font-semibold">
-                {check.dry_run ? 'The check passed. Nothing has been kept yet.' : 'Brought in.'} {check.entries.length} entries
+            <Notice tone="done">
+                <span className="font-medium">{check.dry_run ? 'The check passed. Nothing has been kept yet.' : 'Brought in.'}</span>{' '}
+                {check.entries.length} entries
                 {check.events_created.length > 0 && `, and the events ${check.events_created.join(', ')}`}.
-            </h2>
+            </Notice>
             <div className="grid gap-4 lg:grid-cols-2">
-                <div className="admin-panel rounded-lg border p-3">
+                <div className={`${panel} p-4`}>
                     <h3 className="mb-2 text-sm font-semibold">Balances at {check.as_of ? formatDate(check.as_of) : 'the end'}</h3>
                     <ul className="space-y-1 text-sm">
                         {check.balances.map((b) => (
                             <li key={b.name} className="flex justify-between gap-4">
                                 <span>{b.name}</span>
-                                <span className="tabular-nums">{lkr(b.cents, true)}</span>
+                                <span className="whitespace-nowrap tabular-nums">{lkr(b.cents, true)}</span>
                             </li>
                         ))}
                     </ul>
                 </div>
-                <div className="admin-panel rounded-lg border p-3">
+                <div className={`${panel} p-4`}>
                     <h3 className="mb-2 text-sm font-semibold">Trial balance</h3>
                     <table className="w-full text-sm">
                         <tbody>
                             {check.trial_balance.map((r) => (
                                 <tr key={r.name}>
                                     <td>{r.name}</td>
-                                    <td className="text-right tabular-nums">{r.debit_cents ? lkr(r.debit_cents, true) : ''}</td>
-                                    <td className="text-right tabular-nums">{r.credit_cents ? lkr(r.credit_cents, true) : ''}</td>
+                                    <td className="text-right whitespace-nowrap tabular-nums">{r.debit_cents ? lkr(r.debit_cents, true) : ''}</td>
+                                    <td className="text-right whitespace-nowrap tabular-nums">{r.credit_cents ? lkr(r.credit_cents, true) : ''}</td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
             </div>
-            <div className="admin-panel max-h-[32rem] overflow-auto rounded-lg border">
+            <div className={`${panel} max-h-[32rem] overflow-auto`}>
                 <table className="w-full text-sm">
-                    <thead className="text-muted-foreground text-xs">
+                    <thead className="bg-muted sticky top-0 text-xs">
                         <tr>
                             <th className="px-3 py-2 text-left">Ref</th>
                             <th className="px-3 py-2 text-left">No.</th>
@@ -275,7 +282,7 @@ function CheckResult({ check }: { check: Check }) {
                                     {e.description}
                                     <span className="text-muted-foreground block text-xs">{e.kind}</span>
                                 </td>
-                                <td className="px-3 py-1.5 text-right tabular-nums">{lkr(e.banked_cents, true)}</td>
+                                <td className="px-3 py-1.5 text-right whitespace-nowrap tabular-nums">{lkr(e.banked_cents, true)}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -295,7 +302,7 @@ export default function Imports(props: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Bring in the spreadsheet" />
             <div className="space-y-6 p-4">
-                <HeadingSmall
+                <PageHeader
                     title="Bring in the spreadsheet"
                     description={
                         opens_on
@@ -304,7 +311,7 @@ export default function Imports(props: Props) {
                     }
                 />
                 <FlashMessage />
-                {errors.form && <InputError message={errors.form} />}
+                {errors.form && <Notice>{errors.form}</Notice>}
                 {!opens_on && (
                     <Button variant="outline" asChild>
                         <Link href={route('admin.accounts.setup')}>Go to Setup</Link>
@@ -318,12 +325,12 @@ export default function Imports(props: Props) {
                 )}
                 {check && <CheckResult check={check} />}
 
-                <section className="space-y-2">
-                    <h2 className="font-semibold">Brought in so far</h2>
+                <section className="space-y-3">
+                    <SectionLabel>Brought in so far</SectionLabel>
                     {imports.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">Nothing yet.</p>
+                        <Empty>Nothing yet.</Empty>
                     ) : (
-                        <div className="admin-panel overflow-x-auto rounded-lg border">
+                        <div className={`${panel} overflow-x-auto`}>
                             <table className="w-full text-sm">
                                 <tbody>
                                     {imports.map((i) => (
@@ -337,7 +344,7 @@ export default function Imports(props: Props) {
                                             </td>
                                             <td className="px-3 py-2 text-right text-xs">
                                                 {i.signed_off_at ? (
-                                                    `Signed off by ${i.signed_off_by}`
+                                                    <Status tone="done">Signed off by {i.signed_off_by}</Status>
                                                 ) : i.can_sign_off ? (
                                                     <Button
                                                         size="sm"
@@ -357,7 +364,7 @@ export default function Imports(props: Props) {
                                                         Sign off
                                                     </Button>
                                                 ) : (
-                                                    'Waiting for the finance reviewer'
+                                                    <Status tone="waiting">Waiting for the finance reviewer</Status>
                                                 )}
                                             </td>
                                         </tr>

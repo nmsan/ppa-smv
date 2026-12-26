@@ -1,6 +1,6 @@
+import { Notice, PageHeader, panel, Status } from '@/components/accounts/page';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessage from '@/components/domain/flash-message';
-import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -77,81 +77,86 @@ export default function JournalEntryPage({ entry, can }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={entry.number} />
             <div className="max-w-4xl space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <HeadingSmall title={`${entry.number} · ${entry.description}`} description={entry.kind_label} />
-                    <div className="flex flex-wrap gap-2">
-                        {entry.has_evidence && (
-                            <Button variant="outline" size="sm" asChild>
-                                <a href={route('admin.accounts.entries.evidence', entry.id)} target="_blank" rel="noreferrer">
-                                    <Paperclip className="size-4" />
-                                    Bill
-                                </a>
-                            </Button>
-                        )}
-                        {can.receipt && (
-                            <Button variant="outline" size="sm" asChild>
-                                <a href={route('admin.accounts.entries.receipt', entry.id)} target="_blank" rel="noreferrer">
-                                    <FileDown className="size-4" />
-                                    Official receipt
-                                </a>
-                            </Button>
-                        )}
-                        {can.sign_off && (
-                            <Button
-                                size="sm"
-                                disabled={signing}
-                                onClick={() =>
-                                    router.post(
-                                        route('admin.accounts.entries.sign-off', entry.id),
-                                        {},
-                                        { preserveScroll: true, onStart: () => setSigning(true), onFinish: () => setSigning(false) },
-                                    )
-                                }
-                            >
-                                Sign off
-                            </Button>
-                        )}
-                        {can.reverse && (
-                            <Button variant="outline" size="sm" onClick={() => setReversing(true)}>
-                                <Undo2 className="size-4" />
-                                Reverse
-                            </Button>
-                        )}
-                    </div>
-                </div>
+                <PageHeader title={`${entry.number} · ${entry.description}`} description={entry.kind_label}>
+                    {entry.has_evidence && (
+                        <Button variant="outline" size="sm" asChild>
+                            <a href={route('admin.accounts.entries.evidence', entry.id)} target="_blank" rel="noreferrer">
+                                <Paperclip className="size-4" />
+                                Bill
+                            </a>
+                        </Button>
+                    )}
+                    {can.receipt && (
+                        <Button variant="outline" size="sm" asChild>
+                            <a href={route('admin.accounts.entries.receipt', entry.id)} target="_blank" rel="noreferrer">
+                                <FileDown className="size-4" />
+                                Official receipt
+                            </a>
+                        </Button>
+                    )}
+                    {can.sign_off && (
+                        <Button
+                            size="sm"
+                            disabled={signing}
+                            onClick={() =>
+                                router.post(
+                                    route('admin.accounts.entries.sign-off', entry.id),
+                                    {},
+                                    { preserveScroll: true, onStart: () => setSigning(true), onFinish: () => setSigning(false) },
+                                )
+                            }
+                        >
+                            Sign off
+                        </Button>
+                    )}
+                    {can.reverse && (
+                        <Button variant="outline" size="sm" onClick={() => setReversing(true)}>
+                            <Undo2 className="size-4" />
+                            Reverse
+                        </Button>
+                    )}
+                </PageHeader>
                 <FlashMessage />
 
                 {entry.reversal && (
-                    <p className="rounded-md border border-amber-300 p-3 text-sm">
+                    <Notice icon={Undo2}>
                         Reversed by{' '}
                         <Link href={route('admin.accounts.entries.show', entry.reversal.id)} className="font-medium underline">
                             {entry.reversal.number}
                         </Link>
                         . It no longer counts; both stay in the books.
-                    </p>
+                    </Notice>
                 )}
                 {entry.reverses && (
-                    <p className="rounded-md border p-3 text-sm">
+                    <Notice tone="info" icon={Undo2}>
                         This reverses{' '}
                         <Link href={route('admin.accounts.entries.show', entry.reverses.id)} className="font-medium underline">
                             {entry.reverses.number}
                         </Link>
                         .
-                    </p>
+                    </Notice>
                 )}
 
-                <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                    {facts
-                        .filter(([, v]) => v)
-                        .map(([k, v]) => (
-                            <div key={k} className="flex gap-2">
-                                <dt className="text-muted-foreground w-36 shrink-0">{k}</dt>
-                                <dd>{v}</dd>
-                            </div>
-                        ))}
-                </dl>
+                <div className={`${panel} p-5`}>
+                    {(entry.signed_off_by || entry.reversal) && (
+                        <div className="mb-4 flex flex-wrap gap-2">
+                            {entry.signed_off_by && <Status tone="done">Signed off</Status>}
+                            {entry.reversal && <Status tone="stopped">Reversed</Status>}
+                        </div>
+                    )}
+                    <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+                        {facts
+                            .filter(([, v]) => v)
+                            .map(([k, v]) => (
+                                <div key={k} className="grid gap-0.5">
+                                    <dt className="text-muted-foreground text-xs">{k}</dt>
+                                    <dd>{v}</dd>
+                                </div>
+                            ))}
+                    </dl>
+                </div>
 
-                <div className="admin-panel overflow-x-auto rounded-lg border">
+                <div className={`${panel} overflow-x-auto`}>
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
@@ -185,16 +190,20 @@ export default function JournalEntryPage({ entry, can }: Props) {
                                             (l.fund ?? '–')
                                         )}
                                     </td>
-                                    <td className="px-4 py-2 text-right tabular-nums">{l.debit_cents > 0 ? lkr(l.debit_cents, true) : ''}</td>
-                                    <td className="px-4 py-2 text-right tabular-nums">{l.credit_cents > 0 ? lkr(l.credit_cents, true) : ''}</td>
+                                    <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
+                                        {l.debit_cents > 0 ? lkr(l.debit_cents, true) : ''}
+                                    </td>
+                                    <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
+                                        {l.credit_cents > 0 ? lkr(l.credit_cents, true) : ''}
+                                    </td>
                                 </tr>
                             ))}
                             <tr className="bg-muted/50 border-t font-semibold">
                                 <td className="px-4 py-2" colSpan={2}>
                                     Totals
                                 </td>
-                                <td className="px-4 py-2 text-right tabular-nums">{lkr(debits, true)}</td>
-                                <td className="px-4 py-2 text-right tabular-nums">{lkr(credits, true)}</td>
+                                <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(debits, true)}</td>
+                                <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(credits, true)}</td>
                             </tr>
                         </tbody>
                     </table>

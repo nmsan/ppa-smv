@@ -1,5 +1,5 @@
+import { MoneyTile, PageHeader, panel, Tiles } from '@/components/accounts/page';
 import FlashMessage from '@/components/domain/flash-message';
-import HeadingSmall from '@/components/heading-small';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
@@ -29,56 +29,74 @@ export default function AccountBook({ account, month, book, money_accounts }: Pr
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${account.name} · ${month.label}`} />
             <div className="space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <HeadingSmall
-                        title={account.name}
-                        description={`${account.is_money ? 'Cash book' : `Ledger · ${account.group_label}`} · ${month.label}`}
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
-                        {account.is_money && money_accounts.length > 1 && (
-                            <select
-                                aria-label="Account"
-                                className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-                                value={account.id}
-                                onChange={(e) => router.get(route('admin.accounts.books.show', { account: e.target.value, month: month.value }))}
-                            >
-                                {money_accounts.map((a) => (
-                                    <option key={a.id} value={a.id}>
-                                        {a.name}
-                                    </option>
-                                ))}
-                            </select>
-                        )}
-                        <Button variant="outline" size="icon" aria-label="Previous month" onClick={() => go(month.previous)}>
+                <PageHeader
+                    title={account.name}
+                    description={`${account.is_money ? 'Cash book' : `Ledger · ${account.group_label}`} · ${month.label}`}
+                >
+                    {account.is_money && money_accounts.length > 1 && (
+                        <select
+                            aria-label="Account"
+                            className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
+                            value={account.id}
+                            onChange={(e) => router.get(route('admin.accounts.books.show', { account: e.target.value, month: month.value }))}
+                        >
+                            {money_accounts.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                    {a.name}
+                                </option>
+                            ))}
+                        </select>
+                    )}
+                    <div className="flex items-center" role="group" aria-label="Month">
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="rounded-r-none"
+                            aria-label="Previous month"
+                            onClick={() => go(month.previous)}
+                        >
                             <ChevronLeft className="size-4" />
                         </Button>
                         <input
                             type="month"
                             aria-label="Month"
-                            className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
+                            className="border-input h-9 border-y bg-transparent px-3 text-sm"
                             value={month.value}
                             onChange={(e) => e.target.value && go(e.target.value)}
                         />
                         <Button
                             variant="outline"
                             size="icon"
+                            className="rounded-l-none"
                             aria-label="Next month"
                             disabled={!month.next}
                             onClick={() => month.next && go(month.next)}
                         >
                             <ChevronRight className="size-4" />
                         </Button>
-                        <Button variant="outline" size="sm" asChild>
-                            <a href={route('admin.accounts.books.pdf', { account: account.id, month: month.value })} target="_blank" rel="noreferrer">
-                                <FileDown className="size-4" />
-                                PDF
-                            </a>
-                        </Button>
                     </div>
-                </div>
+                    <Button variant="outline" size="sm" asChild>
+                        <a href={route('admin.accounts.books.pdf', { account: account.id, month: month.value })} target="_blank" rel="noreferrer">
+                            <FileDown className="size-4" />
+                            PDF
+                        </a>
+                    </Button>
+                </PageHeader>
                 <FlashMessage />
 
-                <div className="admin-panel overflow-x-auto rounded-lg border">
+                <Tiles>
+                    <MoneyTile label="Brought down" cents={book.brought_down_cents} detail={`At the start of ${month.label}`} />
+                    <MoneyTile label={inLabel} cents={book.total_in_cents} detail={`In ${month.label}`} />
+                    <MoneyTile label={outLabel} cents={book.total_out_cents} detail={`In ${month.label}`} />
+                    <MoneyTile
+                        label="Carried down"
+                        cents={book.carried_down_cents}
+                        detail={`${book.rows.length} ${book.rows.length === 1 ? 'entry' : 'entries'} this month`}
+                        tone={account.is_money && book.carried_down_cents < 0 ? 'attention' : 'default'}
+                    />
+                </Tiles>
+
+                <div className={`${panel} overflow-x-auto`}>
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
@@ -95,7 +113,7 @@ export default function AccountBook({ account, month, book, money_accounts }: Pr
                                 <td className="px-4 py-2" colSpan={5}>
                                     Balance brought down
                                 </td>
-                                <td className="px-4 py-2 text-right tabular-nums">{lkr(book.brought_down_cents, true)}</td>
+                                <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(book.brought_down_cents, true)}</td>
                             </tr>
                             {book.rows.length === 0 && (
                                 <tr className="border-t">
@@ -117,9 +135,15 @@ export default function AccountBook({ account, month, book, money_accounts }: Pr
                                         {r.counterparty && <span className="text-muted-foreground"> · {r.counterparty}</span>}
                                         {r.reversed && <span className="text-muted-foreground text-xs"> (reversed)</span>}
                                     </td>
-                                    <td className="px-4 py-2 text-right tabular-nums">{r.in_cents > 0 ? lkr(r.in_cents, true) : ''}</td>
-                                    <td className="px-4 py-2 text-right tabular-nums">{r.out_cents > 0 ? lkr(r.out_cents, true) : ''}</td>
-                                    <td className={`px-4 py-2 text-right tabular-nums ${r.balance_cents < 0 ? 'text-destructive' : ''}`}>
+                                    <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
+                                        {r.in_cents > 0 ? lkr(r.in_cents, true) : ''}
+                                    </td>
+                                    <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
+                                        {r.out_cents > 0 ? lkr(r.out_cents, true) : ''}
+                                    </td>
+                                    <td
+                                        className={`px-4 py-2 text-right whitespace-nowrap tabular-nums ${r.balance_cents < 0 ? 'text-destructive' : ''}`}
+                                    >
                                         {lkr(r.balance_cents, true)}
                                     </td>
                                 </tr>
@@ -128,15 +152,17 @@ export default function AccountBook({ account, month, book, money_accounts }: Pr
                                 <td className="px-4 py-2" colSpan={3}>
                                     Totals
                                 </td>
-                                <td className="px-4 py-2 text-right tabular-nums">{lkr(book.total_in_cents, true)}</td>
-                                <td className="px-4 py-2 text-right tabular-nums">{lkr(book.total_out_cents, true)}</td>
+                                <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(book.total_in_cents, true)}</td>
+                                <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(book.total_out_cents, true)}</td>
                                 <td />
                             </tr>
                             <tr className="border-t italic">
                                 <td className="px-4 py-2" colSpan={5}>
                                     Balance carried down
                                 </td>
-                                <td className="px-4 py-2 text-right font-semibold tabular-nums">{lkr(book.carried_down_cents, true)}</td>
+                                <td className="px-4 py-2 text-right font-semibold whitespace-nowrap tabular-nums">
+                                    {lkr(book.carried_down_cents, true)}
+                                </td>
                             </tr>
                         </tbody>
                     </table>

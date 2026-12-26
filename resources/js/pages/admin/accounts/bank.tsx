@@ -1,5 +1,7 @@
+import { MoneyTile, Notice, PageHeader, panel, Status, Tiles } from '@/components/accounts/page';
+import SectionLabel from '@/components/admin/section-label';
+import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';
-import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -101,7 +103,7 @@ function Upload_({ accountId }: { accountId: string }) {
     };
 
     return (
-        <form onSubmit={submit} className="admin-panel flex flex-wrap items-end gap-3 rounded-lg border p-4">
+        <form onSubmit={submit} className={`${panel} flex flex-wrap items-end gap-3 p-4`}>
             <div className="grid gap-2">
                 <Label htmlFor="file">Bank statement (CSV or Excel from online banking)</Label>
                 <Input id="file" type="file" accept=".csv,.xlsx,.txt" onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)} />
@@ -134,14 +136,14 @@ function Reconciliation({ props }: { props: Props }) {
 
     return (
         <section className="space-y-3">
-            <h2 className="text-sm font-semibold">Reconciliation at {formatDate(r.month_end)}</h2>
-            <form onSubmit={prepare} className="admin-panel max-w-2xl space-y-3 rounded-lg border p-4 text-sm">
+            <SectionLabel>Reconciliation at {formatDate(r.month_end)}</SectionLabel>
+            <form onSubmit={prepare} className={`${panel} max-w-2xl space-y-3 p-5 text-sm`}>
                 <div className="flex items-center justify-between gap-4">
                     <Label htmlFor="statement_balance">Balance on the statement</Label>
                     <Input
                         id="statement_balance"
                         inputMode="decimal"
-                        className="w-44 text-right tabular-nums"
+                        className="w-44 text-right whitespace-nowrap tabular-nums"
                         value={form.data.statement_balance}
                         disabled={!canPrepare}
                         onChange={(e) => form.setData('statement_balance', e.target.value)}
@@ -152,11 +154,11 @@ function Reconciliation({ props }: { props: Props }) {
                 <Outstanding title="Add: paid in, not yet credited" items={r.not_credited} total={r.not_credited_cents} />
                 <div className="flex justify-between border-t pt-2 font-medium">
                     <span>Comes to</span>
-                    <span className="tabular-nums">{adjusted === null ? '—' : signed(adjusted)}</span>
+                    <span className="whitespace-nowrap tabular-nums">{adjusted === null ? '—' : signed(adjusted)}</span>
                 </div>
                 <div className="flex justify-between">
                     <span>Balance in the books</span>
-                    <span className="tabular-nums">{signed(r.book_balance_cents)}</span>
+                    <span className="whitespace-nowrap tabular-nums">{signed(r.book_balance_cents)}</span>
                 </div>
                 <div
                     className={cn(
@@ -165,7 +167,9 @@ function Reconciliation({ props }: { props: Props }) {
                     )}
                 >
                     <span>Difference</span>
-                    <span className="tabular-nums">{difference === null ? '—' : difference === 0 ? 'Nil' : signed(difference)}</span>
+                    <span className="whitespace-nowrap tabular-nums">
+                        {difference === null ? '—' : difference === 0 ? 'Nil' : signed(difference)}
+                    </span>
                 </div>
                 {r.statement_not_in_books > 0 && (
                     <p className="text-amber-700 dark:text-amber-400">
@@ -186,19 +190,22 @@ function Reconciliation({ props }: { props: Props }) {
             </form>
 
             {p && (
-                <div className="admin-panel flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-lg border p-4 text-sm">
-                    <p>
-                        Prepared by {p.prepared_by ?? 'someone'} at a statement balance of {signed(p.statement_balance_cents)}.{' '}
+                <div className={`${panel} flex max-w-2xl flex-wrap items-center justify-between gap-3 p-4 text-sm`}>
+                    <div className="space-y-1">
+                        <p>
+                            Prepared by {p.prepared_by ?? 'someone'} at a statement balance of{' '}
+                            <span className="whitespace-nowrap tabular-nums">{signed(p.statement_balance_cents)}</span>.
+                        </p>
                         {p.signed_off_by ? (
-                            <span className="inline-flex items-center gap-1 font-medium text-green-700 dark:text-green-400">
-                                <CheckCircle2 className="size-4" aria-hidden /> Signed off by {p.signed_off_by}.
-                            </span>
+                            <Status tone="done">
+                                <CheckCircle2 className="mr-1 size-3.5" aria-hidden /> Signed off by {p.signed_off_by}
+                            </Status>
                         ) : p.current ? (
-                            'Waiting for the finance reviewer.'
+                            <Status tone="waiting">Waiting for the finance reviewer</Status>
                         ) : (
-                            <span className="text-amber-700 dark:text-amber-400">The books have changed since: prepare it again.</span>
+                            <Status tone="stopped">The books have changed since: prepare it again</Status>
                         )}
-                    </p>
+                    </div>
                     {props.can.sign_off && !p.signed_off_by && p.current && !p.prepared_by_me && (
                         <Button
                             size="sm"
@@ -218,7 +225,7 @@ function Outstanding({ title, items, total }: { title: string; items: Outstandin
         <div>
             <div className="flex justify-between">
                 <span>{title}</span>
-                <span className="tabular-nums">{items.length === 0 ? 'None' : signed(total)}</span>
+                <span className="whitespace-nowrap tabular-nums">{items.length === 0 ? 'None' : signed(total)}</span>
             </div>
             {items.length > 0 && (
                 <ul className="text-muted-foreground mt-1 space-y-0.5 pl-4 text-xs">
@@ -228,7 +235,7 @@ function Outstanding({ title, items, total }: { title: string; items: Outstandin
                                 {formatDate(i.date)} · {i.number}
                                 {i.cheque_number && ` · cheque ${i.cheque_number}`} · {i.description}
                             </span>
-                            <span className="tabular-nums">{signed(i.amount_cents)}</span>
+                            <span className="whitespace-nowrap tabular-nums">{signed(i.amount_cents)}</span>
                         </li>
                     ))}
                 </ul>
@@ -270,11 +277,11 @@ function Matching({ props }: { props: Props }) {
 
     return (
         <section className="space-y-3">
-            <h2 className="text-sm font-semibold">Matching</h2>
-            {errors.form && <p className="text-destructive text-sm">{errors.form}</p>}
+            <SectionLabel>Matching</SectionLabel>
+            {errors.form && <Notice>{errors.form}</Notice>}
 
             {keep && props.suggestions.length > 0 && (
-                <div className="admin-panel space-y-2 rounded-lg border p-4 text-sm">
+                <div className={`${panel} space-y-2 p-4 text-sm`}>
                     <h3 className="font-medium">Suggested</h3>
                     {props.suggestions.map((s) => (
                         <div
@@ -302,7 +309,7 @@ function Matching({ props }: { props: Props }) {
             <div className="grid gap-4 lg:grid-cols-2">
                 <div className="space-y-2">
                     <h3 className="text-sm font-medium">On the statement, not in the books</h3>
-                    <div className="admin-panel overflow-x-auto rounded-lg border">
+                    <div className="admin-panel overflow-x-auto rounded-xl border">
                         {props.unmatched_statement.length === 0 ? (
                             <p className="text-muted-foreground p-4 text-sm">Nothing.</p>
                         ) : (
@@ -379,7 +386,7 @@ function Matching({ props }: { props: Props }) {
                 </div>
                 <div className="space-y-2">
                     <h3 className="text-sm font-medium">In the books, not on the statement</h3>
-                    <div className="admin-panel overflow-x-auto rounded-lg border">
+                    <div className="admin-panel overflow-x-auto rounded-xl border">
                         {props.unmatched_books.length === 0 ? (
                             <p className="text-muted-foreground p-4 text-sm">Nothing.</p>
                         ) : (
@@ -418,7 +425,7 @@ function Matching({ props }: { props: Props }) {
             </div>
 
             {keep && (statement.length > 0 || books.length > 0) && (
-                <div className="admin-panel sticky bottom-2 flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm shadow">
+                <div className={`${panel} sticky bottom-2 flex flex-wrap items-center gap-3 p-3 text-sm shadow-lg`}>
                     <span>
                         Statement {signed(statementTotal)} · Books {signed(booksTotal)}
                         {statement.length > 0 && books.length > 0 && statementTotal !== booksTotal && (
@@ -463,7 +470,7 @@ function Matching({ props }: { props: Props }) {
             {props.matches.length > 0 && (
                 <div className="space-y-2">
                     <h3 className="text-sm font-medium">Matched in {props.month.label}</h3>
-                    <div className="admin-panel overflow-x-auto rounded-lg border">
+                    <div className="admin-panel overflow-x-auto rounded-xl border">
                         <table className="w-full text-sm">
                             <tbody>
                                 {props.matches.map((m) => (
@@ -510,7 +517,7 @@ function Matching({ props }: { props: Props }) {
 
 /** A bank account against the bank's statement: upload it, match it to the books, and reconcile the month. */
 export default function Bank(props: Props) {
-    const { account, month, months, banks, statements } = props;
+    const { account, month, months, banks, statements, reconciliation, unmatched_statement, unmatched_books } = props;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Accounts', href: '/admin/accounts' },
         { title: `${account.name}: statement`, href: route('admin.accounts.bank.show', { account: account.id, month: month.value }) },
@@ -521,38 +528,74 @@ export default function Bank(props: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${account.name} · ${month.label}`} />
             <div className="space-y-8 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <HeadingSmall title={`${account.name}: the statement`} description={`${month.label}${month.closed ? ' · closed' : ''}`} />
-                    <div className="flex flex-wrap gap-2">
-                        {banks.length > 1 && (
-                            <select
-                                aria-label="Bank account"
-                                className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-                                value={account.id}
-                                onChange={(e) => go(e.target.value, month.value)}
-                            >
-                                {banks.map((b) => (
-                                    <option key={b.id} value={b.id}>
-                                        {b.name}
-                                    </option>
-                                ))}
-                            </select>
-                        )}
+                <PageHeader title={`${account.name}: the statement`} description={`${month.label}${month.closed ? ' · closed' : ''}`}>
+                    {banks.length > 1 && (
                         <select
-                            aria-label="Month"
+                            aria-label="Bank account"
                             className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-                            value={month.value}
-                            onChange={(e) => go(account.id, e.target.value)}
+                            value={account.id}
+                            onChange={(e) => go(e.target.value, month.value)}
                         >
-                            {months.map((m) => (
-                                <option key={m.value} value={m.value}>
-                                    {m.label}
+                            {banks.map((b) => (
+                                <option key={b.id} value={b.id}>
+                                    {b.name}
                                 </option>
                             ))}
                         </select>
-                    </div>
-                </div>
+                    )}
+                    <select
+                        aria-label="Month"
+                        className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
+                        value={month.value}
+                        onChange={(e) => go(account.id, e.target.value)}
+                    >
+                        {months.map((m) => (
+                            <option key={m.value} value={m.value}>
+                                {m.label}
+                            </option>
+                        ))}
+                    </select>
+                </PageHeader>
                 <FlashMessage />
+
+                <Tiles>
+                    <MoneyTile label="In the books" cents={reconciliation.book_balance_cents} detail={`At ${formatDate(reconciliation.month_end)}`} />
+                    {reconciliation.statement_balance_cents === null ? (
+                        <StatTile
+                            label="On the statement"
+                            value={<span className="text-muted-foreground text-lg sm:text-2xl">Not yet</span>}
+                            detail="Enter it below"
+                        />
+                    ) : (
+                        <MoneyTile label="On the statement" cents={reconciliation.statement_balance_cents} detail="As entered for this month" />
+                    )}
+                    {reconciliation.difference_cents === null ? (
+                        <StatTile
+                            label="Difference"
+                            value={<span className="text-muted-foreground text-lg sm:text-2xl">—</span>}
+                            detail="Once the statement balance is in"
+                        />
+                    ) : reconciliation.difference_cents === 0 ? (
+                        <StatTile
+                            label="Difference"
+                            value={<span className="text-lg sm:text-2xl">Nil</span>}
+                            detail="The books agree with the bank"
+                        />
+                    ) : (
+                        <MoneyTile
+                            label="Difference"
+                            cents={reconciliation.difference_cents}
+                            tone="attention"
+                            detail="Match or enter the lines below"
+                        />
+                    )}
+                    <StatTile
+                        label="Statement lines to match"
+                        value={<span className="text-lg sm:text-2xl">{unmatched_statement.length}</span>}
+                        tone={unmatched_statement.length > 0 ? 'attention' : 'default'}
+                        detail={`${unmatched_books.length} in the books not on the statement`}
+                    />
+                </Tiles>
 
                 {props.can.keep && <Upload_ accountId={account.id} />}
                 {statements.length > 0 && (

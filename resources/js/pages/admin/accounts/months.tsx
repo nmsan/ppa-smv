@@ -1,15 +1,15 @@
+import { CheckList, Notice, PageHeader, panel, Status } from '@/components/accounts/page';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessage from '@/components/domain/flash-message';
-import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
+import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { CheckCircle2, Circle } from 'lucide-react';
 import { useState } from 'react';
 
 type Month = {
@@ -44,6 +44,7 @@ const statusLabel: Record<Month['status'], string> = {
     closed: 'Closed, waiting for sign-off',
     signed_off: 'Closed and signed off',
 };
+const statusTone = { current: 'neutral', open: 'neutral', closed: 'waiting', signed_off: 'done' } as const;
 
 function Reopen({ month, onClose }: { month: Month; onClose: () => void }) {
     const form = useForm({ reason: '' });
@@ -84,28 +85,39 @@ export default function Months({ can, opens_on, next_to_close, last_closed, mont
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Months" />
             <div className="space-y-6 p-4">
-                <HeadingSmall
+                <PageHeader
                     title="Months"
                     description="Close each month once its bank is reconciled and the treasurer's cash counted. Nothing can then be dated in it; the finance reviewer signs it off."
                 />
                 <FlashMessage />
-                {errors.form && <p className="text-destructive text-sm">{errors.form}</p>}
-                {opens_on === null && <p className="text-muted-foreground text-sm">The books have not been opened yet.</p>}
+                {errors.form && <Notice>{errors.form}</Notice>}
+                {opens_on === null && <Notice tone="info">The books have not been opened yet.</Notice>}
 
                 <div className="space-y-3">
                     {months.map((m) => (
-                        <div key={m.month} className="admin-panel space-y-3 rounded-lg border p-4">
+                        <div
+                            key={m.month}
+                            className={cn(panel, 'space-y-3 p-4', m.month === next_to_close && 'border-amber-300/80 dark:border-amber-500/40')}
+                        >
                             <div className="flex flex-wrap items-center justify-between gap-3">
-                                <div>
-                                    <h2 className="font-semibold">{m.label}</h2>
-                                    <p className="text-muted-foreground text-sm">
-                                        {statusLabel[m.status]}
-                                        {m.closed_by && ` · closed by ${m.closed_by}`}
-                                        {m.signed_off_by && ` · signed off by ${m.signed_off_by}`}
-                                        {m.status !== 'closed' &&
-                                            m.status !== 'signed_off' &&
-                                            m.reopened_by &&
-                                            ` · reopened by ${m.reopened_by}: ${m.reopen_reason}`}
+                                <div className="space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h2 className="font-semibold">{m.label}</h2>
+                                        <Status tone={statusTone[m.status]}>{statusLabel[m.status]}</Status>
+                                        {m.month === next_to_close && <Status tone="waiting">Next to close</Status>}
+                                    </div>
+                                    <p className="text-muted-foreground text-xs empty:hidden">
+                                        {[
+                                            m.closed_by && `Closed by ${m.closed_by}`,
+                                            m.signed_off_by && `signed off by ${m.signed_off_by}`,
+                                            m.status !== 'closed' &&
+                                                m.status !== 'signed_off' &&
+                                                m.reopened_by &&
+                                                `reopened by ${m.reopened_by}: ${m.reopen_reason}`,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')
+                                            .replace(/^./, (c) => c.toUpperCase())}
                                     </p>
                                 </div>
                                 <div className="flex gap-2">
@@ -134,20 +146,7 @@ export default function Months({ can, opens_on, next_to_close, last_closed, mont
                                     )}
                                 </div>
                             </div>
-                            {m.checks.length > 0 && (
-                                <ul className="space-y-1 text-sm">
-                                    {m.checks.map((c) => (
-                                        <li key={c.label} className="flex items-center gap-2">
-                                            {c.done ? (
-                                                <CheckCircle2 className="size-4 text-green-700 dark:text-green-400" aria-label="Done" />
-                                            ) : (
-                                                <Circle className="text-muted-foreground size-4" aria-label="Not yet" />
-                                            )}
-                                            {c.label}
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
+                            {m.checks.length > 0 && <CheckList checks={m.checks} />}
                             {m.held_by_others.length > 0 && (
                                 <p className="text-muted-foreground text-xs">
                                     Cash held by others at the month end:{' '}

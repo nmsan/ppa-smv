@@ -1,7 +1,7 @@
 import { ChoiceSelect, Field, FileInput, FormDialog, MovementDialog, PurposeSelect, type Choice } from '@/components/accounts/forms';
+import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/accounts/page';
 import FlashMessage from '@/components/domain/flash-message';
 import { focusFirstError } from '@/components/domain/form-error-summary';
-import HeadingSmall from '@/components/heading-small';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -217,30 +217,33 @@ export default function Advances(props: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Advances" />
             <div className="space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <HeadingSmall
-                        title="Advances and agreed fees"
-                        description={`Suppliers hold ${lkr(held_cents, true)} paid ahead of their bills; ${lkr(due_cents, true)} more is due under what was agreed. An event's bill is set against its advance on the event's money page.`}
-                    />
+                <PageHeader
+                    title="Advances and agreed fees"
+                    description="Money paid to suppliers ahead of their bills. An event's bill is set against its advance on the event's money page."
+                >
                     {can.keep && opens_on && (
                         <Button onClick={() => setAdding(true)}>
                             <Plus className="size-4" /> Add a supplier
                         </Button>
                     )}
-                </div>
+                </PageHeader>
                 <FlashMessage />
+                <Tiles count={2}>
+                    <MoneyTile label="Held by suppliers" cents={held_cents} detail="Paid ahead of their bills" />
+                    <MoneyTile label="Still due" cents={due_cents} detail="Under what was agreed" />
+                </Tiles>
                 {opening_unclaimed_cents > 0 && (
-                    <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                        {lkr(opening_unclaimed_cents, true)} of advances in the opening balance is not yet given to a supplier. Add each supplier who
-                        held an advance then.
-                    </p>
+                    <Notice>
+                        <span className="font-medium whitespace-nowrap">{lkr(opening_unclaimed_cents, true)}</span> of advances in the opening balance
+                        is not yet given to a supplier. Add each supplier who held an advance then.
+                    </Notice>
                 )}
                 {advances.length === 0 ? (
-                    <p className="text-muted-foreground text-sm">No suppliers yet.</p>
+                    <Empty>No suppliers yet.</Empty>
                 ) : (
                     <div className="space-y-3">
                         {advances.map((a) => (
-                            <div key={a.id} className="admin-panel space-y-2 rounded-lg border p-4 text-sm">
+                            <div key={a.id} className={`${panel} space-y-2 p-4 text-sm`}>
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div>
                                         <p className="font-semibold">{a.supplier}</p>
@@ -254,7 +257,7 @@ export default function Advances(props: Props) {
                                     <div className="text-right">
                                         <p
                                             className={cn(
-                                                'text-lg font-semibold tabular-nums',
+                                                'text-lg font-semibold whitespace-nowrap tabular-nums',
                                                 (a.held_days ?? 0) > 60 && 'text-amber-700 dark:text-amber-400',
                                             )}
                                         >

@@ -1,4 +1,4 @@
-import HeadingSmall from '@/components/heading-small';
+import { PageHeader, panel } from '@/components/accounts/page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -45,10 +45,10 @@ function ReportTable({ table, canOpen }: { table: Table; canOpen: boolean }) {
     return (
         <section className="space-y-2">
             {table.heading && <h3 className="text-sm font-semibold">{table.heading}</h3>}
-            <div className="admin-panel overflow-x-auto rounded-lg border">
+            <div className={`${panel} overflow-x-auto`}>
                 <table className="w-full text-sm">
-                    <thead>
-                        <tr className="text-muted-foreground text-xs">
+                    <thead className="bg-muted/50">
+                        <tr className="text-xs">
                             {table.columns.map((c, i) => (
                                 <th key={i} className={cn('px-3 py-2 font-medium', c.kind === 'money' ? 'text-right' : 'text-left')}>
                                     {c.label}
@@ -132,41 +132,42 @@ export default function Reports({ report, reports, filters, years, accounts, can
             <div className="space-y-6 p-4">
                 <nav aria-label="Reports" className="flex flex-wrap gap-2 text-sm">
                     {reports.map((r) => (
-                        <Button key={r.key} size="sm" variant={r.key === report.key ? 'default' : 'outline'} asChild>
-                            <Link
-                                href={route('admin.accounts.reports.show', {
-                                    report: r.key,
-                                    year: filters.year === 'all' ? undefined : filters.year,
-                                })}
-                            >
-                                {r.label}
-                            </Link>
-                        </Button>
+                        <Link
+                            key={r.key}
+                            href={route('admin.accounts.reports.show', {
+                                report: r.key,
+                                year: filters.year === 'all' ? undefined : filters.year,
+                            })}
+                            aria-current={r.key === report.key ? 'page' : undefined}
+                            className={cn(
+                                'rounded-full border px-3.5 py-1.5 font-medium transition-colors',
+                                r.key === report.key ? 'bg-primary text-primary-foreground border-transparent' : 'hover:bg-muted',
+                            )}
+                        >
+                            {r.label}
+                        </Link>
                     ))}
                 </nav>
 
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <HeadingSmall title={report.title} description={`${report.period} · amounts in rupees`} />
-                    <div className="flex flex-wrap gap-2">
-                        <Button size="sm" variant="outline" asChild>
-                            <a
-                                href={route('admin.accounts.reports.download', { report: report.key, format: 'pdf', ...query })}
-                                target="_blank"
-                                rel="noreferrer"
-                            >
-                                <FileText className="size-4" /> PDF
-                            </a>
-                        </Button>
-                        <Button size="sm" variant="outline" asChild>
-                            <a href={route('admin.accounts.reports.download', { report: report.key, format: 'xlsx', ...query })}>
-                                <Download className="size-4" /> Excel
-                            </a>
-                        </Button>
-                    </div>
-                </div>
+                <PageHeader title={report.title} description={`${report.period} · amounts in rupees`}>
+                    <Button size="sm" variant="outline" asChild>
+                        <a
+                            href={route('admin.accounts.reports.download', { report: report.key, format: 'pdf', ...query })}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            <FileText className="size-4" /> PDF
+                        </a>
+                    </Button>
+                    <Button size="sm" variant="outline" asChild>
+                        <a href={route('admin.accounts.reports.download', { report: report.key, format: 'xlsx', ...query })}>
+                            <Download className="size-4" /> Excel
+                        </a>
+                    </Button>
+                </PageHeader>
 
-                {report.key !== 'policies' && (
-                    <div className="flex flex-wrap items-end gap-4 text-sm">
+                {report.key !== 'policies' && (years.length > 0 || byDates) && (
+                    <div className={`${panel} flex flex-wrap items-end gap-4 p-4 text-sm`}>
                         {years.length > 0 && (
                             <div className="grid gap-1">
                                 <Label htmlFor="year">Financial year</Label>

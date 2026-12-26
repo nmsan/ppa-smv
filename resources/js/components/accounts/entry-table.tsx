@@ -31,7 +31,7 @@ export default function EntryTable({ entries }: { entries: EntrySummary[] }) {
                                     {e.counterparty && ` · ${e.counterparty}`}
                                 </span>
                             </td>
-                            <td className="px-4 py-2 text-right tabular-nums">{lkr(e.amount_cents, true)}</td>
+                            <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(e.amount_cents, true)}</td>
                         </tr>
                     ))}
                 </tbody>

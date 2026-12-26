@@ -1,4 +1,5 @@
-import HeadingSmall from '@/components/heading-small';
+import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/accounts/page';
+import SectionLabel from '@/components/admin/section-label';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { lkr } from '@/lib/money';
@@ -35,47 +36,42 @@ export default function EventFund({ event, fund, book, event_statement, can_see_
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${event.name} · fund`} />
             <div className="space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <HeadingSmall
-                        title={`${event.name}: the event's fund`}
-                        description={`${new Date(event.starts_at).toLocaleDateString('en-GB', { dateStyle: 'long' })} · ${event.status_label}${fund?.closed ? ' · fund closed' : ''}`}
-                    />
-                    <div className="flex gap-2">
-                        <Button variant="outline" size="sm" asChild>
-                            <Link href={route('admin.events.money', event.id)}>Event money</Link>
-                        </Button>
-                        <Button variant="outline" size="sm" asChild>
-                            <a href={route('admin.accounts.events.pdf', event.id)} target="_blank" rel="noreferrer">
-                                <FileDown className="size-4" />
-                                PDF
-                            </a>
-                        </Button>
-                    </div>
-                </div>
+                <PageHeader
+                    title={`${event.name}: the event's fund`}
+                    description={`${new Date(event.starts_at).toLocaleDateString('en-GB', { dateStyle: 'long' })} · ${event.status_label}${fund?.closed ? ' · fund closed' : ''}`}
+                >
+                    <Button variant="outline" size="sm" asChild>
+                        <Link href={route('admin.events.money', event.id)}>Event money</Link>
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                        <a href={route('admin.accounts.events.pdf', event.id)} target="_blank" rel="noreferrer">
+                            <FileDown className="size-4" />
+                            PDF
+                        </a>
+                    </Button>
+                </PageHeader>
 
-                <div className="grid gap-4 sm:grid-cols-3">
-                    {[
-                        ['Money in', book.total_in_cents],
-                        ['Money out', book.total_out_cents],
-                        [book.balance_cents >= 0 ? 'Surplus so far' : 'Deficit so far', Math.abs(book.balance_cents)],
-                    ].map(([label, cents]) => (
-                        <div key={label as string} className="admin-panel rounded-lg border p-4">
-                            <p className="text-muted-foreground text-xs">{label}</p>
-                            <p className="text-xl font-semibold tabular-nums">{lkr(cents as number)}</p>
-                        </div>
-                    ))}
-                </div>
+                <Tiles count={3}>
+                    <MoneyTile label="Money in" cents={book.total_in_cents} />
+                    <MoneyTile label="Money out" cents={book.total_out_cents} />
+                    <MoneyTile
+                        label={book.balance_cents >= 0 ? 'Surplus so far' : 'Deficit so far'}
+                        cents={Math.abs(book.balance_cents)}
+                        tone={book.balance_cents < 0 ? 'attention' : 'default'}
+                        detail={book.balance_cents < 0 ? 'The general fund covers a deficit' : undefined}
+                    />
+                </Tiles>
 
                 {differs && (
-                    <p className="rounded-md border border-amber-300 p-3 text-sm">
+                    <Notice>
                         The event's own statement shows {event_statement.result_cents >= 0 ? 'a surplus' : 'a deficit'} of{' '}
-                        {lkr(Math.abs(event_statement.result_cents))}. The difference is money not yet in the books: ticket sales not yet handed over,
-                        or expenses entered on the event but not yet paid.
-                    </p>
+                        <span className="font-medium whitespace-nowrap">{lkr(Math.abs(event_statement.result_cents))}</span>. The difference is money
+                        not yet in the books: ticket sales not yet handed over, or expenses entered on the event but not yet paid.
+                    </Notice>
                 )}
 
                 {fund === null ? (
-                    <p className="text-muted-foreground text-sm">Nothing has been received or paid for this event in the books yet.</p>
+                    <Empty>Nothing has been received or paid for this event in the books yet.</Empty>
                 ) : (
                     <>
                         <div className="grid gap-6 lg:grid-cols-2">
@@ -83,9 +79,9 @@ export default function EventFund({ event, fund, book, event_statement, can_see_
                                 ['Income', income],
                                 ['Spending', spending],
                             ].map(([title, rows]) => (
-                                <section key={title as string} className="space-y-2">
-                                    <h2 className="text-sm font-semibold">{title as string}</h2>
-                                    <div className="admin-panel rounded-lg border">
+                                <section key={title as string} className="space-y-3">
+                                    <SectionLabel>{title as string}</SectionLabel>
+                                    <div className={panel}>
                                         <table className="w-full text-sm">
                                             <tbody>
                                                 {(rows as typeof income).length === 0 && (
@@ -96,7 +92,7 @@ export default function EventFund({ event, fund, book, event_statement, can_see_
                                                 {(rows as typeof income).map((a) => (
                                                     <tr key={a.account} className="border-t first:border-t-0">
                                                         <td className="px-4 py-2">{a.account}</td>
-                                                        <td className="px-4 py-2 text-right tabular-nums">{lkr(a.cents, true)}</td>
+                                                        <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(a.cents, true)}</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -106,9 +102,9 @@ export default function EventFund({ event, fund, book, event_statement, can_see_
                             ))}
                         </div>
 
-                        <section className="space-y-2">
-                            <h2 className="text-sm font-semibold">Every entry</h2>
-                            <div className="admin-panel overflow-x-auto rounded-lg border">
+                        <section className="space-y-3">
+                            <SectionLabel>Every entry</SectionLabel>
+                            <div className={`${panel} overflow-x-auto`}>
                                 <table className="w-full text-sm">
                                     <thead className="bg-muted/50 text-left">
                                         <tr>
@@ -139,9 +135,13 @@ export default function EventFund({ event, fund, book, event_statement, can_see_
                                                     {r.counterparty && <span className="text-muted-foreground"> · {r.counterparty}</span>}
                                                 </td>
                                                 <td className="px-4 py-2">{r.via ?? '–'}</td>
-                                                <td className="px-4 py-2 text-right tabular-nums">{r.in_cents > 0 ? lkr(r.in_cents, true) : ''}</td>
-                                                <td className="px-4 py-2 text-right tabular-nums">{r.out_cents > 0 ? lkr(r.out_cents, true) : ''}</td>
-                                                <td className="px-4 py-2 text-right tabular-nums">{lkr(r.balance_cents, true)}</td>
+                                                <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
+                                                    {r.in_cents > 0 ? lkr(r.in_cents, true) : ''}
+                                                </td>
+                                                <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
+                                                    {r.out_cents > 0 ? lkr(r.out_cents, true) : ''}
+                                                </td>
+                                                <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{lkr(r.balance_cents, true)}</td>
                                             </tr>
                                         ))}
                                     </tbody>

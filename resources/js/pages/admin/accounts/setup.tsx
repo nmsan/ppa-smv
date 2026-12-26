@@ -1,7 +1,8 @@
 import { selectClass } from '@/components/accounts/line-editor';
+import { Empty, Notice, PageHeader, panel, Status } from '@/components/accounts/page';
+import SectionLabel from '@/components/admin/section-label';
 import FlashMessage from '@/components/domain/flash-message';
 import FormErrorSummary, { focusFirstError } from '@/components/domain/form-error-summary';
-import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -279,7 +280,7 @@ function OpeningForm({ accounts, funds, today }: { accounts: Props['opening_acco
                     ))}
                 </fieldset>
             )}
-            <div className="admin-panel rounded-lg border p-4 text-sm">
+            <div className={`${panel} p-4 text-sm`}>
                 <p>
                     We have {lkr(has, true)} and owe {lkr(owes, true)}
                     {restricted > 0 && `; ${lkr(restricted, true)} of it is for set purposes`}.
@@ -316,12 +317,12 @@ export default function AccountsSetup({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Accounts setup" />
             <div className="space-y-10 p-4">
-                <HeadingSmall title="Setting up the books" description="Money accounts, funds for set purposes, and where the books start." />
+                <PageHeader title="Setting up the books" description="Money accounts, funds for set purposes, and where the books start." />
                 <FlashMessage />
 
                 <section className="space-y-3">
                     <div className="flex items-center justify-between">
-                        <h2 className="text-sm font-semibold">Money accounts</h2>
+                        <SectionLabel>Money accounts</SectionLabel>
                         {can_keep && (
                             <Button size="sm" variant="outline" onClick={() => setEditing('new')}>
                                 <Plus className="size-4" />
@@ -329,7 +330,7 @@ export default function AccountsSetup({
                             </Button>
                         )}
                     </div>
-                    <div className="admin-panel overflow-x-auto rounded-lg border">
+                    <div className={`${panel} overflow-x-auto`}>
                         <table className="w-full text-sm">
                             <tbody>
                                 {money_accounts.map((a) => (
@@ -358,18 +359,23 @@ export default function AccountsSetup({
                 </section>
 
                 <section className="space-y-3">
-                    <h2 className="text-sm font-semibold">Funds for set purposes</h2>
+                    <SectionLabel>Funds for set purposes</SectionLabel>
                     <p className="text-muted-foreground max-w-2xl text-sm">
                         Money given for one purpose, such as a building fund, is kept apart and may only be spent on it. Each event gets its own fund
                         automatically, the first time money is received or paid for it.
                     </p>
                     {restricted_funds.length > 0 && (
-                        <ul className="list-disc pl-5 text-sm">
+                        <ul className={`${panel} divide-y text-sm`}>
                             {restricted_funds.map((f) => (
-                                <li key={f.id}>
-                                    {f.name}
-                                    {f.description && <span className="text-muted-foreground"> · {f.description}</span>}
-                                    {f.closed && <span className="text-muted-foreground"> · closed</span>}
+                                <li
+                                    key={f.id}
+                                    className={`flex items-center justify-between gap-3 px-4 py-2.5 ${f.closed ? 'text-muted-foreground' : ''}`}
+                                >
+                                    <span>
+                                        <span className="font-medium">{f.name}</span>
+                                        {f.description && <span className="text-muted-foreground block text-xs">{f.description}</span>}
+                                    </span>
+                                    {f.closed && <Status tone="neutral">Closed</Status>}
                                 </li>
                             ))}
                         </ul>
@@ -378,56 +384,68 @@ export default function AccountsSetup({
                 </section>
 
                 <section className="space-y-3">
-                    <h2 className="text-sm font-semibold">Opening position</h2>
+                    <SectionLabel>Opening position</SectionLabel>
                     {opening ? (
-                        <p className="text-sm">
-                            The books start on {formatDate(opening.opens_on)} with{' '}
-                            <Link href={route('admin.accounts.entries.show', opening.id)} className="font-medium underline">
-                                {opening.number}
-                            </Link>
-                            {opening.signed_off ? ', signed off by the finance reviewer.' : ', waiting for the finance reviewer to sign it off.'} To
-                            correct it, reverse it before anything else is entered, and record it again.
-                        </p>
+                        <div className={`${panel} max-w-2xl space-y-2 p-4 text-sm`}>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <p>
+                                    The books start on <span className="font-medium">{formatDate(opening.opens_on)}</span> with{' '}
+                                    <Link href={route('admin.accounts.entries.show', opening.id)} className="font-medium underline">
+                                        {opening.number}
+                                    </Link>
+                                    .
+                                </p>
+                                {opening.signed_off ? (
+                                    <Status tone="done">Signed off</Status>
+                                ) : (
+                                    <Status tone="waiting">Waiting for the finance reviewer</Status>
+                                )}
+                            </div>
+                            <p className="text-muted-foreground text-xs">
+                                To correct it, reverse it before anything else is entered, and record it again.
+                            </p>
+                        </div>
                     ) : can_keep ? (
                         <OpeningForm accounts={opening_accounts} funds={restricted_funds} today={today} />
                     ) : (
-                        <p className="text-muted-foreground text-sm">The treasurer has not recorded the opening position yet.</p>
+                        <Empty>The treasurer has not recorded the opening position yet.</Empty>
                     )}
                 </section>
 
                 {not_yet_in_books && (
                     <section className="space-y-3">
-                        <h2 className="text-sm font-semibold">Money recorded elsewhere in the platform</h2>
+                        <SectionLabel>Money recorded elsewhere in the platform</SectionLabel>
                         <p className="text-muted-foreground max-w-2xl text-sm">
                             Fees, contributions, ticket sales and verified event expenses are entered in the books as they are recorded. Those
                             recorded before that, since the books opened, are brought in here. Nobody noted which cash or bank they went to, so they
                             go to To be placed (online sales to the payment provider); then move them to where they really are with Move money.
                         </p>
                         {waiting === 0 ? (
-                            <p className="text-sm">Everything since the books opened is in them.</p>
+                            <Notice tone="done">Everything since the books opened is in them.</Notice>
                         ) : (
-                            <div className="flex flex-wrap items-center gap-4">
-                                <p className="text-sm">
-                                    Not yet in the books: {not_yet_in_books.fees} fees, {not_yet_in_books.contributions} contributions,{' '}
-                                    {not_yet_in_books.ticket_sales} ticket sales, {not_yet_in_books.expenses} expenses.
-                                </p>
-                                {can_keep && (
-                                    <Button
-                                        size="sm"
-                                        disabled={bringing}
-                                        onClick={() =>
-                                            router.post(
-                                                route('admin.accounts.backfill'),
-                                                {},
-                                                { preserveScroll: true, onStart: () => setBringing(true), onFinish: () => setBringing(false) },
-                                            )
-                                        }
-                                    >
-                                        {bringing && <LoaderCircle className="size-4 animate-spin" />}
-                                        Bring them in
-                                    </Button>
-                                )}
-                            </div>
+                            <Notice
+                                actions={
+                                    can_keep && (
+                                        <Button
+                                            size="sm"
+                                            disabled={bringing}
+                                            onClick={() =>
+                                                router.post(
+                                                    route('admin.accounts.backfill'),
+                                                    {},
+                                                    { preserveScroll: true, onStart: () => setBringing(true), onFinish: () => setBringing(false) },
+                                                )
+                                            }
+                                        >
+                                            {bringing && <LoaderCircle className="size-4 animate-spin" />}
+                                            Bring them in
+                                        </Button>
+                                    )
+                                }
+                            >
+                                Not yet in the books: {not_yet_in_books.fees} fees, {not_yet_in_books.contributions} contributions,{' '}
+                                {not_yet_in_books.ticket_sales} ticket sales, {not_yet_in_books.expenses} expenses.
+                            </Notice>
                         )}
                     </section>
                 )}

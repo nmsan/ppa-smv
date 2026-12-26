@@ -1,7 +1,8 @@
 import { ChoiceSelect, Field, FormDialog, MovementDialog, PurposeSelect, type Choice } from '@/components/accounts/forms';
+import { Empty, MoneyTile, Notice, PageHeader, panel, Tiles } from '@/components/accounts/page';
+import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';
 import { focusFirstError } from '@/components/domain/form-error-summary';
-import HeadingSmall from '@/components/heading-small';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -209,30 +210,34 @@ export default function Loans(props: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Loans" />
             <div className="space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <HeadingSmall
-                        title="Loans"
-                        description={`Still owed to lenders: ${lkr(outstanding_cents, true)}. Repaying a loan is not an expense, and a loan the lender forgives becomes a donation.`}
-                    />
+                <PageHeader title="Loans" description="Repaying a loan is not an expense, and a loan the lender forgives becomes a donation.">
                     {can.keep && opens_on && (
                         <Button onClick={() => setAdding(true)}>
                             <Plus className="size-4" /> Record a loan
                         </Button>
                     )}
-                </div>
+                </PageHeader>
                 <FlashMessage />
+                <Tiles count={2}>
+                    <MoneyTile label="Still owed to lenders" cents={outstanding_cents} />
+                    <StatTile
+                        label="Loans not yet settled"
+                        value={<span className="text-lg sm:text-2xl">{loans.filter((l) => l.outstanding_cents > 0).length}</span>}
+                        detail={`${loans.length} in all`}
+                    />
+                </Tiles>
                 {opening_unclaimed_cents > 0 && (
-                    <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                        {lkr(opening_unclaimed_cents, true)} of loans in the opening balance is not yet given to a lender. Record each loan still owed
-                        then, ticking “still owed when the books were opened”.
-                    </p>
+                    <Notice>
+                        <span className="font-medium whitespace-nowrap">{lkr(opening_unclaimed_cents, true)}</span> of loans in the opening balance is
+                        not yet given to a lender. Record each loan still owed then, ticking “still owed when the books were opened”.
+                    </Notice>
                 )}
                 {loans.length === 0 ? (
-                    <p className="text-muted-foreground text-sm">No loans yet.</p>
+                    <Empty>No loans yet.</Empty>
                 ) : (
                     <div className="space-y-3">
                         {loans.map((l) => (
-                            <div key={l.id} className="admin-panel space-y-2 rounded-lg border p-4 text-sm">
+                            <div key={l.id} className={`${panel} space-y-2 p-4 text-sm`}>
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div>
                                         <p className="font-semibold">{l.lender}</p>
@@ -243,7 +248,7 @@ export default function Loans(props: Props) {
                                         </p>
                                     </div>
                                     <div className="text-right">
-                                        <p className="text-lg font-semibold tabular-nums">{lkr(l.outstanding_cents, true)}</p>
+                                        <p className="text-lg font-semibold whitespace-nowrap tabular-nums">{lkr(l.outstanding_cents, true)}</p>
                                         <p className="text-muted-foreground text-xs">{l.outstanding_cents > 0 ? 'still owed' : 'settled'}</p>
                                     </div>
                                 </div>

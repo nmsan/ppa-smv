@@ -1,7 +1,8 @@
 import { ChoiceSelect, Field, FileInput, FormDialog, PurposeSelect, type Choice } from '@/components/accounts/forms';
+import { Empty, MoneyTile, PageHeader, panel, Tiles } from '@/components/accounts/page';
+import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';
 import { focusFirstError } from '@/components/domain/form-error-summary';
-import HeadingSmall from '@/components/heading-small';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -162,22 +163,29 @@ export default function GiftsInKind(props: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Gifts in kind" />
             <div className="space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <HeadingSmall
-                        title="Gifts in kind"
-                        description={`Trophies, a generator, a discount on the dinner packs: ${lkr(total_cents, true)} in all. Each is income and the matching cost, so no surplus changes and no money moves.`}
-                    />
+                <PageHeader
+                    title="Gifts in kind"
+                    description="Trophies, a generator, a discount on the dinner packs. Each is income and the matching cost, so no surplus changes and no money moves."
+                >
                     {can.keep && (
                         <Button onClick={() => setAdding(true)}>
                             <Plus className="size-4" /> Record a gift
                         </Button>
                     )}
-                </div>
+                </PageHeader>
                 <FlashMessage />
+                <Tiles count={2}>
+                    <MoneyTile label="Value in all" cents={total_cents} detail="As agreed with each giver" />
+                    <StatTile
+                        label="Gifts"
+                        value={<span className="text-lg sm:text-2xl">{gifts.filter((g) => !g.reversed).length}</span>}
+                        detail="Not counting any reversed"
+                    />
+                </Tiles>
                 {gifts.length === 0 ? (
-                    <p className="text-muted-foreground text-sm">No gifts in kind yet.</p>
+                    <Empty>No gifts in kind yet.</Empty>
                 ) : (
-                    <div className="admin-panel overflow-x-auto rounded-lg border">
+                    <div className={`${panel} overflow-x-auto`}>
                         <table className="w-full text-sm">
                             <tbody>
                                 {gifts.map((g) => (
@@ -190,7 +198,7 @@ export default function GiftsInKind(props: Props) {
                                                 {g.reversed && ' · reversed'}
                                             </span>
                                         </td>
-                                        <td className="px-3 py-2 text-right tabular-nums">{lkr(g.value_cents, true)}</td>
+                                        <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{lkr(g.value_cents, true)}</td>
                                         <td className="px-3 py-2 text-right text-xs">
                                             <Link href={route('admin.accounts.entries.show', g.id)} className="underline">
                                                 {g.number}

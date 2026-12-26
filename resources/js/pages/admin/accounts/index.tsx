@@ -1,5 +1,6 @@
 import EntryTable from '@/components/accounts/entry-table';
 import LineEditor, { AccountSelect, blankLine, FundSelect, type LineInput, selectClass, toServerLine } from '@/components/accounts/line-editor';
+import { Empty } from '@/components/accounts/page';
 import SectionLabel from '@/components/admin/section-label';
 import StatTile from '@/components/dashboard/stat-tile';
 import FlashMessage from '@/components/domain/flash-message';
@@ -1213,7 +1214,7 @@ export default function AccountsIndex({
 
                 <section className="space-y-3">
                     <SectionLabel>Latest entries</SectionLabel>
-                    {recent.length === 0 ? <p className="text-muted-foreground text-sm">Nothing entered yet.</p> : <EntryTable entries={recent} />}
+                    {recent.length === 0 ? <Empty>Nothing entered yet.</Empty> : <EntryTable entries={recent} />}
                 </section>
 
                 {dialog === 'receive' && <ReceiveDialog options={options} onClose={close} />}

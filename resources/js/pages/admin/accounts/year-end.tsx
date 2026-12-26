@@ -1,8 +1,9 @@
 import { ChoiceSelect, Field, FormDialog, PurposeSelect, type Choice } from '@/components/accounts/forms';
+import { CheckList, Empty, Notice, PageHeader, panel, Status } from '@/components/accounts/page';
+import SectionLabel from '@/components/admin/section-label';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessage from '@/components/domain/flash-message';
 import { focusFirstError } from '@/components/domain/form-error-summary';
-import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +13,7 @@ import { lkr } from '@/lib/money';
 import { type BreadcrumbItem } from '@/types';
 import { formatDate } from '@/types/accounts';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { CheckCircle2, Circle, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState, type FormEventHandler } from 'react';
 
 type Adjustment = {
@@ -173,38 +174,44 @@ export default function YearEnd(props: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Year end" />
             <div className="space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <HeadingSmall
-                        title={`Year end: ${year.label}`}
-                        description={`${year.title}. Add what belongs to the year but has not moved yet, then close the year once every month is closed.`}
-                    />
-                    <div className="flex flex-wrap items-end gap-2">
-                        {years.length > 1 && (
-                            <select
-                                aria-label="Financial year"
-                                className="border-input bg-background h-9 rounded-md border px-2 text-sm"
-                                value={year.value}
-                                onChange={(e) => router.get(route('admin.accounts.year-end.index'), { year: e.target.value })}
-                            >
-                                {years.map((y) => (
-                                    <option key={y.value} value={y.value}>
-                                        {y.label}
-                                    </option>
-                                ))}
-                            </select>
-                        )}
-                        <Button variant="outline" asChild>
-                            <Link href={route('admin.accounts.reports.show', { report: 'income-and-expenditure', year: year.value })}>
-                                The year's reports
-                            </Link>
-                        </Button>
-                    </div>
-                </div>
+                <PageHeader
+                    title={`Year end: ${year.label}`}
+                    description={`${year.title}. Add what belongs to the year but has not moved yet, then close the year once every month is closed.`}
+                >
+                    {years.length > 1 && (
+                        <select
+                            aria-label="Financial year"
+                            className="border-input bg-background h-9 rounded-md border px-2 text-sm"
+                            value={year.value}
+                            onChange={(e) => router.get(route('admin.accounts.year-end.index'), { year: e.target.value })}
+                        >
+                            {years.map((y) => (
+                                <option key={y.value} value={y.value}>
+                                    {y.label}
+                                </option>
+                            ))}
+                        </select>
+                    )}
+                    <Button variant="outline" asChild>
+                        <Link href={route('admin.accounts.reports.show', { report: 'income-and-expenditure', year: year.value })}>
+                            The year's reports
+                        </Link>
+                    </Button>
+                </PageHeader>
                 <FlashMessage />
-                {errors.form && <p className="text-destructive text-sm">{errors.form}</p>}
+                {errors.form && <Notice>{errors.form}</Notice>}
 
-                <section className="admin-panel space-y-3 rounded-lg border p-4">
-                    <h2 className="font-semibold">Closing the year</h2>
+                <section className={`${panel} space-y-4 p-5`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="font-semibold">Closing the year</h2>
+                        {status.signed_off_at ? (
+                            <Status tone="done">Closed and signed off</Status>
+                        ) : status.closed_at ? (
+                            <Status tone="waiting">Closed, waiting for sign-off</Status>
+                        ) : (
+                            <Status tone="neutral">Open</Status>
+                        )}
+                    </div>
                     {status.closed_at ? (
                         <p className="text-sm">
                             Closed {formatDate(status.closed_at)} by {status.closed_by}.{' '}
@@ -213,18 +220,7 @@ export default function YearEnd(props: Props) {
                                 : 'Waiting for the finance reviewer to sign it off.'}
                         </p>
                     ) : (
-                        <ul className="space-y-1 text-sm">
-                            {checklist.map((c) => (
-                                <li key={c.label} className="flex items-center gap-2">
-                                    {c.done ? (
-                                        <CheckCircle2 className="size-4 text-green-600" />
-                                    ) : (
-                                        <Circle className="text-muted-foreground size-4" />
-                                    )}
-                                    {c.label}
-                                </li>
-                            ))}
-                        </ul>
+                        <CheckList checks={checklist} />
                     )}
                     <div className="flex flex-wrap gap-2">
                         {can.close && (
@@ -242,7 +238,7 @@ export default function YearEnd(props: Props) {
 
                 <section className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="font-semibold">Year-end adjustments</h2>
+                        <SectionLabel>Year-end adjustments</SectionLabel>
                         {can.keep && (
                             <Button size="sm" onClick={() => setAdding(true)}>
                                 <Plus className="size-4" /> Add an adjustment
@@ -250,9 +246,9 @@ export default function YearEnd(props: Props) {
                         )}
                     </div>
                     {adjustments.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">No unpaid bills or money owed to us added for this year.</p>
+                        <Empty>No unpaid bills or money owed to us added for this year.</Empty>
                     ) : (
-                        <div className="admin-panel overflow-x-auto rounded-lg border">
+                        <div className={`${panel} overflow-x-auto`}>
                             <table className="w-full text-sm">
                                 <tbody>
                                     {adjustments.map((a) => (
@@ -266,19 +262,20 @@ export default function YearEnd(props: Props) {
                                                     {a.withdrawn ? ' · withdrawn' : a.taken_out ? ` · taken out by ${a.taken_out}` : ''}
                                                 </span>
                                             </td>
-                                            <td className="px-3 py-2 text-right tabular-nums">{lkr(a.amount_cents, true)}</td>
+                                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{lkr(a.amount_cents, true)}</td>
                                             <td className="px-3 py-2 text-right text-xs whitespace-nowrap">
                                                 <Link href={route('admin.accounts.entries.show', a.id)} className="underline">
                                                     {a.number}
                                                 </Link>
-                                                {can.keep && !a.taken_out && (
-                                                    <button
-                                                        type="button"
-                                                        className="text-destructive ml-3 underline"
+                                                {can.keep && !a.taken_out && !a.withdrawn && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        className="text-destructive hover:text-destructive ml-2"
                                                         onClick={() => setWithdrawing(a)}
                                                     >
                                                         Withdraw
-                                                    </button>
+                                                    </Button>
                                                 )}
                                             </td>
                                         </tr>
@@ -290,18 +287,25 @@ export default function YearEnd(props: Props) {
                 </section>
 
                 {results.length > 0 && (
-                    <section className="space-y-2">
-                        <h2 className="font-semibold">{status.closed_at ? "Each fund's result, as closed" : "Each fund's result so far"}</h2>
-                        <ul className="max-w-md space-y-1 text-sm">
-                            {results.map((r) => (
-                                <li key={r.fund} className="flex justify-between gap-4">
-                                    <span>{r.fund}</span>
-                                    <span className="tabular-nums">
-                                        {r.cents < 0 ? `deficit ${lkr(-r.cents, true)}` : `surplus ${lkr(r.cents, true)}`}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
+                    <section className="space-y-3">
+                        <SectionLabel>{status.closed_at ? "Each fund's result, as closed" : "Each fund's result so far"}</SectionLabel>
+                        <div className={`${panel} max-w-xl`}>
+                            <table className="w-full text-sm">
+                                <tbody>
+                                    {results.map((r) => (
+                                        <tr key={r.fund} className="border-t first:border-t-0">
+                                            <td className="px-4 py-2.5">{r.fund}</td>
+                                            <td className="text-muted-foreground px-4 py-2.5 text-xs">{r.cents < 0 ? 'Deficit' : 'Surplus'}</td>
+                                            <td
+                                                className={`px-4 py-2.5 text-right whitespace-nowrap tabular-nums ${r.cents < 0 ? 'text-amber-700 dark:text-amber-400' : ''}`}
+                                            >
+                                                {lkr(Math.abs(r.cents), true)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </section>
                 )}
             </div>

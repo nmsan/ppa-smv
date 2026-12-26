@@ -1,6 +1,7 @@
+import { Empty, MoneyTile, PageHeader, panel, Status } from '@/components/accounts/page';
+import SectionLabel from '@/components/admin/section-label';
 import FlashMessage from '@/components/domain/flash-message';
 import FormErrorSummary, { focusFirstError } from '@/components/domain/form-error-summary';
-import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,8 +55,8 @@ function CountForm({ accounts, today }: { accounts: Props['accounts']; today: st
     };
 
     return (
-        <form onSubmit={submit} className="admin-panel max-w-2xl space-y-4 rounded-lg border p-4" noValidate>
-            <h2 className="text-sm font-semibold">Count cash</h2>
+        <form onSubmit={submit} className={`${panel} max-w-2xl space-y-4 p-5`} noValidate>
+            <h2 className="font-semibold">Count cash</h2>
             <FormErrorSummary errors={form.errors} action="recorded" />
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-2">
@@ -119,21 +120,37 @@ export default function CashCounts({ can, accounts, counts, today }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Cash counts" />
             <div className="space-y-8 p-4">
-                <HeadingSmall
+                <PageHeader
                     title="Cash counts"
                     description="Count the cash with a witness. If it differs from the books, the difference is entered at once and the finance reviewer signs it off."
                 />
                 <FlashMessage />
+                {accounts.length > 0 && (
+                    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                        {accounts.map((a) => (
+                            <MoneyTile
+                                key={a.id}
+                                label={a.name}
+                                cents={a.balance_cents}
+                                detail={
+                                    a.last_counted_on
+                                        ? `In the books · last counted ${formatDate(a.last_counted_on)}`
+                                        : 'In the books · never counted'
+                                }
+                            />
+                        ))}
+                    </div>
+                )}
                 {can.keep && accounts.length > 0 && <CountForm accounts={accounts} today={today} />}
 
                 <section className="space-y-3">
-                    <h2 className="text-sm font-semibold">Counts</h2>
+                    <SectionLabel>Counts</SectionLabel>
                     {counts.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">No cash has been counted yet.</p>
+                        <Empty>No cash has been counted yet.</Empty>
                     ) : (
-                        <div className="admin-panel overflow-x-auto rounded-lg border">
+                        <div className={`${panel} overflow-x-auto`}>
                             <table className="w-full text-sm">
-                                <thead className="text-muted-foreground text-left text-xs">
+                                <thead className="bg-muted/50 text-left">
                                     <tr>
                                         <th className="px-3 py-2 font-medium">Cash</th>
                                         <th className="px-3 py-2 text-right font-medium">Counted</th>
@@ -152,17 +169,19 @@ export default function CashCounts({ can, accounts, counts, today }: Props) {
                                                     {c.note && ` · ${c.note}`}
                                                 </span>
                                             </td>
-                                            <td className="px-3 py-2 text-right tabular-nums">{lkr(c.counted_cents, true)}</td>
-                                            <td className="px-3 py-2 text-right tabular-nums">{lkr(c.book_cents, true)}</td>
+                                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{lkr(c.counted_cents, true)}</td>
+                                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{lkr(c.book_cents, true)}</td>
                                             <td
                                                 className={cn(
-                                                    'px-3 py-2 text-right tabular-nums',
+                                                    'px-3 py-2 text-right whitespace-nowrap tabular-nums',
                                                     c.difference_cents !== 0 && 'font-medium text-amber-700 dark:text-amber-400',
                                                 )}
                                             >
-                                                {c.difference_cents === 0
-                                                    ? 'Agreed'
-                                                    : `${lkr(Math.abs(c.difference_cents), true)} ${c.difference_cents > 0 ? 'over' : 'short'}`}
+                                                {c.difference_cents === 0 ? (
+                                                    <Status tone="done">Agreed</Status>
+                                                ) : (
+                                                    `${lkr(Math.abs(c.difference_cents), true)} ${c.difference_cents > 0 ? 'over' : 'short'}`
+                                                )}
                                                 {c.entry_id && (
                                                     <Link href={route('admin.accounts.entries.show', c.entry_id)} className="block text-xs underline">
                                                         {c.entry_number}
@@ -171,7 +190,7 @@ export default function CashCounts({ can, accounts, counts, today }: Props) {
                                             </td>
                                             <td className="px-3 py-2 text-right text-xs whitespace-nowrap">
                                                 {c.signed_off_by ? (
-                                                    `Signed off by ${c.signed_off_by}`
+                                                    <Status tone="done">Signed off by {c.signed_off_by}</Status>
                                                 ) : c.needs_sign_off && can.sign_off && !c.counted_by_me ? (
                                                     <Button
                                                         size="sm"
@@ -186,7 +205,7 @@ export default function CashCounts({ can, accounts, counts, today }: Props) {
                                                         Sign off
                                                     </Button>
                                                 ) : c.needs_sign_off ? (
-                                                    'Waiting for sign-off'
+                                                    <Status tone="waiting">Waiting for sign-off</Status>
                                                 ) : null}
                                             </td>
                                         </tr>
